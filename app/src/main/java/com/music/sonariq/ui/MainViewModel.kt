@@ -1892,6 +1892,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         subtitle = song.artist,
                         thumbnailUrl = song.thumbnailUrl,
                         videoId = song.videoId,
+                        browseId = null,
                     )
                 }
                 if (items.isNotEmpty()) seasonal += HomeShelf(title, items)
@@ -1933,6 +1934,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         subtitle = track.artist,
                         thumbnailUrl = track.art,
                         videoId = track.id,
+                        browseId = null,
                     )
                 },
                 subtitle = "What you played last December",

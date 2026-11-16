@@ -278,7 +278,7 @@ internal object MediaWidgetArt {
     }
 
     private fun cacheKey(key: String, widthPx: Int, heightPx: Int, bandPx: Int) =
-        "$key|$widthPx|$heightPx|$bandPx|${if (winterActiveNow()) "winter" : "plain"}"
+        "$key|$widthPx|$heightPx|$bandPx|${if (winterActiveNow()) "winter" else "plain"}"
 
     /** Whether the winter theme is in force, from the app's own settings. */
     private fun winterActiveNow(): Boolean =
