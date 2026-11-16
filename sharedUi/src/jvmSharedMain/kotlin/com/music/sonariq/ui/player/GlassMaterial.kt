@@ -125,25 +125,30 @@ private fun Modifier.frostEdge(shape: Shape): Modifier = drawWithContent {
         ),
     )
     val outline = shape.createOutline(size, layoutDirection, this)
-    val haloPaint = androidx.compose.ui.graphics.Paint().apply {
-        style = androidx.compose.ui.graphics.PaintingStyle.Stroke
-        strokeWidth = 3.dp.toPx()
-        shader = androidx.compose.ui.graphics.LinearGradientShader(
-            from = Offset(0f, 0f),
-            to = Offset(0f, size.height),
-            colors = listOf(
+    val rimPath = when (outline) {
+        is androidx.compose.ui.graphics.Outline.Rectangle ->
+            androidx.compose.ui.graphics.Path().apply { addRect(outline.rect) }
+        is androidx.compose.ui.graphics.Outline.Rounded ->
+            androidx.compose.ui.graphics.Path().apply { addRoundRect(outline.roundRect) }
+        is androidx.compose.ui.graphics.Outline.Generic -> outline.path
+    }
+    drawPath(
+        path = rimPath,
+        brush = Brush.verticalGradient(
+            listOf(
                 Color(0xFFDFF6FF).copy(alpha = 0.30f),
                 Color(0xFFDFF6FF).copy(alpha = 0.10f),
             ),
-        )
-    }
-    drawContext.canvas.drawOutline(outline, haloPaint)
-    val rimPaint = androidx.compose.ui.graphics.Paint().apply {
-        style = androidx.compose.ui.graphics.PaintingStyle.Stroke
-        strokeWidth = 1.dp.toPx()
-        color = Color(0xFFEAFBFF).copy(alpha = 0.38f)
-    }
-    drawContext.canvas.drawOutline(outline, rimPaint)
+            startY = 0f,
+            endY = size.height,
+        ),
+        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx()),
+    )
+    drawPath(
+        path = rimPath,
+        color = Color(0xFFEAFBFF).copy(alpha = 0.38f),
+        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+    )
 }
 
 /** The band's half-width, as a fraction of the surface's width. */
