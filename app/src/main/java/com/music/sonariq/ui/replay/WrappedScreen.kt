@@ -99,16 +99,31 @@ fun WrappedScreen(onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     val year = remember { LocalDate.now().year }
     var summary by remember { mutableStateOf<ReplaySummary?>(null) }
+    var discovery by remember {
+        mutableStateOf<com.music.sonariq.data.stats.RankedEntry?>(null)
+    }
     var loading by remember { mutableStateOf(true) }
     var sharing by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         summary = withContext(Dispatchers.IO) { ListeningStats.summary(ReplayPeriod.THIS_YEAR) }
+        // The discovery page reads the year against all time: an artist
+        // whose plays all landed this year was found this year.
+        discovery = withContext(Dispatchers.IO) {
+            val yearSummary = ListeningStats.summary(ReplayPeriod.THIS_YEAR)
+            val allTime = ListeningStats.summary(ReplayPeriod.ALL_TIME)
+            com.music.sonariq.data.stats.biggestDiscovery(yearSummary, allTime)
+        }
         loading = false
         // The history can be wiped while the story is open — reload rather
         // than keep showing numbers that no longer exist.
         ListeningStats.cleared.drop(1).collect {
             summary = withContext(Dispatchers.IO) { ListeningStats.summary(ReplayPeriod.THIS_YEAR) }
+            discovery = withContext(Dispatchers.IO) {
+                val yearSummary = ListeningStats.summary(ReplayPeriod.THIS_YEAR)
+                val allTime = ListeningStats.summary(ReplayPeriod.ALL_TIME)
+                com.music.sonariq.data.stats.biggestDiscovery(yearSummary, allTime)
+            }
         }
     }
 
@@ -138,6 +153,7 @@ fun WrappedScreen(onClose: () -> Unit) {
                 summary = summary!!,
                 year = year,
                 sharing = sharing,
+                discovery = discovery,
                 onClose = onClose,
                 onShare = ::share,
             )
@@ -194,20 +210,22 @@ private fun WrappedEmpty(year: Int, onClose: () -> Unit) {
     }
 }
 
-private enum class WrappedPage { INTRO, MINUTES, SONGS, ARTISTS, GENRES, SHARE }
+private enum class WrappedPage { INTRO, MINUTES, SONGS, ARTISTS, GENRES, DISCOVERY, SHARE }
 
 @Composable
 private fun WrappedStory(
     summary: ReplaySummary,
     year: Int,
     sharing: Boolean,
+    discovery: com.music.sonariq.data.stats.RankedEntry?,
     onClose: () -> Unit,
     onShare: () -> Unit,
 ) {
-    val pages = remember(summary) {
+    val pages = remember(summary, discovery) {
         WrappedPage.entries.filter { page ->
             when (page) {
                 WrappedPage.GENRES -> summary.genres.isNotEmpty()
+                WrappedPage.DISCOVERY -> discovery != null
                 else -> true
             }
         }
@@ -294,6 +312,7 @@ private fun WrappedStory(
                 summary = summary,
                 year = year,
                 sharing = sharing,
+                discovery = discovery,
                 onShare = onShare,
             )
         }
@@ -394,6 +413,7 @@ private fun WrappedStoryPage(
     summary: ReplaySummary,
     year: Int,
     sharing: Boolean,
+    discovery: com.music.sonariq.data.stats.RankedEntry?,
     onShare: () -> Unit,
 ) {
     Column(
@@ -410,6 +430,7 @@ private fun WrappedStoryPage(
                     WrappedPage.SONGS -> WrappedSongs(summary, year)
                     WrappedPage.ARTISTS -> WrappedArtists(summary, year)
                     WrappedPage.GENRES -> WrappedGenres(summary, year)
+                    WrappedPage.DISCOVERY -> discovery?.let { WrappedDiscovery(it) }
                     WrappedPage.SHARE -> WrappedShareCard(summary, sharing, onShare)
                 }
             }
@@ -642,6 +663,35 @@ private fun ColumnScope.WrappedArtists(summary: ReplaySummary, year: Int) {
         rows = summary.artistRows(5),
         circular = true,
     )
+}
+
+/**
+ * The discovery card: the artist the year genuinely introduced — every play
+ * on record landed this year (see biggestDiscovery in the stats layer).
+ * The page only exists when such an artist does; a year of old favourites
+ * skips it entirely.
+ */
+@Composable
+private fun ColumnScope.WrappedDiscovery(
+    discovery: com.music.sonariq.data.stats.RankedEntry,
+) {
+    val context = LocalContext.current
+    WrappedHeadline(
+        headline(
+            context.getString(R.string.wrapped_discovery_start) to false,
+            discovery.title to true,
+        ),
+    )
+    Spacer(Modifier.weight(1f))
+    WrappedBigStat(
+        context.resources.getQuantityString(
+            R.plurals.replay_play_count,
+            discovery.plays,
+            grouped(discovery.plays.toLong()),
+        ),
+        stringResource(R.string.wrapped_discovery_first_heard),
+    )
+    Spacer(Modifier.height(8.dp))
 }
 
 @Composable

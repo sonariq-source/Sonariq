@@ -1341,6 +1341,11 @@
     <string name="visualizer_style_waveform">Waveform</string>
     <string name="week_of">Week of %1$s</string>
     <string name="accent_amber">Violet</string>
+    <string name="accent_pine">Thông</string>
+    <string name="wrapped_discovery_start">Khám phá lớn nhất của bạn là </string>
+    <string name="wrapped_discovery_first_heard">Lần đầu nghe trong năm nay</string>
+    <string name="accent_cranberry">Nam việt quất</string>
+    <string name="accent_gold">Vàng</string>
     <string name="accent_emerald">Kelp</string>
     <string name="accent_green">Anemone</string>
     <string name="accent_lime">Amber</string>

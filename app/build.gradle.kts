@@ -89,6 +89,10 @@ android {
     namespace = "com.music.sonariq"
     // InnerTubeX's AAR requires compiling against 37; targetSdk (runtime behaviour) stays 36.
     compileSdk = 37
+    // LOCAL BETA BUILD MACHINE ONLY: this sandbox's SDK carries NDK 29, not
+    // the AGP default 27 — pin to what is installed so the local beta can
+    // build its native code. Never pushed; CI keeps the default.
+    ndkVersion = "29.0.14206865"
 
     defaultConfig {
         applicationId = "com.sonariq.app"
@@ -145,6 +149,17 @@ android {
         create("prod") {
             dimension = "env"
             // Matches defaultConfig — this is the package already shipped/installed.
+        }
+        create("beta") {
+            dimension = "env"
+            // Private beta channel: its own package, so a beta sits beside the
+            // shipped app instead of replacing it, and its own version line so
+            // a beta never reads as a release of the public app. Local-only —
+            // this flavor is never pushed to the public repository.
+            applicationId = "com.sonariq.app.beta"
+            versionCode = 90
+            versionName = "2.7.0-beta"
+            resValue("string", "app_name", "Sonariq Beta")
         }
         create("phone") {
             dimension = "form"

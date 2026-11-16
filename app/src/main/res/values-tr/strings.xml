@@ -1382,6 +1382,11 @@
     <string name="visualizer_style_waveform">Waveform</string>
     <string name="week_of">Week of %1$s</string>
     <string name="accent_amber">Violet</string>
+    <string name="accent_pine">Çam</string>
+    <string name="wrapped_discovery_start">Yılın en büyük keşfi: </string>
+    <string name="wrapped_discovery_first_heard">Bu yıl ilk kez dinlendi</string>
+    <string name="accent_cranberry">Kızılcık</string>
+    <string name="accent_gold">Altın</string>
     <string name="accent_emerald">Kelp</string>
     <string name="accent_green">Anemone</string>
     <string name="accent_lime">Amber</string>

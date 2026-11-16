@@ -239,6 +239,22 @@ fun Modifier.liquidGlass(shape: CornerBasedShape, tint: Color? = null): Modifier
                 ),
                 size = size,
             )
+            // Winter frost: while the season is on, a paler, colder band
+            // gathers at the top edge of the pane — the same treatment the
+            // shared material wears, read from the one season flag.
+            if (com.music.sonariq.ui.player.WinterGlass.frostEdges) {
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0xFFEAFBFF).copy(alpha = 0.22f),
+                            Color.Transparent,
+                        ),
+                        startY = 0f,
+                        endY = size.height * 0.25f,
+                    ),
+                    size = size,
+                )
+            }
         },
         exportedBackdrop = exportedBackdrop,
         backdropScale = GLASS_RESOLUTION_SCALE,

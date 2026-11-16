@@ -1402,6 +1402,11 @@
     <string name="visualizer_style_waveform">Waveform</string>
     <string name="week_of">Week of %1$s</string>
     <string name="accent_amber">Violet</string>
+    <string name="accent_pine">松树</string>
+    <string name="wrapped_discovery_start">你今年最大的发现是 </string>
+    <string name="wrapped_discovery_first_heard">今年第一次听</string>
+    <string name="accent_cranberry">蔓越莓</string>
+    <string name="accent_gold">金色</string>
     <string name="accent_emerald">Kelp</string>
     <string name="accent_green">Anemone</string>
     <string name="accent_lime">Amber</string>

@@ -102,6 +102,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -536,6 +537,21 @@ private fun SonariqApp(
     // on either way.
     val liquidGlassEnabled by AppSettings.liquidGlass.collectAsStateWithLifecycle()
     val glassActive = liquidGlassEnabled && isGlassSupported()
+    // The December season, decided by the one date helper: the winter theme
+    // mode over today's date. Everything seasonal in this activity — the
+    // Home snow, the player snow, the December card, the glass frost flag —
+    // reads this single answer.
+    val winterThemeMode by AppSettings.winterThemeMode.collectAsStateWithLifecycle()
+    val winterActive = com.music.sonariq.data.season.WinterSeason.isWinterActive(
+        winterThemeMode,
+        java.time.LocalDate.now(),
+    )
+    val snowfallHomeEnabled by AppSettings.snowfallHome.collectAsStateWithLifecycle()
+    val snowfallPlayerEnabled by AppSettings.snowfallPlayer.collectAsStateWithLifecycle()
+    val isTvDevice = remember { com.music.sonariq.util.DeviceInfo.isTv }
+    SideEffect {
+        com.music.sonariq.ui.player.WinterGlass.frostEdges = winterActive
+    }
     // "Reduce dynamic blur" keeps the glass bar's *shape* — the folding
     // now-playing-and-tabs component is a layout, not an effect, and dropping
     // back to the two stacked bars would be answering a question about material
@@ -630,6 +646,8 @@ private fun SonariqApp(
     var songShareAllLyrics by remember { mutableStateOf<List<String>?>(null) }
     /** The Annual Wrapped story overlay. */
     var showWrapped by rememberSaveable { mutableStateOf(false) }
+    /** The December room overlay (Advent, gifts, countdown). */
+    var showDecember by remember { mutableStateOf(false) }
     // Track which sub-screen was opened from Settings so AnimatedContent keeps
     // SettingsSheet mounted underneath and back navigation restores scroll.
     // null = no sub-screen overlay; non-null = that key is rendered as overlay.
@@ -2319,6 +2337,7 @@ private fun SonariqApp(
                         it.memberId == playback.startedBy
                     }?.displayName?.takeIf(String::isNotBlank)
             }
+        Box(Modifier.fillMaxSize()) {
         NowPlayingScreen(
             song = displayedSong,
             playedBy = playedBy,
@@ -2584,6 +2603,14 @@ private fun SonariqApp(
                 }
             },
         )
+        // Snowfall over the player while the season is on: over the artwork
+        // and the page alike, drawn last so it falls in front. Never on TV
+        // builds — a television's compositor pays for every full-screen
+        // animated layer, and the season is not worth the judder there.
+        if (winterActive && snowfallPlayerEnabled && !reducePlayerMotion && !isTvDevice) {
+            com.music.sonariq.ui.season.SnowfallOverlay(Modifier.fillMaxSize())
+        }
+        }
     }
 
     Box(
@@ -2598,6 +2625,7 @@ private fun SonariqApp(
         BackHandler(enabled = showReplayShare) { showReplayShare = false }
         BackHandler(enabled = replayStory != null && !showReplayShare) { replayStory = null }
         BackHandler(enabled = showWrapped && replayStory == null && !showReplayShare) { showWrapped = false }
+        BackHandler(enabled = showDecember) { showDecember = false }
         BackHandler(
             enabled = showReplay && replayStory == null && !showReplayShare,
         ) {
@@ -3302,6 +3330,13 @@ private fun SonariqApp(
                             loadingMore = homeLoadingMore,
                             recentlyPlayedLoading = homeRecentlyPlayedLoading,
                             moodRow = {
+                                if (winterActive) {
+                                    item {
+                                        com.music.sonariq.ui.season.DecemberHomeCard(
+                                            onClick = { showDecember = true },
+                                        )
+                                    }
+                                }
                                 item {
                                     MomentStationSection(
                                         onPlayStation = playMomentStation,
@@ -4249,6 +4284,17 @@ private fun SonariqApp(
 
         }
 
+        // December snow over the Home page: a root-level layer, so it falls
+        // over the page and its chrome alike. Gated to the plain Home page —
+        // detail pages replace the tab content it belongs to, and the
+        // overlays composed after this point (player, stories, December
+        // room) draw over it rather than under it.
+        if (winterActive && snowfallHomeEnabled && !reducePlayerMotion && !isTvDevice &&
+            selectedTab == TAB_HOME && detail == null && !showNowPlaying
+        ) {
+            com.music.sonariq.ui.season.SnowfallOverlay(Modifier.fillMaxSize())
+        }
+
         val playerRaised = showNowPlaying && playerSong != null
 
         // ---- Now Playing ----
@@ -4401,6 +4447,30 @@ private fun SonariqApp(
         // so it lives above the panes rather than inside one.
         if (showWrapped) {
             WrappedScreen(onClose = { showWrapped = false })
+        }
+
+        // ---- December room ----
+        if (showDecember) {
+            com.music.sonariq.ui.season.DecemberScreen(
+                onClose = { showDecember = false },
+                onOpenWrapped = {
+                    showDecember = false
+                    showWrapped = true
+                },
+                onPlayCountdownSong = { song, fromMs ->
+                    // The countdown's moment: replace the queue with the one
+                    // song and start it at the planned position (0 when the
+                    // plan starts it from the top). Media3 holds a seek made
+                    // before the item is prepared and applies it when ready.
+                    scope.launch {
+                        val c = controller ?: return@launch
+                        c.playSongs(listOf(song), 0)
+                        if (fromMs > 0) c.seekTo(fromMs)
+                        showDecember = false
+                        showNowPlaying = true
+                    }
+                },
+            )
         }
 
         // ---- Share the Replay ----

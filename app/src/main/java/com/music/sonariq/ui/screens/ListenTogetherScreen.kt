@@ -43,6 +43,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.HowToVote
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Login
+import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.Logout
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
@@ -1063,6 +1064,26 @@ private fun InAParty(
         }
     }
 
+    val secretSanta by ListenTogether.secretSanta.collectAsStateWithLifecycle()
+    SettingsGroup {
+        SettingsRow(
+            icon = Icons.Rounded.CardGiftcard,
+            title = "Secret Santa",
+            subtitle = "Your picks stay hidden from guests until each one starts playing",
+            trailing = {
+                Switch(
+                    checked = secretSanta,
+                    onCheckedChange = ListenTogether::setSecretSanta,
+                    colors = SwitchDefaults.colors(
+                        checkedTrackColor = MaterialTheme.colorScheme.primary,
+                        checkedBorderColor = MaterialTheme.colorScheme.primary,
+                    ),
+                )
+            },
+            onClick = { ListenTogether.setSecretSanta(!secretSanta) },
+        )
+    }
+
     SettingsGroup {
         SettingsRow(
             icon = Icons.Rounded.Logout,
@@ -1260,8 +1281,20 @@ private fun PartyQueueSection(
             if (!locked) RowDivider()
             queue.items.forEachIndexed { index, track ->
                 if (index > 0) RowDivider()
+                // A Secret Santa pick arrives with its name blanked. It is
+                // revealed in exactly two ways: it starts playing (the
+                // playing track is reported with its real name), or it is
+                // this device's own pick, which this device kept locally.
+                // Anything else stays a secret pick on this screen.
+                val displayTrack = when {
+                    track.title.isNotBlank() -> track
+                    index == queue.index &&
+                        state.playback.track?.videoId == track.videoId ->
+                        state.playback.track!!
+                    else -> ListenTogether.ownSantaPick(track.videoId) ?: track
+                }
                 PartyQueueRow(
-                    track = track,
+                    track = displayTrack,
                     isCurrent = index == queue.index,
                     // A member's own additions, or anything when wearing the
                     // host's hat. AutoPlay's top-ups read as nobody's —
@@ -1332,6 +1365,9 @@ private fun PartyQueueRow(
     canRemove: Boolean,
     onRemove: () -> Unit,
 ) {
+    // A still-masked Secret Santa pick: no name to show, and showing a blank
+    // would read as a broken row rather than a secret.
+    val secret = track.title.isBlank()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1355,7 +1391,7 @@ private fun PartyQueueRow(
                 )
             } else {
                 Icon(
-                    Icons.Rounded.MusicNote,
+                    if (secret) Icons.Rounded.CardGiftcard else Icons.Rounded.MusicNote,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1365,7 +1401,7 @@ private fun PartyQueueRow(
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = track.title,
+                    text = if (secret) "Secret pick" else track.title,
                     style = MaterialTheme.typography.bodyLarge,
                     color = if (isCurrent) {
                         MaterialTheme.colorScheme.primary
@@ -1383,7 +1419,7 @@ private fun PartyQueueRow(
                 }
             }
             Text(
-                text = track.artist,
+                text = if (secret) "Revealed when it starts playing" else track.artist,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

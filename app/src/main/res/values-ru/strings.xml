@@ -1457,6 +1457,11 @@
     <string name="visualizer_style_waveform">Waveform</string>
     <string name="week_of">Week of %1$s</string>
     <string name="accent_amber">Violet</string>
+    <string name="accent_pine">Сосна</string>
+    <string name="wrapped_discovery_start">Главное открытие года — </string>
+    <string name="wrapped_discovery_first_heard">Впервые услышано в этом году</string>
+    <string name="accent_cranberry">Клюква</string>
+    <string name="accent_gold">Золото</string>
     <string name="accent_emerald">Kelp</string>
     <string name="accent_green">Anemone</string>
     <string name="accent_lime">Amber</string>

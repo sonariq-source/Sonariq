@@ -5,7 +5,7 @@ name: Sonariq Debug APK
 # the fork's own keystore, not in this workflow.
 on:
   push:
-    branches: [sonariq]
+    branches: [beta-december-2.7.0]
   workflow_dispatch:
 
 jobs:
@@ -47,29 +47,23 @@ jobs:
         # archive ("Archive is not a ZIP archive") and fails the job. Install
         # it explicitly here with retries so Gradle finds it already present.
         for i in 1 2 3; do
-          "$SDKMANAGER" "ndk;27.0.12077973" && break
+          "$SDKMANAGER" "ndk;29.0.14206865" && break
           echo "NDK install attempt $i failed, retrying in 10s..." >&2
           sleep 10
         done
-        test -d "$ANDROID_HOME/ndk/27.0.12077973"
+        test -d "$ANDROID_HOME/ndk/29.0.14206865"
 
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
 
-    - name: Build Phone + TV Debug APKs
-      run: ./gradlew :app:assembleProdPhoneDebug :app:assembleProdTvDebug
+    - name: Build Beta Phone Debug APK
+      run: ./gradlew :app:assembleBetaPhoneDebug
 
-    - name: Upload Phone APK Artifact
+    - name: Upload Beta Phone APK Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: sonariq-debug-apk
-        path: app/build/outputs/apk/prodPhone/debug/*.apk
-
-    - name: Upload TV APK Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: sonariq-tv-debug-apk
-        path: app/build/outputs/apk/prodTv/debug/*.apk
+        name: sonariq-beta-apk
+        path: app/build/outputs/apk/betaPhone/debug/*.apk
 
   # Phase 1: run every unit test suite without building the APK.
   # :app:testProdPhoneDebugUnitTest covers app/src/test (prod+phone flavor +
@@ -111,17 +105,17 @@ jobs:
         # archive ("Archive is not a ZIP archive") and fails the job. Install
         # it explicitly here with retries so Gradle finds it already present.
         for i in 1 2 3; do
-          "$SDKMANAGER" "ndk;27.0.12077973" && break
+          "$SDKMANAGER" "ndk;29.0.14206865" && break
           echo "NDK install attempt $i failed, retrying in 10s..." >&2
           sleep 10
         done
-        test -d "$ANDROID_HOME/ndk/27.0.12077973"
+        test -d "$ANDROID_HOME/ndk/29.0.14206865"
 
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
 
     - name: Run unit tests
-      run: ./gradlew :app:testProdPhoneDebugUnitTest :app:testProdTvDebugUnitTest :shared:jvmTest :sharedUi:jvmTest
+      run: ./gradlew :app:testBetaPhoneDebugUnitTest :app:testProdPhoneDebugUnitTest :app:testProdTvDebugUnitTest :shared:jvmTest :sharedUi:jvmTest
 
     - name: Upload test reports
       if: failure()

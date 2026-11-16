@@ -38,6 +38,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.CloudOff
@@ -93,6 +94,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.MotionPhotosOff
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Palette
@@ -315,6 +317,13 @@ fun SettingsScreen(
     val aiWifiOnly by AppSettings.aiWifiOnly.collectAsStateWithLifecycle()
     val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
     val accent by AppSettings.accentColor.collectAsStateWithLifecycle()
+    val winterThemeMode by AppSettings.winterThemeMode.collectAsStateWithLifecycle()
+    val snowfallHome by AppSettings.snowfallHome.collectAsStateWithLifecycle()
+    val snowfallPlayer by AppSettings.snowfallPlayer.collectAsStateWithLifecycle()
+    val winterActive = com.music.sonariq.data.season.WinterSeason.isWinterActive(
+        winterThemeMode,
+        java.time.LocalDate.now(),
+    )
     val customAccentArgb by AppSettings.customAccentArgb.collectAsStateWithLifecycle()
     val dynamicTheme by AppSettings.dynamicTheme.collectAsStateWithLifecycle()
     val sessionId by AppSettings.audioSessionId.collectAsStateWithLifecycle()
@@ -1610,7 +1619,65 @@ fun SettingsScreen(
                         ThemeMode.DARK -> true
                     },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    showHoliday = winterActive,
                 )
+            }
+            val winterThemeTitle = "Winter theme"
+            row(winterThemeTitle, "winter", "december", "season", "snow") {
+                SettingsRow(
+                    icon = Icons.Rounded.AcUnit,
+                    title = winterThemeTitle,
+                    subtitle = "Frosted emerald, falling snow and seasonal shelves. " +
+                        "Auto follows December and switches off in January.",
+                )
+                SegmentedControl(
+                    options = listOf("Auto", "On", stringResource(R.string.off)),
+                    selectedIndex = com.music.sonariq.data.season.WinterThemeMode.entries
+                        .indexOf(winterThemeMode),
+                    onSelect = {
+                        AppSettings.setWinterThemeMode(
+                            com.music.sonariq.data.season.WinterThemeMode.entries[it],
+                        )
+                    },
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
+            if (winterActive) {
+                val snowfallTitle = "Snowfall"
+                row(snowfallTitle, "snow", "snowfall") {
+                    SettingsRow(
+                        icon = Icons.Rounded.AcUnit,
+                        title = snowfallTitle,
+                        subtitle = "Snow over the Home page",
+                        trailing = {
+                            Switch(
+                                checked = snowfallHome,
+                                onCheckedChange = AppSettings::setSnowfallHome,
+                                colors = SwitchDefaults.colors(
+                                    checkedTrackColor = MaterialTheme.colorScheme.primary,
+                                    checkedBorderColor = MaterialTheme.colorScheme.primary,
+                                ),
+                            )
+                        },
+                        onClick = { AppSettings.setSnowfallHome(!snowfallHome) },
+                    )
+                    SettingsRow(
+                        icon = Icons.Rounded.MusicNote,
+                        title = snowfallTitle,
+                        subtitle = "Snow over the player artwork",
+                        trailing = {
+                            Switch(
+                                checked = snowfallPlayer,
+                                onCheckedChange = AppSettings::setSnowfallPlayer,
+                                colors = SwitchDefaults.colors(
+                                    checkedTrackColor = MaterialTheme.colorScheme.primary,
+                                    checkedBorderColor = MaterialTheme.colorScheme.primary,
+                                ),
+                            )
+                        },
+                        onClick = { AppSettings.setSnowfallPlayer(!snowfallPlayer) },
+                    )
+                }
             }
             row(stringResource(R.string.custom_color), "custom", "picker", "hex", "any color") {
                 val darkForPicker = when (theme) {
@@ -4470,13 +4537,48 @@ private fun AccentPicker(
     onSelect: (AccentColor) -> Unit,
     darkTheme: Boolean,
     modifier: Modifier = Modifier,
+    showHoliday: Boolean = false,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        AccentSwatchRow(
+            accents = AccentColor.entries.filter { !it.holiday },
+            selected = selected,
+            onSelect = onSelect,
+            darkTheme = darkTheme,
+        )
+        if (showHoliday) {
+            // The holiday set joins the picker only while the winter theme is
+            // in force; a holiday colour already chosen stays chosen after
+            // the season, it just stops being offered here.
+            Text(
+                text = "Holiday accents",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 14.dp, bottom = 10.dp),
+            )
+            AccentSwatchRow(
+                accents = AccentColor.entries.filter { it.holiday },
+                selected = selected,
+                onSelect = onSelect,
+                darkTheme = darkTheme,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AccentSwatchRow(
+    accents: List<AccentColor>,
+    selected: AccentColor,
+    onSelect: (AccentColor) -> Unit,
+    darkTheme: Boolean,
 ) {
     val haptics = LocalHapticFeedback.current
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
     ) {
-        AccentColor.entries.forEach { accent ->
+        accents.forEach { accent ->
             val chosen = accent == selected
             val swatch = Color(if (darkTheme) accent.darkArgb else accent.lightArgb)
             val checkInk = if (darkTheme) Color(0xFF14110A) else Color.White

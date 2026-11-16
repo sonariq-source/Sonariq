@@ -1425,6 +1425,11 @@
     <string name="visualizer_style_waveform">Waveform</string>
     <string name="week_of">Week of %1$s</string>
     <string name="accent_amber">Violet</string>
+    <string name="accent_pine">चीड़</string>
+    <string name="wrapped_discovery_start">आपकी सबसे बड़ी खोज थी </string>
+    <string name="wrapped_discovery_first_heard">इस साल पहली बार सुना</string>
+    <string name="accent_cranberry">क्रैनबेरी</string>
+    <string name="accent_gold">सोना</string>
     <string name="accent_emerald">Kelp</string>
     <string name="accent_green">Anemone</string>
     <string name="accent_lime">Amber</string>

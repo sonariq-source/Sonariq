@@ -118,6 +118,11 @@ internal object MediaWidgetArt {
         val blurRegion = (bandPx * BLUR_REGION_SCALE).coerceIn(1, heightPx)
         canvas.blurBottom(composed, blurRegion, bandPx)
         canvas.scrimBottom(bandPx)
+        // While the winter theme is in force the widget frosts too: a pale
+        // band at the top edge and snow resting on the rim, baked in here
+        // like everything else a widget shows. The season marker in the
+        // cache key keeps a frosted composite from being served in January.
+        if (winterActiveNow()) canvas.frostTop(widthPx, heightPx)
 
         val rounded = composed.withRoundedCorners(cornerRadiusPx)
         composed.recycle()
@@ -273,7 +278,53 @@ internal object MediaWidgetArt {
     }
 
     private fun cacheKey(key: String, widthPx: Int, heightPx: Int, bandPx: Int) =
-        "$key|$widthPx|$heightPx|$bandPx"
+        "$key|$widthPx|$heightPx|$bandPx|${if (winterActiveNow()) "winter" : "plain"}"
+
+    /** Whether the winter theme is in force, from the app's own settings. */
+    private fun winterActiveNow(): Boolean =
+        com.music.sonariq.data.season.WinterSeason.isWinterActive(
+            com.music.sonariq.data.settings.AppSettings.winterThemeMode.value,
+            java.time.LocalDate.now(),
+        )
+
+    /**
+     * The widget's frost: a pale icy gradient at the top of the artwork, a
+     * bright hairline on the rim itself, and soft snow dots resting along
+     * the top edge. The dots are seeded by the widget's size, so the same
+     * widget wears the same snow every time it is redrawn.
+     */
+    private fun Canvas.frostTop(widthPx: Int, heightPx: Int) {
+        val frostHeight = heightPx * 0.18f
+        val gradient = LinearGradient(
+            0f,
+            0f,
+            0f,
+            frostHeight,
+            Color.argb(115, 234, 251, 255),
+            Color.TRANSPARENT,
+            Shader.TileMode.CLAMP,
+        )
+        drawRect(0f, 0f, widthPx.toFloat(), frostHeight, Paint().apply { shader = gradient })
+        drawRect(
+            0f,
+            0f,
+            widthPx.toFloat(),
+            2.5f,
+            Paint().apply { color = Color.argb(160, 234, 251, 255) },
+        )
+        val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(150, 255, 255, 255)
+        }
+        val random = kotlin.random.Random(widthPx * 31L + heightPx)
+        repeat(14) {
+            drawCircle(
+                random.nextFloat() * widthPx,
+                random.nextFloat() * heightPx * 0.05f,
+                1.5f + random.nextFloat() * 3.5f,
+                dotPaint,
+            )
+        }
+    }
 
     // ---- artwork ----
 

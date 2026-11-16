@@ -1429,6 +1429,11 @@
     <string name="visualizer_style_waveform">Waveform</string>
     <string name="week_of">Week of %1$s</string>
     <string name="accent_amber">Violet</string>
+    <string name="accent_pine">אורן</string>
+    <string name="wrapped_discovery_start">התגלית הגדולה שלך השנה: </string>
+    <string name="wrapped_discovery_first_heard">נשמע לראשונה השנה</string>
+    <string name="accent_cranberry">חמוציות</string>
+    <string name="accent_gold">זהב</string>
     <string name="accent_emerald">Kelp</string>
     <string name="accent_green">Anemone</string>
     <string name="accent_lime">Amber</string>

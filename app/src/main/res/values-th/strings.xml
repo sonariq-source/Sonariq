@@ -1408,6 +1408,11 @@
     <string name="visualizer_style_waveform">Waveform</string>
     <string name="week_of">Week of %1$s</string>
     <string name="accent_amber">Violet</string>
+    <string name="accent_pine">สน</string>
+    <string name="wrapped_discovery_start">การค้นพบที่ยิ่งใหญ่ที่สุดของคุณคือ </string>
+    <string name="wrapped_discovery_first_heard">ฟังครั้งแรกในปีนี้</string>
+    <string name="accent_cranberry">แครนเบอร์รี่</string>
+    <string name="accent_gold">ทอง</string>
     <string name="accent_emerald">Kelp</string>
     <string name="accent_green">Anemone</string>
     <string name="accent_lime">Amber</string>

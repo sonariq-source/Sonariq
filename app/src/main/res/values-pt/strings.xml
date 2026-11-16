@@ -1429,6 +1429,11 @@
     <string name="visualizer_style_waveform">Waveform</string>
     <string name="week_of">Week of %1$s</string>
     <string name="accent_amber">Violet</string>
+    <string name="accent_pine">Pinheiro</string>
+    <string name="wrapped_discovery_start">Sua maior descoberta foi </string>
+    <string name="wrapped_discovery_first_heard">Ouvido pela primeira vez este ano</string>
+    <string name="accent_cranberry">Oxicoco</string>
+    <string name="accent_gold">Ouro</string>
     <string name="accent_emerald">Kelp</string>
     <string name="accent_green">Anemone</string>
     <string name="accent_lime">Amber</string>

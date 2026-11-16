@@ -357,6 +357,20 @@ object ListeningStats {
     }
 
     /**
+     * One month's tracks on their own — the same merge [allTracks] does,
+     * scoped to a single bucket. A month with no listening reads as an empty
+     * list, never as another month's data: callers (the December throwbacks)
+     * hide themselves on empty rather than filling the space with anything.
+     */
+    suspend fun tracksForMonth(month: java.time.YearMonth): List<TrackStats> =
+        withContext(Dispatchers.IO) {
+            flushAndAwait()
+            val merged = MergedBucket()
+            read(month.toString())?.let { merged.add(it, null) }
+            merged.trackStats()
+        }
+
+    /**
      * The artists the user has actually been listening to lately, most
      * first. Scores each artist by total plays, doubled for plays in the
      * last 30 days, so the home shelves rank by current taste rather than
@@ -1158,6 +1172,24 @@ data class ReplaySummary(
         .maxByOrNull { it.value }
         ?.index
 }
+
+/**
+ * The year's biggest discovery: the most-played artist of the year whose
+ * all-time plays equal their year plays — every play on record happened
+ * this year, so the artist was genuinely found this year.
+ *
+ * Null when no artist qualifies. A listener whose whole year is old
+ * favourites has no discovery to claim, and the Wrapped leaves the page
+ * out rather than dressing a familiar name up as a find.
+ */
+fun biggestDiscovery(year: ReplaySummary, allTime: ReplaySummary): RankedEntry? =
+    year.artists.firstOrNull { candidate ->
+        if (candidate.plays <= 0) return@firstOrNull false
+        val lifetime = allTime.artists.firstOrNull {
+            it.title.equals(candidate.title, ignoreCase = true)
+        }
+        lifetime != null && lifetime.plays == candidate.plays
+    }
 
 /**
  * One track's lifetime totals, for the smart playlists.

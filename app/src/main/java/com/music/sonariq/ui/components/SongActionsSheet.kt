@@ -759,6 +759,41 @@ private fun SleepTimerPicker(palette: ArtworkPalette, onBack: () -> Unit) {
                 ),
             )
         }
+        // Holiday sleep sounds: ambient loops bundled with the app, played
+        // on their own small player until the timer ends or they are
+        // stopped here. Choosing one does not dismiss the picker — the
+        // timer above is usually set right after.
+        val sleepSound by com.music.sonariq.playback.SleepSounds.playing
+            .collectAsStateWithLifecycle()
+        val soundContext = LocalContext.current
+        Text(
+            text = "Sleep sounds",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 18.dp, bottom = 2.dp),
+        )
+        Text(
+            text = "Plays until the sleep timer ends",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 4.dp),
+        )
+        SleepOption(
+            label = "None",
+            selected = sleepSound == null,
+            accent = palette.accent,
+        ) {
+            com.music.sonariq.playback.SleepSounds.stop()
+        }
+        com.music.sonariq.playback.SleepSounds.Sound.entries.forEach { sound ->
+            SleepOption(
+                label = sound.label,
+                selected = sleepSound == sound,
+                accent = palette.accent,
+            ) {
+                com.music.sonariq.playback.SleepSounds.play(soundContext, sound)
+            }
+        }
         if (chosen != null || afterTrack) {
             ActionRow(Icons.Rounded.Close, stringResource(R.string.turn_off_timer), accent = palette.accent) {
                 SleepTimer.cancel()

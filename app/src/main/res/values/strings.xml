@@ -369,6 +369,11 @@
     <string name="show_nerd_stats_subtitle">Codec, bitrate and sample rate on the player</string>
     <string name="theme">Theme</string>
     <string name="accent_amber">Violet</string>
+    <string name="accent_pine">Pine</string>
+    <string name="wrapped_discovery_start">Your biggest discovery was </string>
+    <string name="wrapped_discovery_first_heard">First heard this year</string>
+    <string name="accent_cranberry">Cranberry</string>
+    <string name="accent_gold">Gold</string>
     <string name="accent_emerald">Kelp</string>
     <string name="accent_green">Anemone</string>
     <string name="accent_lime">Amber</string>

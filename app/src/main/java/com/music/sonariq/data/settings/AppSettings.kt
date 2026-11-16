@@ -699,6 +699,21 @@ object AppSettings {
     /** Real backdrop-sampled glass (blur, lens refraction) on the floating nav bar, Android 12+ only. */
     val liquidGlass = MutableStateFlow(true)
 
+    /**
+     * The December winter theme: AUTO follows the calendar (on for December,
+     * off again in January), ON and OFF pin it either way. The season itself
+     * is decided by the pure date helper, never by a clock read in the UI.
+     */
+    val winterThemeMode = MutableStateFlow(
+        com.music.sonariq.data.season.WinterThemeMode.AUTO,
+    )
+
+    /** Falling snow over the Home page while the winter theme is in force. */
+    val snowfallHome = MutableStateFlow(true)
+
+    /** Gentle snow over the artwork in Now Playing while the winter theme is in force. */
+    val snowfallPlayer = MutableStateFlow(true)
+
     /** Blurs unfocused lyric lines, keeping the active line sharp. */
     val lyricsBlur = MutableStateFlow(true)
 
@@ -1133,6 +1148,8 @@ object AppSettings {
         prefs = context.getSharedPreferences("sonariq_settings", Context.MODE_PRIVATE)
         this.authStore = authStore
         com.music.sonariq.data.spotify.LocalPlaylistStore.init(context)
+        com.music.sonariq.data.season.DecemberStore.init(context)
+        com.music.sonariq.data.season.DecemberStore.loadForYear(java.time.LocalDate.now().year)
         readAll()
         watchConnection(context)
     }
@@ -1265,6 +1282,14 @@ object AppSettings {
         smartVersionAlignment.value = prefs.getBoolean(KEY_SMART_VERSION_ALIGNMENT, true)
         reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
         liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, true)
+        winterThemeMode.value =
+            runCatching {
+                com.music.sonariq.data.season.WinterThemeMode.valueOf(
+                    prefs.getString(KEY_WINTER_THEME_MODE, null).orEmpty(),
+                )
+            }.getOrDefault(com.music.sonariq.data.season.WinterThemeMode.AUTO)
+        snowfallHome.value = prefs.getBoolean(KEY_SNOWFALL_HOME, true)
+        snowfallPlayer.value = prefs.getBoolean(KEY_SNOWFALL_PLAYER, true)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
         lyricsAutoOffsets.value =
             decodeLyricAutoOffsets(prefs.getString(KEY_LYRICS_AUTO_OFFSETS, null).orEmpty())
@@ -1942,6 +1967,21 @@ object AppSettings {
     fun setLiquidGlass(value: Boolean) {
         liquidGlass.value = value
         prefs.edit().putBoolean(KEY_LIQUID_GLASS, value).apply()
+    }
+
+    fun setWinterThemeMode(value: com.music.sonariq.data.season.WinterThemeMode) {
+        winterThemeMode.value = value
+        prefs.edit().putString(KEY_WINTER_THEME_MODE, value.name).apply()
+    }
+
+    fun setSnowfallHome(value: Boolean) {
+        snowfallHome.value = value
+        prefs.edit().putBoolean(KEY_SNOWFALL_HOME, value).apply()
+    }
+
+    fun setSnowfallPlayer(value: Boolean) {
+        snowfallPlayer.value = value
+        prefs.edit().putBoolean(KEY_SNOWFALL_PLAYER, value).apply()
     }
 
     fun setHighPerformanceMode(value: Boolean) {
@@ -2985,6 +3025,9 @@ object AppSettings {
     private const val KEY_SMART_VERSION_ALIGNMENT = "smart_version_alignment"
     private const val KEY_REDUCE_BLUR = "reduce_dynamic_blur"
     private const val KEY_LIQUID_GLASS = "liquid_glass"
+    private const val KEY_WINTER_THEME_MODE = "winter_theme_mode"
+    private const val KEY_SNOWFALL_HOME = "snowfall_home"
+    private const val KEY_SNOWFALL_PLAYER = "snowfall_player"
     private const val KEY_LYRICS_BLUR = "lyrics_blur"
     private const val KEY_LYRICS_AUTO_OFFSETS = "lyrics_auto_offsets"
     private const val KEY_LYRICS_ROUTE_CALIBRATIONS = "lyrics_route_calibrations"
