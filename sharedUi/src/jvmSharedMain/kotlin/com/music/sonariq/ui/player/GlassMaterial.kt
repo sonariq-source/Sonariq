@@ -125,21 +125,25 @@ private fun Modifier.frostEdge(shape: Shape): Modifier = drawWithContent {
         ),
     )
     val outline = shape.createOutline(size, layoutDirection, this)
-    drawOutline(
-        outline = outline,
-        brush = Brush.verticalGradient(
-            listOf(
+    val haloPaint = androidx.compose.ui.graphics.Paint().apply {
+        style = androidx.compose.ui.graphics.PaintingStyle.Stroke
+        strokeWidth = 3.dp.toPx()
+        shader = androidx.compose.ui.graphics.LinearGradientShader(
+            from = Offset(0f, 0f),
+            to = Offset(0f, size.height),
+            colors = listOf(
                 Color(0xFFDFF6FF).copy(alpha = 0.30f),
                 Color(0xFFDFF6FF).copy(alpha = 0.10f),
             ),
-        ),
-        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx()),
-    )
-    drawOutline(
-        outline = outline,
-        color = Color(0xFFEAFBFF).copy(alpha = 0.38f),
-        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
-    )
+        )
+    }
+    drawContext.canvas.drawOutline(outline, haloPaint)
+    val rimPaint = androidx.compose.ui.graphics.Paint().apply {
+        style = androidx.compose.ui.graphics.PaintingStyle.Stroke
+        strokeWidth = 1.dp.toPx()
+        color = Color(0xFFEAFBFF).copy(alpha = 0.38f)
+    }
+    drawContext.canvas.drawOutline(outline, rimPaint)
 }
 
 /** The band's half-width, as a fraction of the surface's width. */
