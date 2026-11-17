@@ -129,7 +129,7 @@ object VocalSyncMeasurer {
      * alignment is a broad hill a second or more wide; only a peak
      * beyond that hill can be a genuinely different alignment.
      */
-    const val SECOND_PEAK_EXCLUSION_MS = 1_000
+    const val SECOND_PEAK_EXCLUSION_MS = 600
 
     /** A line with no stated end and no successor is sung for this long, for envelope purposes. */
     private const val FALLBACK_LINE_SPAN_MS = 2_000L
