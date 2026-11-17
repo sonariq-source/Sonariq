@@ -221,24 +221,37 @@ class LyricsAutoOffsetTest {
         // shift delays display — and the composed playhead must then
         // read a word's stamp at exactly the media position where the
         // word is heard.
+        // Irregular lines, like a real song — a perfectly regular grid
+        // would give every edge the same phase against the sampling grid.
+        val random = kotlin.random.Random(7)
         val lines = mutableListOf<LyricLine>()
-        var t = 16_000L
+        var cursor = 16_000L
         var n = 0
-        while (t + 4_000 <= 228_000L) {
-            repeat(6) {
-                lines += LyricLine(t, "line ${n++}", sungUntilMs = t + 4_000)
-                t += 5_000
+        while (lines.size < 24) {
+            val length = 3_600L + random.nextLong(0, 900)
+            lines += LyricLine(cursor, "line ${n++}", sungUntilMs = cursor + length)
+            cursor += length
+            cursor += if (lines.size % 6 == 0) {
+                9_000L + random.nextLong(0, 5_000)
+            } else {
+                800L + random.nextLong(0, 900)
             }
-            t += 12_000
         }
         val delayMs = 450L
         val times = (0L..240_000L step 1_000).toList()
+        // Center-stamped window coverage, the shape of the real
+        // analyzer's frames — not a binary point sample.
+        val halfWindow = 185L
         val values = times.map { sample ->
-            val lyricTime = sample - delayMs
-            val sung = lines.any { line ->
-                lyricTime in line.timeMs until (line.sungUntilMs ?: line.timeMs)
+            var covered = 0L
+            for (line in lines) {
+                val start = line.timeMs + delayMs
+                val end = (line.sungUntilMs ?: line.timeMs) + delayMs
+                val overlap = minOf(sample + halfWindow, end) - maxOf(sample - halfWindow, start)
+                if (overlap > 0) covered += overlap
             }
-            if (sung) 0.9 else 0.06
+            val fraction = (covered.toDouble() / (2 * halfWindow)).coerceIn(0.0, 1.0)
+            0.06 + 0.84 * fraction
         }
         val measurement = VocalSyncMeasurer.measure(lines, times, values, 240_000)
         assertEquals(VocalSyncMeasurer.Verdict.MEASURED, measurement.verdict)

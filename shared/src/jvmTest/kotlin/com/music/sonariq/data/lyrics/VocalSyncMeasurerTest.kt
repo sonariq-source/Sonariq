@@ -23,17 +23,27 @@ class VocalSyncMeasurerTest {
 
     private val durationMs = 240_000L
 
-    /** A song-shaped set of lines: a 16 s intro, then blocks of six 4 s lines with 12 s interludes. */
+    /**
+     * A song-shaped set of lines: a 16 s intro, then 24 lines of varying
+     * length and gaps in blocks of six with varying interludes. Real songs
+     * are irregular — a perfectly regular grid would give every line edge
+     * the same phase against the analysis grid and the sampling error
+     * would never average out, which no real track does.
+     */
     private fun songLines(): List<LyricLine> {
+        val random = kotlin.random.Random(42)
         val lines = mutableListOf<LyricLine>()
-        var t = 16_000L
+        var cursor = 16_000L
         var n = 0
-        while (t + 4_000 <= 228_000L) {
-            repeat(6) {
-                lines += LyricLine(t, "line ${n++}", sungUntilMs = t + 4_000)
-                t += 5_000
+        while (lines.size < 24) {
+            val length = 3_600L + random.nextLong(0, 900)
+            lines += LyricLine(cursor, "line ${n++}", sungUntilMs = cursor + length)
+            cursor += length
+            cursor += if (lines.size % 6 == 0) {
+                9_000L + random.nextLong(0, 5_000)
+            } else {
+                800L + random.nextLong(0, 900)
             }
-            t += 12_000
         }
         return lines
     }
@@ -49,20 +59,29 @@ class VocalSyncMeasurerTest {
         }
 
     /**
-     * A vocal curve sampled every [stepMs]: high where the (delayed)
-     * singing is, low elsewhere, with a slow wobble so no stretch is
-     * perfectly flat — the shape real analysis output has.
+     * A vocal curve sampled every [stepMs], modelled on the real analyzer:
+     * each sample is the vocal coverage of a 370 ms window CENTRED on the
+     * sample time (the native frames are center-stamped), mapped into the
+     * probability range with a slow wobble so no stretch is perfectly flat.
+     * Point-sampling a binary in/out value instead would quantize every
+     * edge to the grid and invent up to half a step of error the real
+     * instrument does not have.
      */
     private fun audioCurve(
         spans: List<Pair<Long, Long>>,
         delayMs: Long,
         stepMs: Long = 1_000,
     ): Pair<List<Long>, List<Double>> {
+        val halfWindow = 185L
         val times = (0L..durationMs step stepMs).toList()
         val values = times.map { t ->
-            val lyricTime = t - delayMs
-            val sung = spans.any { (start, end) -> lyricTime in start until end }
-            if (sung) 0.88 + 0.05 * sin(t / 7_000.0) else 0.06
+            var covered = 0L
+            for ((start, end) in spans) {
+                val overlap = minOf(t + halfWindow, end + delayMs) - maxOf(t - halfWindow, start + delayMs)
+                if (overlap > 0) covered += overlap
+            }
+            val fraction = (covered.toDouble() / (2 * halfWindow)).coerceIn(0.0, 1.0)
+            0.06 + 0.82 * fraction + 0.05 * sin(t / 7_000.0) * fraction
         }
         return times to values
     }
