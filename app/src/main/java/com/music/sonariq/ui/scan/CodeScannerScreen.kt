@@ -47,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -54,7 +55,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -179,8 +179,8 @@ private fun PermissionExplanation(onClose: () -> Unit) {
 
 /** Where the guide frame sits inside the preview, all in preview pixels. */
 private class GuideFrame(
-    val viewWidth: Int,
-    val viewHeight: Int,
+    val viewWidth: Float,
+    val viewHeight: Float,
     val left: Float,
     val top: Float,
     val right: Float,
@@ -193,8 +193,8 @@ private fun ScannerCamera(onScanned: (String) -> Unit) {
     val lifecycleOwner = LocalLifecycleOwner.current
     var scannedId by remember { mutableStateOf<String?>(null) }
     var showFailureHint by remember { mutableStateOf(false) }
-    var previewBounds by remember { mutableStateOf<IntRect?>(null) }
-    var guideBounds by remember { mutableStateOf<IntRect?>(null) }
+    var previewBounds by remember { mutableStateOf<Rect?>(null) }
+    var guideBounds by remember { mutableStateOf<Rect?>(null) }
 
     LaunchedEffect(Unit) {
         delay(4_000)
@@ -223,10 +223,10 @@ private fun ScannerCamera(onScanned: (String) -> Unit) {
                     GuideFrame(
                         viewWidth = preview.width,
                         viewHeight = preview.height,
-                        left = (guide.left - preview.left).toFloat(),
-                        top = (guide.top - preview.top).toFloat(),
-                        right = (guide.right - preview.left).toFloat(),
-                        bottom = (guide.bottom - preview.top).toFloat(),
+                        left = guide.left - preview.left,
+                        top = guide.top - preview.top,
+                        right = guide.right - preview.left,
+                        bottom = guide.bottom - preview.top,
                     )
                 }
             },
@@ -387,12 +387,12 @@ private class WaveCodeAnalyzer(
             frame.viewHeight.toDouble() / upHeight,
         )
         if (scale <= 0.0) return null
-        val offsetX = (frame.viewWidth - upWidth * scale) / 2.0
-        val offsetY = (frame.viewHeight - upHeight * scale) / 2.0
-        val left = ((frame.left - offsetX) / scale).roundToInt().coerceIn(0, upWidth)
-        val top = ((frame.top - offsetY) / scale).roundToInt().coerceIn(0, upHeight)
-        val right = ((frame.right - offsetX) / scale).roundToInt().coerceIn(0, upWidth)
-        val bottom = ((frame.bottom - offsetY) / scale).roundToInt().coerceIn(0, upHeight)
+        val offsetX = (frame.viewWidth.toDouble() - upWidth * scale) / 2.0
+        val offsetY = (frame.viewHeight.toDouble() - upHeight * scale) / 2.0
+        val left = ((frame.left.toDouble() - offsetX) / scale).roundToInt().coerceIn(0, upWidth)
+        val top = ((frame.top.toDouble() - offsetY) / scale).roundToInt().coerceIn(0, upHeight)
+        val right = ((frame.right.toDouble() - offsetX) / scale).roundToInt().coerceIn(0, upWidth)
+        val bottom = ((frame.bottom.toDouble() - offsetY) / scale).roundToInt().coerceIn(0, upHeight)
         if (right - left < WaveCode.PEAKS * 4 || bottom - top < 16) return null
         val heights = WaveCodeSampler.sample(grid, upWidth, upHeight, left, top, right, bottom)
             ?: return null
