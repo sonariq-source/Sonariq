@@ -65,7 +65,10 @@ suspend fun renderLyricsShareCard(
     // passage's room is measured with the strip already paid for and a
     // story still comes out at exactly the full frame.
     val levels = card.videoId?.let { WaveCode.encode(it) }
-    val stripBand = if (levels != null) STRIP_BAND else 0f
+    // The strip's band plus the clearance held under it — the clearance
+    // is what lifts the strip up the card, out of the foot (see
+    // STRIP_FOOT_CLEARANCE where the sizing constants live).
+    val stripBand = if (levels != null) STRIP_BAND + STRIP_FOOT_CLEARANCE else 0f
 
     // ── Sizing ──────────────────────────────────────────────────────────────
     // No room is reserved for the words to sit in: they get their own height,
@@ -314,6 +317,21 @@ private const val FOOTER_PAD = 96f
 private const val STRIP_H = 128f
 private const val STRIP_SIDE = 64f
 private const val STRIP_BAND = STRIP_H + 24f
+
+/**
+ * Extra room held between the strip's bottom and the sleeve credit,
+ * beyond the band's own air. It is the term that lifts the strip up the
+ * card: on a full story frame the strip's top falls out of the sizing
+ * at 190 (header and the gap above the passage) + 1202 (the passage's
+ * room, shrunk by this clearance) + 20 (the gap below the passage) =
+ * 1412 of 1920 — its bottom at 80% of the frame, clear of the foot a
+ * story editor's chrome covers. 1412 is the height
+ * [com.music.sonariq.data.WaveCodeGeometry.LYRICS_CARD_STRIP_TOP_FRACTION]
+ * holds as this card's canonical rect: the sizing here and the fraction
+ * there are two writings of the same number, and this constant is what
+ * keeps them equal — change one and the other must move.
+ */
+private const val STRIP_FOOT_CLEARANCE = 100f
 
 /** Smallest the translation line is allowed to get before it stops being legible. */
 private const val SUB_FLOOR = 24f
