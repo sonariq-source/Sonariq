@@ -1633,4 +1633,5 @@
     <string name="scan_code_hint">Allinea l\'onda nella cornice</string>
     <string name="scan_code_failed">Impossibile leggere quel codice — resta fermo e prova con una luce migliore</string>
     <string name="scan_code_permission">Sonariq ha bisogno della fotocamera per scansionare i codici dei brani</string>
+    <string name="scan_code_choose_image">Scegli immagine</string>
 </resources>

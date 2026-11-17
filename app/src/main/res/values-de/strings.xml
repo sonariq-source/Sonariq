@@ -1694,4 +1694,5 @@
     <string name="scan_code_hint">Richte die Welle im Rahmen aus</string>
     <string name="scan_code_failed">Dieser Code konnte nicht gelesen werden — halte still und versuche es bei besserem Licht</string>
     <string name="scan_code_permission">Sonariq braucht die Kamera, um Song-Codes zu scannen</string>
+    <string name="scan_code_choose_image">Bild wählen</string>
 </resources>

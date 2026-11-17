@@ -1671,4 +1671,5 @@
     <string name="scan_code_hint">Sejajarkan gelombang di dalam bingkai</string>
     <string name="scan_code_failed">Kode itu tidak terbaca — tahan dengan stabil dan coba cahaya yang lebih baik</string>
     <string name="scan_code_permission">Sonariq memerlukan kamera untuk memindai kode lagu</string>
+    <string name="scan_code_choose_image">Pilih gambar</string>
 </resources>

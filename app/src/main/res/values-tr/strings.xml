@@ -1651,4 +1651,5 @@
     <string name="scan_code_hint">Dalgayı çerçevenin içine hizalayın</string>
     <string name="scan_code_failed">Bu kod okunamadı — sabit tutun ve daha iyi ışıkta deneyin</string>
     <string name="scan_code_permission">Sonariq, şarkı kodlarını taramak için kameraya ihtiyaç duyar</string>
+    <string name="scan_code_choose_image">Görüntü seç</string>
 </resources>

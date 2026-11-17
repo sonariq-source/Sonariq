@@ -1698,4 +1698,5 @@
     <string name="scan_code_hint">יישרו את הגל בתוך המסגרת</string>
     <string name="scan_code_failed">לא ניתן היה לקרוא את הקוד — החזיקו יציב ונסו בתאורה טובה יותר</string>
     <string name="scan_code_permission">Sonariq צריך את המצלמה כדי לסרוק קודי שירים</string>
+    <string name="scan_code_choose_image">בחירת תמונה</string>
 </resources>

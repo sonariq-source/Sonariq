@@ -1726,4 +1726,5 @@
     <string name="scan_code_hint">Совместите волну с рамкой</string>
     <string name="scan_code_failed">Не удалось прочитать этот код — держите ровно и попробуйте при лучшем освещении</string>
     <string name="scan_code_permission">Sonariq нужна камера, чтобы сканировать коды песен</string>
+    <string name="scan_code_choose_image">Выбрать изображение</string>
 </resources>

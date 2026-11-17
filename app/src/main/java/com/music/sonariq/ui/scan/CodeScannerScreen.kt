@@ -1,11 +1,16 @@
 package com.music.sonariq.ui.scan
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.SystemClock
 import android.util.Size
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
@@ -22,18 +27,22 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +53,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,13 +71,18 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.music.sonariq.R
 import com.music.sonariq.data.WaveCode
+import com.music.sonariq.data.WaveCodePhotoFinder
 import com.music.sonariq.data.WaveCodeSampler
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The wave-code scanner: a camera over a guide frame, opened from Search.
@@ -82,6 +97,11 @@ import kotlinx.coroutines.delay
  *
  * The camera permission is asked for here, on entry, and nowhere else:
  * denied, the screen explains what it was for and offers the way back.
+ *
+ * A saved picture is the camera's equal: the Choose image action reads a
+ * card out of the gallery through [WaveCodePhotoFinder], no camera and
+ * no permission involved, and a read code takes the same [onScanned]
+ * path as a camera read.
  */
 @Composable
 fun CodeScannerScreen(
@@ -89,6 +109,7 @@ fun CodeScannerScreen(
     onScanned: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var granted by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
@@ -104,6 +125,32 @@ fun CodeScannerScreen(
     }
     LaunchedEffect(Unit) {
         if (!granted) askPermission.launch(Manifest.permission.CAMERA)
+    }
+
+    var photoBusy by remember { mutableStateOf(false) }
+    var photoFailed by remember { mutableStateOf(false) }
+    LaunchedEffect(photoFailed) {
+        if (photoFailed) {
+            delay(4_000)
+            photoFailed = false
+        }
+    }
+    val pickImage = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null && !photoBusy) {
+            photoBusy = true
+            photoFailed = false
+            scope.launch {
+                val videoId = decodePhoto(context, uri)
+                photoBusy = false
+                if (videoId != null) {
+                    onScanned(videoId)
+                } else {
+                    photoFailed = true
+                }
+            }
+        }
     }
     BackHandler(onBack = onClose)
 
@@ -138,8 +185,106 @@ fun CodeScannerScreen(
                 modifier = Modifier.padding(start = 4.dp),
             )
         }
+        Column(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (photoFailed) {
+                Text(
+                    text = stringResource(R.string.scan_code_failed),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(0xFFFFC766),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 40.dp),
+                )
+                Spacer(Modifier.height(12.dp))
+            }
+            Button(
+                onClick = {
+                    pickImage.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                    )
+                },
+                enabled = !photoBusy,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                ),
+            ) {
+                if (photoBusy) {
+                    CircularProgressIndicator(
+                        color = Color.White,
+                        modifier = Modifier.size(19.dp),
+                        strokeWidth = 2.5.dp,
+                    )
+                } else {
+                    Icon(
+                        Icons.Rounded.Image,
+                        contentDescription = null,
+                        modifier = Modifier.size(19.dp),
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Text(text = stringResource(R.string.scan_code_choose_image))
+            }
+        }
     }
 }
+
+/**
+ * Reads a wave code out of a picked picture: the picture downscaled to a
+ * working size, turned into the luminance grid [WaveCodePhotoFinder]
+ * reads, and searched there. Null when the picture holds no readable
+ * code — an ordinary answer, said by the caller with the failed string.
+ */
+private suspend fun decodePhoto(context: Context, uri: Uri): String? =
+    withContext(Dispatchers.Default) {
+        runCatching {
+            val resolver = context.contentResolver
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
+            // Decode coarse first, then scale exactly: a gallery original
+            // can be far larger than the grid the finder wants to walk.
+            var sample = 1
+            while (max(bounds.outWidth, bounds.outHeight) / sample > MAX_PHOTO_EDGE * 2) {
+                sample *= 2
+            }
+            val options = BitmapFactory.Options().apply { inSampleSize = sample }
+            val decoded = resolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it, null, options)
+            } ?: return@runCatching null
+            val scale = min(1f, MAX_PHOTO_EDGE.toFloat() / max(decoded.width, decoded.height))
+            val bitmap = if (scale < 1f) {
+                Bitmap.createScaledBitmap(
+                    decoded,
+                    (decoded.width * scale).roundToInt().coerceAtLeast(1),
+                    (decoded.height * scale).roundToInt().coerceAtLeast(1),
+                    true,
+                ).also { if (it !== decoded) decoded.recycle() }
+            } else {
+                decoded
+            }
+            val width = bitmap.width
+            val height = bitmap.height
+            val pixels = IntArray(width * height)
+            bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+            bitmap.recycle()
+            val grid = FloatArray(pixels.size) { i ->
+                val pixel = pixels[i]
+                val red = (pixel shr 16) and 0xFF
+                val green = (pixel shr 8) and 0xFF
+                val blue = pixel and 0xFF
+                (0.2126f * red + 0.7152f * green + 0.0722f * blue) / 255f
+            }
+            WaveCodePhotoFinder.find(grid, width, height)
+        }.getOrNull()
+    }
+
+/** The longest edge a picked picture is read at — a card's strip survives it easily. */
+private const val MAX_PHOTO_EDGE = 1400
 
 /** The denied state: what the camera was for, and the way back. */
 @Composable

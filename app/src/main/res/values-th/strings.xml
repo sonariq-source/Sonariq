@@ -1677,4 +1677,5 @@
     <string name="scan_code_hint">จัดคลื่นให้อยู่ในกรอบ</string>
     <string name="scan_code_failed">อ่านโค้ดนั้นไม่ได้ — ถือให้นิ่งแล้วลองในที่ที่แสงดีกว่า</string>
     <string name="scan_code_permission">Sonariq ต้องการกล้องเพื่อสแกนโค้ดเพลง</string>
+    <string name="scan_code_choose_image">เลือกรูปภาพ</string>
 </resources>
