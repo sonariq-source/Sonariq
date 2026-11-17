@@ -123,8 +123,13 @@ object VocalSyncMeasurer {
     /** The least the winner must beat the best other peak by. */
     const val MIN_PEAK_MARGIN = 0.04
 
-    /** Peaks this close to the winner are the same peak, not rivals. */
-    const val SECOND_PEAK_EXCLUSION_MS = 300
+    /**
+     * Peaks this close to the winner are the same peak, not rivals. The
+     * envelopes are smoothed shapes on a coarse curve, so one true
+     * alignment is a broad hill a second or more wide; only a peak
+     * beyond that hill can be a genuinely different alignment.
+     */
+    const val SECOND_PEAK_EXCLUSION_MS = 1_000
 
     /** A line with no stated end and no successor is sung for this long, for envelope purposes. */
     private const val FALLBACK_LINE_SPAN_MS = 2_000L
