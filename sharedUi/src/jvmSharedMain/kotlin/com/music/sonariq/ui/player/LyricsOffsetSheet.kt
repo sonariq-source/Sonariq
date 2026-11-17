@@ -66,16 +66,25 @@ private const val SliderStepMs = 10
 private const val DismissDragFraction = 0.25f
 
 /**
- * The lyrics timing drawer: one control, "Lyrics ms".
+ * The lyrics timing drawer: the track's automatic measurement, and
+ * below it one control, "Lyrics ms".
  *
- * The value is the listener's own correction for how late their output
- * runs, in milliseconds — positive shows the words later, negative
- * earlier. It is stored per output route (see OutputSync.kt), so the
- * value set on a wireless output never reaches the speaker, and
- * switching outputs switches the value on its own. It starts at 0 and
- * "Reset to 0" returns it there. Everything else that shifts lyrics —
- * the measured auto offset — is measurement, not a knob, and has no
- * control here.
+ * The automatic row is a readout, not a knob: [automaticMs] is the
+ * offset measured for this track's exact lines — from transcribed
+ * words where the build can measure those, from the track's vocal
+ * envelope where it cannot — and it is applied whether or not this
+ * sheet is ever opened. Where nothing has been measured the row says
+ * so plainly, and while a measurement is in flight it says that
+ * instead; no state of it ever shows a number nobody measured.
+ *
+ * The "Lyrics ms" value below is the listener's own correction for
+ * how late their output runs, in milliseconds — positive shows the
+ * words later, negative earlier. It is stored per output route (see
+ * OutputSync.kt), so the value set on a wireless output never reaches
+ * the speaker, and switching outputs switches the value on its own.
+ * It starts at 0 and "Reset to 0" returns it there. The two compose:
+ * what the playhead applies is the automatic measurement plus this
+ * adjustment.
  */
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
@@ -83,6 +92,8 @@ internal fun LyricsOffsetSheet(
     hazeState: HazeState,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    automaticMs: Int? = null,
+    measuring: Boolean = false,
 ) {
     // The current route and its "Lyrics ms" value. The route is tracked
     // by the platform's output-sync source; where a platform does not
@@ -214,6 +225,46 @@ internal fun LyricsOffsetSheet(
                     color = Color.White,
                     modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
                 )
+                Spacer(Modifier.height(10.dp))
+
+                // The automatic readout: what was measured for this
+                // track's lines, or the honest state of not having a
+                // measurement. Never a placeholder number.
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Automatic",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color.White.copy(alpha = 0.65f),
+                    )
+                    Text(
+                        text = when {
+                            automaticMs != null -> formatLyricsMs(automaticMs)
+                            measuring -> "Measuring…"
+                            else -> "Not measured yet"
+                        },
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        color = Color.White.copy(
+                            alpha = if (automaticMs != null) 0.95f else 0.55f,
+                        ),
+                    )
+                }
+                if (automaticMs != null && lyricsMs != 0) {
+                    Text(
+                        text = "With your adjustment: " +
+                            formatLyricsMs(automaticMs + lyricsMs),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White.copy(alpha = 0.5f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 4.dp, top = 4.dp),
+                    )
+                }
                 Spacer(Modifier.height(14.dp))
 
                 Column(

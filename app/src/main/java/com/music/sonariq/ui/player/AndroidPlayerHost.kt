@@ -78,6 +78,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val lyricsBackground get() = AppSettings.lyricsBackground
         override val lyricsReducedMotion get() = AppSettings.lyricsReducedMotion
         override val lyricsAutoOffsets get() = AppSettings.lyricsAutoOffsets
+        override val lyricsSyncMeasuring get() = com.music.sonariq.download.VocalSync.measuring
         override val lyricsRouteCalibrations get() = AppSettings.lyricsRouteCalibrations
         override val lyricsSourceOrder get() = AppSettings.lyricsSourceOrder
         override val meteredConnection get() = AppSettings.meteredConnection

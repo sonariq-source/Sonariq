@@ -89,6 +89,19 @@ data class TrackAnalysis(
      * evidence", which never blocks a transition.
      */
     val vocalActivityMask: List<Double> = emptyList(),
+    /**
+     * The Phase 1 DSP vocal-activity curve over the *whole* track, indexed
+     * against [energyCurve] sample times exactly as [vocalActivityMask] is.
+     *
+     * Kept separately because [vocalActivityMask] is a transition input:
+     * where the vocal model ran, its windows replace the heuristic there
+     * and the unmeasured middle reads as a neutral constant — right for a
+     * transition, which must not guess, and useless for measuring a whole
+     * song against its lyrics, which is what this curve is for (see the
+     * vocal-sync measurer in the lyrics engine). Empty, or any length
+     * other than the energy curve's, means "no evidence", as above.
+     */
+    val vocalEnvelope: List<Double> = emptyList(),
     /** Whole-track vocal likelihood, distinct from the per-sample [vocalActivityMask]. */
     val vocalProbability: Double = 0.0,
     /**

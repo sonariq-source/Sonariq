@@ -68,7 +68,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.sonariq.data.canvas.CanvasSource
 import com.music.sonariq.data.lyrics.LyricLine
+import com.music.sonariq.data.lyrics.LyricsAutoOffset
 import com.music.sonariq.data.lyrics.LyricsSource
+import com.music.sonariq.data.lyrics.lyricsLinesFingerprint
 import com.music.sonariq.data.model.LikeStatus
 import com.music.sonariq.data.model.PLAYER_ART_PX
 import com.music.sonariq.data.model.PlaybackSourceType
@@ -467,6 +469,19 @@ fun NowPlayingScreen(
     val autoOffsetMs = remember(song.videoId, lyrics, lyricsAutoOffsets) {
         applicableAutoOffsetMs(lyricsAutoOffsets, song.videoId, lyrics)
     }
+    // The record behind [autoOffsetMs], where one applies to the lines
+    // on screen — the sheet shows it as the track's automatic value,
+    // and its absence is what separates "measured zero" from "not
+    // measured yet", which [autoOffsetMs] alone cannot say.
+    val autoOffsetRecord = remember(song.videoId, lyrics, lyricsAutoOffsets) {
+        val record = lyricsAutoOffsets[song.videoId] ?: return@remember null
+        if (record.version != LyricsAutoOffset.CURRENT_VERSION) return@remember null
+        val currentLines = lyrics
+        if (currentLines.isNullOrEmpty()) return@remember null
+        record.takeIf { it.fingerprint == lyricsLinesFingerprint(currentLines) }
+    }
+    val lyricsSyncMeasuring by PlayerSettings.lyricsSyncMeasuring
+        .collectAsStateWithLifecycle()
     // A lambda, not a value: read by the lyric strip and panel in scopes of
     // their own, so a tick recomposes them and not the player around them.
     val lyricsPlayhead = rememberLyricPlayhead(position, song.videoId, autoOffsetMs)
@@ -1133,6 +1148,9 @@ fun NowPlayingScreen(
             LyricsOffsetSheet(
                 hazeState = playerHaze,
                 onDismiss = onDismissLyricsOffset,
+                automaticMs = autoOffsetRecord?.offsetMs,
+                measuring = autoOffsetRecord == null &&
+                    song.videoId in lyricsSyncMeasuring,
             )
         }
         lyricsShare?.let { request ->

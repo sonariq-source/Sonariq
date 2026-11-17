@@ -1,15 +1,20 @@
 package com.music.sonariq
 
+import com.music.sonariq.data.lyrics.AutoOffsetSource
 import com.music.sonariq.data.lyrics.LyricLine
 import com.music.sonariq.data.lyrics.LyricWord
 import com.music.sonariq.data.lyrics.LyricsAutoOffset
+import com.music.sonariq.data.lyrics.VocalSyncMeasurer
 import com.music.sonariq.data.lyrics.lyricsLinesFingerprint
+import com.music.sonariq.ui.player.adjustedLyricsPosition
 import com.music.sonariq.ui.player.applicableAutoOffsetMs
 import com.music.sonariq.ui.player.decodeLyricAutoOffsets
+import com.music.sonariq.ui.player.effectiveLyricsShiftMs
 import com.music.sonariq.ui.player.encodeLyricAutoOffsets
 import com.music.sonariq.ui.player.resolveLyricsOffsetMs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LyricsAutoOffsetTest {
@@ -163,5 +168,103 @@ class LyricsAutoOffsetTest {
         ).joinToString(",")
         val decoded = decodeLyricAutoOffsets(stored)
         assertEquals(mapOf(videoId to record(lineSync)), decoded)
+    }
+
+    // -- Source tagging ------------------------------------------------------
+
+    @Test
+    fun `codec round trips a vocal record with its source`() {
+        val records = mapOf(
+            videoId to LyricsAutoOffset(
+                offsetMs = -140,
+                fingerprint = lyricsLinesFingerprint(lineSync),
+                source = AutoOffsetSource.VOCAL,
+            ),
+        )
+        assertEquals(records, decodeLyricAutoOffsets(encodeLyricAutoOffsets(records)))
+    }
+
+    @Test
+    fun `codec reads a legacy four-segment entry as an ai record`() {
+        // Every entry written before the source tag existed has four
+        // segments, and the AI path was the only writer there was.
+        val fingerprint = lyricsLinesFingerprint(lineSync)
+        val decoded = decodeLyricAutoOffsets("$videoId:1:1500:$fingerprint")
+        assertEquals(
+            mapOf(
+                videoId to LyricsAutoOffset(
+                    offsetMs = 1_500,
+                    fingerprint = fingerprint,
+                    source = AutoOffsetSource.AI,
+                ),
+            ),
+            decoded,
+        )
+    }
+
+    @Test
+    fun `codec drops an entry with an unknown source tag`() {
+        val fingerprint = lyricsLinesFingerprint(lineSync)
+        assertEquals(
+            emptyMap<String, LyricsAutoOffset>(),
+            decodeLyricAutoOffsets("$videoId:1:1500:$fingerprint:x"),
+        )
+    }
+
+    // -- Vocal measurement, end to end ----------------------------------------
+
+    @Test
+    fun `vocal measurement moves the playhead onto the heard vocal`() {
+        // A song's lines, and a vocal curve built from those same lines
+        // heard 450 ms later than their stamps. The measurer must find
+        // a positive offset — the pipeline's sign, in which a positive
+        // shift delays display — and the composed playhead must then
+        // read a word's stamp at exactly the media position where the
+        // word is heard.
+        val lines = mutableListOf<LyricLine>()
+        var t = 16_000L
+        var n = 0
+        while (t + 4_000 <= 228_000L) {
+            repeat(6) {
+                lines += LyricLine(t, "line ${n++}", sungUntilMs = t + 4_000)
+                t += 5_000
+            }
+            t += 12_000
+        }
+        val delayMs = 450L
+        val times = (0L..240_000L step 1_000).toList()
+        val values = times.map { sample ->
+            val lyricTime = sample - delayMs
+            val sung = lines.any { line ->
+                lyricTime in line.timeMs until (line.sungUntilMs ?: line.timeMs)
+            }
+            if (sung) 0.9 else 0.06
+        }
+        val measurement = VocalSyncMeasurer.measure(lines, times, values, 240_000)
+        assertEquals(VocalSyncMeasurer.Verdict.MEASURED, measurement.verdict)
+        assertTrue(
+            "a late vocal must measure positive, got ${measurement.offsetMs}",
+            measurement.offsetMs > 0,
+        )
+
+        val records = mapOf(
+            videoId to LyricsAutoOffset(
+                offsetMs = measurement.offsetMs,
+                fingerprint = lyricsLinesFingerprint(lines),
+                source = AutoOffsetSource.VOCAL,
+            ),
+        )
+        val autoMs = applicableAutoOffsetMs(records, videoId, lines)
+        assertEquals(measurement.offsetMs, autoMs)
+        // No route calibration, no measured latency: the total shift is
+        // the automatic value alone, and a word stamped at W is what
+        // the playhead shows at media position W + offset — the moment
+        // it is heard.
+        val totalShift = effectiveLyricsShiftMs(resolveLyricsOffsetMs(autoMs), syncShiftMs = 0)
+        val wordStampMs = lines.first().timeMs
+        assertEquals(
+            wordStampMs,
+            adjustedLyricsPosition(wordStampMs + measurement.offsetMs, totalShift),
+        )
     }
 }

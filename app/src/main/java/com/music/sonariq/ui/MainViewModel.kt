@@ -529,6 +529,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     },
                 )
             }
+            // The same settled lines are offered for vocal-sync
+            // measurement: the key-free auto offset, read off the
+            // track's own analysis. It serves the same line-synced
+            // population as the offer above and re-checks candidacy
+            // itself, so it is offered on any settled result; where an
+            // AI measurement already covers these lines, or lands
+            // later, it wins — see VocalSync.
+            if (validated != null) {
+                com.music.sonariq.download.VocalSync.maybeMeasure(
+                    videoId = videoId,
+                    title = title,
+                    artist = artist,
+                    durationMs = durationMs,
+                    immediate = true,
+                )
+            }
             // The lookup settled on nothing at all — every provider
             // missed, or answered with a placeholder that no longer
             // counts as an answer: offer the track for AI transcription,

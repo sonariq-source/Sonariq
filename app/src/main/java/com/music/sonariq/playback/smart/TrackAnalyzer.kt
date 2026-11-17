@@ -1087,6 +1087,12 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
                 // pass would otherwise silently discard the estimate Phase 1 already had.
                 vocalActivityMask = mergeMasks(features.energyCurve.size, head?.vocalMask, tail?.vocalMask)
                     ?: features.vocalActivityMask,
+                // The DSP curve over the whole track, kept beside the
+                // transition mask above: the vocal-sync measurer correlates
+                // a track's lyrics against it, and the merged mask's
+                // neutral middle would read there as a long silence nobody
+                // sang. See TrackAnalysis.vocalEnvelope.
+                vocalEnvelope = features.vocalActivityMask,
                 vocalProbability = features.vocalProbability,
                 loudnessLufs = features.loudnessLufs,
             ),
