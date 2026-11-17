@@ -77,6 +77,7 @@ import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Upgrade
 import com.music.sonariq.data.listentogether.ServerConnectionState
@@ -648,6 +649,8 @@ private fun SonariqApp(
     var showWrapped by rememberSaveable { mutableStateOf(false) }
     /** The December room overlay (Advent, gifts, countdown). */
     var showDecember by remember { mutableStateOf(false) }
+    /** The wave-code scanner overlay, opened from the Search tab's top bar. */
+    var showCodeScanner by remember { mutableStateOf(false) }
     // Track which sub-screen was opened from Settings so AnimatedContent keeps
     // SettingsSheet mounted underneath and back navigation restores scroll.
     // null = no sub-screen overlay; non-null = that key is rendered as overlay.
@@ -4050,6 +4053,24 @@ private fun SonariqApp(
                             }
                         }
                         if (!showSettings && !showAccountScrobbling) {
+                            // Left of the account photo, and only on the Search
+                            // tab itself, with nothing pushed over it: the
+                            // wave-code scanner. A phone thing — the TV has no
+                            // camera to read a card with, so it never appears
+                            // on that form factor.
+                            if (!isTvDevice && !showSources && !showListenTogether &&
+                                !showEqualizer && !showDiscord && !showHistory && !showReplay &&
+                                detail == null && selectedMoodGenre == null &&
+                                libraryShowAll == null && selectedTab == TAB_SEARCH
+                            ) {
+                                IconButton(onClick = { showCodeScanner = true }) {
+                                    Icon(
+                                        Icons.Rounded.QrCodeScanner,
+                                        contentDescription = stringResource(R.string.scan_code),
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
                             // Left of the account photo, and only on Library itself:
                             // a history is a record of what was played, which reads
                             // as that tab's business rather than every tab's.
@@ -4469,6 +4490,19 @@ private fun SonariqApp(
                         showDecember = false
                         showNowPlaying = true
                     }
+                },
+            )
+        }
+
+        // ---- Wave-code scanner ----
+        // A scanned code opens its song through the same relay a tapped
+        // song link uses, so it plays exactly as a shared link plays.
+        if (showCodeScanner) {
+            com.music.sonariq.ui.scan.CodeScannerScreen(
+                onClose = { showCodeScanner = false },
+                onScanned = { videoId ->
+                    showCodeScanner = false
+                    MusicLink.openTrack(videoId)
                 },
             )
         }

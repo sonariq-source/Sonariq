@@ -267,7 +267,7 @@ private fun drawPlainCard(
 }
 
 /**
- * The Spotify-shaped card: the lyric, big and quoted, over the smeared
+ * The quote card: the lyric, big and quoted, over the smeared
  * sleeve — then the song identified small underneath, the way a story viewer
  * reads it: words first, source second.
  */

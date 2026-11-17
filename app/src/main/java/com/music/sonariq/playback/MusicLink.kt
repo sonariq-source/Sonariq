@@ -97,6 +97,18 @@ object MusicLink {
     }
 
     /**
+     * A song chosen inside the app rather than arriving in an intent — a
+     * scanned wave code. It joins the same relay a tapped link uses, so it
+     * is served by the same code, with the same queue behaviour, as
+     * `sonariq://s/<videoId>` tapped anywhere else on the device.
+     */
+    fun openTrack(videoId: String) {
+        val id = videoId.trim()
+        if (id.isEmpty()) return
+        _pending.value = LinkRequest.Track(id)
+    }
+
+    /**
      * What a YouTube or YouTube Music URL points at, or null for one this app
      * has nothing to show for.
      *

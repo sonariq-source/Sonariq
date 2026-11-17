@@ -157,8 +157,8 @@ android {
             // a beta never reads as a release of the public app. Local-only —
             // this flavor is never pushed to the public repository.
             applicationId = "com.sonariq.app.beta"
-            versionCode = 91
-            versionName = "2.7.0-beta2"
+            versionCode = 92
+            versionName = "2.7.0-beta3"
             resValue("string", "app_name", "Sonariq Beta")
         }
         create("phone") {
@@ -377,6 +377,17 @@ dependencies {
     // [com.music.sonariq.ui.components.QrCode], so the result is styled like
     // the rest of the app rather than a stock black-and-white bitmap.
     implementation("com.google.zxing:core:3.5.3")
+
+    // ---- Wave-code scanning: CameraX frames for the sampler ----
+    // The camera half of the wave code (the drawing and reading are ours, in
+    // the shared module): PreviewView shows the strip, ImageAnalysis hands
+    // its luminance to WaveCodeSampler. The four artifacts rev together, so
+    // they share one pinned version.
+    val cameraXVersion = "1.4.2"
+    implementation("androidx.camera:camera-core:$cameraXVersion")
+    implementation("androidx.camera:camera-camera2:$cameraXVersion")
+    implementation("androidx.camera:camera-lifecycle:$cameraXVersion")
+    implementation("androidx.camera:camera-view:$cameraXVersion")
 
     // ---- Markdown rendering (release notes in the update dialog) ----
     // Pure Compose, not an AndroidView wrapper — needed so the text composes
