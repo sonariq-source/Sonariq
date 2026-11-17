@@ -1690,4 +1690,9 @@
     <string name="lyrics_background_solid_subtitle">A plain background behind the words</string>
     <string name="lyrics_reduced_motion">Lyrics reduced motion</string>
     <string name="lyrics_reduced_motion_subtitle">Still the lyrics panel’s movement and word rise</string>
+    <string name="scan_code">Scanner un code</string>
+    <string name="scan_code_title">Scannez un code Sonariq</string>
+    <string name="scan_code_hint">Alignez l\'onde dans le cadre</string>
+    <string name="scan_code_failed">Impossible de lire ce code — restez immobile et essayez avec une meilleure lumière</string>
+    <string name="scan_code_permission">Sonariq a besoin de l\'appareil photo pour scanner les codes des chansons</string>
 </resources>

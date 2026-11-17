@@ -63,6 +63,8 @@ import kotlinx.coroutines.launch
  * of auto-sharing the snippet. Null falls back to the snippet.
  * @param trackUrl the shareable link, or null for local files with no link —
  * the "Copy link" row is then hidden.
+ * @param videoId the song's id, drawn on the plain card as its wave code;
+ * null (or a local file's id) leaves the card without a code.
  */
 @Composable
 fun SongShareSheet(
@@ -72,6 +74,7 @@ fun SongShareSheet(
     lyricLines: List<String>?,
     allLyricLines: List<String>? = null,
     trackUrl: String?,
+    videoId: String? = null,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -90,7 +93,11 @@ fun SongShareSheet(
             val bitmap = runCatching {
                 if (lines.isNullOrEmpty()) {
                     // No lyrics: a plain card with the sleeve and title.
-                    renderSongShareCard(context, title, artist, artworkUrl, null)
+                    renderSongShareCard(
+                        context, title, artist, artworkUrl,
+                        lyricLines = null,
+                        videoId = videoId,
+                    )
                 } else {
                     // The lyrics card theme — the same one the lyrics screen
                     // uses, so every share looks like one family.

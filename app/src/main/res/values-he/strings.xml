@@ -1693,4 +1693,9 @@
     <string name="lyrics_background_solid_subtitle">A plain background behind the words</string>
     <string name="lyrics_reduced_motion">Lyrics reduced motion</string>
     <string name="lyrics_reduced_motion_subtitle">Still the lyrics panel’s movement and word rise</string>
+    <string name="scan_code">סריקת קוד</string>
+    <string name="scan_code_title">סרקו קוד של Sonariq</string>
+    <string name="scan_code_hint">יישרו את הגל בתוך המסגרת</string>
+    <string name="scan_code_failed">לא ניתן היה לקרוא את הקוד — החזיקו יציב ונסו בתאורה טובה יותר</string>
+    <string name="scan_code_permission">Sonariq צריך את המצלמה כדי לסרוק קודי שירים</string>
 </resources>

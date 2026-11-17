@@ -1689,4 +1689,9 @@
     <string name="lyrics_background_solid_subtitle">A plain background behind the words</string>
     <string name="lyrics_reduced_motion">Lyrics reduced motion</string>
     <string name="lyrics_reduced_motion_subtitle">Still the lyrics panel’s movement and word rise</string>
+    <string name="scan_code">कोड स्कैन करें</string>
+    <string name="scan_code_title">Sonariq कोड स्कैन करें</string>
+    <string name="scan_code_hint">वेव को फ़्रेम के भीतर सीध में लाएँ</string>
+    <string name="scan_code_failed">वह कोड पढ़ा नहीं जा सका — स्थिर रहें और बेहतर रोशनी में कोशिश करें</string>
+    <string name="scan_code_permission">गानों के कोड स्कैन करने के लिए Sonariq को कैमरा चाहिए</string>
 </resources>

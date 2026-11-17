@@ -1646,4 +1646,9 @@
     <string name="lyrics_background_solid_subtitle">A plain background behind the words</string>
     <string name="lyrics_reduced_motion">Lyrics reduced motion</string>
     <string name="lyrics_reduced_motion_subtitle">Still the lyrics panel’s movement and word rise</string>
+    <string name="scan_code">Kod tara</string>
+    <string name="scan_code_title">Bir Sonariq kodu tarayın</string>
+    <string name="scan_code_hint">Dalgayı çerçevenin içine hizalayın</string>
+    <string name="scan_code_failed">Bu kod okunamadı — sabit tutun ve daha iyi ışıkta deneyin</string>
+    <string name="scan_code_permission">Sonariq, şarkı kodlarını taramak için kameraya ihtiyaç duyar</string>
 </resources>

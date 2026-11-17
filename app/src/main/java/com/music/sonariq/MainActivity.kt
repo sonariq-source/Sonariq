@@ -4515,6 +4515,7 @@ private fun SonariqApp(
                         allLyricLines = songShareAllLyrics,
                         trackUrl = target.localUri?.let { null }
                             ?: SonariqLinks.songUrl(target.videoId),
+                        videoId = target.videoId,
                         onDismiss = { showSongShare = false },
                     )
                 }
