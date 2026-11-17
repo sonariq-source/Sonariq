@@ -29,6 +29,30 @@ object WaveCodeGeometry {
     /** How far the tallest peak rises above the centre, as a fraction of the strip height. */
     const val AMPLITUDE_FRACTION = 0.40
 
+    // ── The song card's strip, as fractions of the card ──────────────────
+    // The story card is 1080×1920, and its painter lays the strip at left
+    // 64, top 1624 (1920 less 168 of clearance above the brand foot, less
+    // the strip's own 128), 952 wide and 128 tall. The rect is held here
+    // as fractions so a picture of the card can be sampled at the same
+    // rect at any resolution — see WaveCodePhotoFinder — and the painter
+    // reads the fractions back the other way, so the drawn rect and the
+    // sampled rect are one rect, not two that happen to agree.
+
+    /** Left edge of the song card's strip, as a fraction of the card's width. */
+    const val CARD_STRIP_LEFT_FRACTION = 64.0 / 1080.0
+
+    /** Top edge of the song card's strip, as a fraction of the card's height. */
+    const val CARD_STRIP_TOP_FRACTION = 1624.0 / 1920.0
+
+    /** Width of the song card's strip, as a fraction of the card's width. */
+    const val CARD_STRIP_WIDTH_FRACTION = 952.0 / 1080.0
+
+    /** Height of the song card's strip, as a fraction of the card's height. */
+    const val CARD_STRIP_HEIGHT_FRACTION = 128.0 / 1920.0
+
+    /** The card strip's width over its height — the shape the photo search looks for. */
+    const val CARD_STRIP_ASPECT = 952.0 / 128.0
+
     /** A point on the wave, in the caller's pixel space. */
     data class Point(val x: Double, val y: Double)
 

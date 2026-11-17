@@ -3,6 +3,7 @@ package com.music.sonariq.ui.share
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -44,6 +45,7 @@ import com.music.sonariq.ui.haptics.rememberHaptics
 import com.music.sonariq.ui.player.LyricsShareLine
 import com.music.sonariq.ui.player.LyricsShareRequest
 import com.music.sonariq.ui.player.renderLyricsShareCard
+import com.music.sonariq.ui.replay.MIME_JPEG
 import com.music.sonariq.ui.replay.cacheForSharing
 import com.music.sonariq.ui.replay.sendIntent
 import kotlinx.coroutines.launch
@@ -112,6 +114,7 @@ fun SongShareSheet(
                         song = song,
                         artworkUrl = artworkUrl,
                         lines = shareLines,
+                        videoId = videoId,
                     )
                     renderLyricsShareCard(context, request, story = true)
                 }
@@ -120,11 +123,15 @@ fun SongShareSheet(
             if (bitmap == null) {
                 return@launch
             }
-            val uri = cacheForSharing(context, bitmap, "song-card.png")
+            // A JPEG, not a PNG: the card is a photograph-shaped picture,
+            // and it goes out in a photograph's format under its own name.
+            val uri = cacheForSharing(
+                context, bitmap, "song-card.jpg", Bitmap.CompressFormat.JPEG,
+            )
             if (uri == null) {
                 return@launch
             }
-            val send = sendIntent(uri).apply {
+            val send = sendIntent(uri, MIME_JPEG).apply {
                 text?.let { putExtra(Intent.EXTRA_TEXT, it) }
             }
             onDismiss()

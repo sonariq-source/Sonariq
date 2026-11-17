@@ -76,6 +76,13 @@ data class LyricsShareRequest(
     /** Resolved sleeve — remote URL or local file, whatever the player found. */
     val artworkUrl: String?,
     val lines: List<LyricsShareLine>,
+    /**
+     * The song's id, drawn on the card as its wave code when the renderer
+     * is given one the code can carry. The player's own shares pass the
+     * playing song's; a share that cannot name its song leaves it null,
+     * and the card then carries no code rather than a wrong one.
+     */
+    val videoId: String? = null,
 )
 
 /**
@@ -264,7 +271,14 @@ internal fun rememberLyricsPicker(
         // An empty pick draws nothing worth sending, so it is simply left alone
         // rather than putting an empty card on screen to be dismissed.
         if (picked.isNotEmpty()) {
-            onCard(LyricsShareRequest(song = song, artworkUrl = artworkUrl, lines = picked))
+            onCard(
+                LyricsShareRequest(
+                    song = song,
+                    artworkUrl = artworkUrl,
+                    lines = picked,
+                    videoId = song.videoId,
+                ),
+            )
         }
         cancel()
     }

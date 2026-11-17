@@ -56,16 +56,19 @@ fun ShareStylePickerSheet(
     onShare: (ShareCardStyle) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The song's id, drawn on the card as its wave code — the preview
+     * carries it too, so what the user sees is the card that goes out. */
+    videoId: String? = null,
 ) {
     val context = LocalContext.current
     val haptics = rememberHaptics()
     var style by remember { mutableStateOf(ShareCardStyle.Classic) }
     var preview by remember { mutableStateOf<Bitmap?>(null) }
 
-    LaunchedEffect(style) {
+    LaunchedEffect(style, videoId) {
         preview = null
         preview = runCatching {
-            val full = renderSongShareCard(context, title, artist, artworkUrl, lyricLines, style)
+            val full = renderSongShareCard(context, title, artist, artworkUrl, lyricLines, style, videoId)
             Bitmap.createScaledBitmap(full, 270, 480, true).also { full.recycle() }
         }.getOrNull()
     }
