@@ -157,8 +157,8 @@ android {
             // a beta never reads as a release of the public app. Local-only —
             // this flavor is never pushed to the public repository.
             applicationId = "com.sonariq.app.beta"
-            versionCode = 92
-            versionName = "2.7.0-beta3"
+            versionCode = 93
+            versionName = "2.7.0-beta4"
             resValue("string", "app_name", "Sonariq Beta")
         }
         create("phone") {
