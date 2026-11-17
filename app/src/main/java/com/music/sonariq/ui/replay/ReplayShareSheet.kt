@@ -263,8 +263,8 @@ internal fun ShareAction(
     }
 }
 
-internal fun sendIntent(uri: Uri) = Intent(Intent.ACTION_SEND)
-    .setType(MIME)
+internal fun sendIntent(uri: Uri, mimeType: String = MIME) = Intent(Intent.ACTION_SEND)
+    .setType(mimeType)
     .putExtra(Intent.EXTRA_STREAM, uri)
     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
 
@@ -278,18 +278,25 @@ internal fun sendIntent(uri: Uri) = Intent(Intent.ACTION_SEND)
  *
  * Shared with the lyrics card, which writes under its own [fileName] so the two
  * hand-offs can't overwrite each other while the receiving app is still reading.
+ *
+ * The format is the caller's: the Replay poster goes out as PNG, the song and
+ * lyrics cards as JPEG — a photograph's format for a photograph-shaped card,
+ * at [JPEG_QUALITY], the point where the wave code's edges stay crisp and
+ * the file stops growing.
  */
 internal suspend fun cacheForSharing(
     context: Context,
     bitmap: Bitmap,
     fileName: String = "replay.png",
+    format: Bitmap.CompressFormat = Bitmap.CompressFormat.PNG,
 ): Uri? = withContext(Dispatchers.IO) {
     runCatching {
         val folder = File(context.cacheDir, SHARE_FOLDER).apply { mkdirs() }
         // One name, overwritten: the folder is a hand-off point, not an album,
         // and a file per share would accumulate megabytes nobody ever looks at.
         val file = File(folder, fileName)
-        FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val quality = if (format == Bitmap.CompressFormat.JPEG) JPEG_QUALITY else 100
+        FileOutputStream(file).use { bitmap.compress(format, quality, it) }
         FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
     }.getOrNull()
 }
@@ -332,4 +339,11 @@ internal suspend fun saveToGallery(
 }
 
 private const val MIME = "image/png"
+
+/** The MIME type the song and lyrics cards are shared under — see [cacheForSharing]. */
+internal const val MIME_JPEG = "image/jpeg"
+
+/** JPEG quality for shared cards: high enough that a scanned wave still reads. */
+private const val JPEG_QUALITY = 92
+
 private const val SHARE_FOLDER = "shared"
