@@ -4566,13 +4566,44 @@ private fun SonariqApp(
             // read off the player's own visibility any more, because on a
             // tablet the player is visible whatever the menu was opened from.
             val fromPlayer = menuFromPlayer
+            // Share opens the card sheet — the same state the player's own
+            // share button fills in, so a menu share lands on the card with
+            // its wave code, and the plain link lives inside the sheet as
+            // one row among the rest rather than as the whole of the share.
+            // The loaded lyrics belong to the playing song alone, so the
+            // snippet and the picker's lines ride along only when this
+            // menu's song is that song.
             val share: () -> Unit = {
-                val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, SonariqLinks.songUrl(song.videoId))
+                val isPlayingSong = player.song?.videoId == song.videoId
+                songShareTarget = song
+                songShareArtworkUrl = if (isPlayingSong) {
+                    player.song?.thumbnailUrl ?: song.thumbnailUrl
+                } else {
+                    song.thumbnailUrl
                 }
-                context.startActivity(Intent.createChooser(sendIntent, song.title))
+                songShareLyrics = if (isPlayingSong) {
+                    lyricSnippet(
+                        lyrics,
+                        player.position.positionMs + resolveLyricsOffsetMs(
+                            applicableAutoOffsetMs(
+                                AppSettings.lyricsAutoOffsets.value,
+                                song.videoId,
+                                lyrics,
+                            ),
+                        ),
+                    )
+                } else {
+                    null
+                }
+                songShareAllLyrics = if (isPlayingSong) {
+                    lyrics
+                        ?.mapNotNull { it.text.takeIf(String::isNotBlank) }
+                        ?.takeIf { it.isNotEmpty() }
+                } else {
+                    null
+                }
                 songActions = null
+                showSongShare = true
             }
             // Navigating has to take the player down with the sheet, or the
             // page it opens lands behind a still-covering player.
