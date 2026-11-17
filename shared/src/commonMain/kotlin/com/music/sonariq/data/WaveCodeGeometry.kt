@@ -29,29 +29,66 @@ object WaveCodeGeometry {
     /** How far the tallest peak rises above the centre, as a fraction of the strip height. */
     const val AMPLITUDE_FRACTION = 0.40
 
-    // ── The song card's strip, as fractions of the card ──────────────────
-    // The story card is 1080×1920, and its painter lays the strip at left
-    // 64, top 1624 (1920 less 168 of clearance above the brand foot, less
-    // the strip's own 128), 952 wide and 128 tall. The rect is held here
-    // as fractions so a picture of the card can be sampled at the same
-    // rect at any resolution — see WaveCodePhotoFinder — and the painter
-    // reads the fractions back the other way, so the drawn rect and the
-    // sampled rect are one rect, not two that happen to agree.
+    // ── The cards' strips, as fractions of the card ──────────────────────
+    // The story cards are 1080×1920, and both painters lay the strip at
+    // left 64, 952 wide and 128 tall — but not at the same height. The
+    // song card's strip sits under its title block at top 1496 (bottom
+    // 1624); the lyrics card's sits above its sleeve credit at top 1412
+    // (bottom 1540). Both bottoms are above 86% of the frame: a story
+    // editor's chrome covers the foot of a card it is handed, and a code
+    // at the very foot is a code nobody sees. The rects are held here as
+    // fractions so a picture of either card can be sampled at the same
+    // rect at any resolution — see WaveCodePhotoFinder — and the painters
+    // read the fractions back the other way (the song painter directly,
+    // the lyrics painter through the sizing its top falls out of), so the
+    // drawn rects and the sampled rects are the same rects, not pairs
+    // that happen to agree.
 
-    /** Left edge of the song card's strip, as a fraction of the card's width. */
+    /** Left edge of a card's strip, as a fraction of the card's width. */
     const val CARD_STRIP_LEFT_FRACTION = 64.0 / 1080.0
 
     /** Top edge of the song card's strip, as a fraction of the card's height. */
-    const val CARD_STRIP_TOP_FRACTION = 1624.0 / 1920.0
+    const val CARD_STRIP_TOP_FRACTION = 1496.0 / 1920.0
 
-    /** Width of the song card's strip, as a fraction of the card's width. */
+    /** Top edge of the lyrics card's strip, as a fraction of the card's height. */
+    const val LYRICS_CARD_STRIP_TOP_FRACTION = 1412.0 / 1920.0
+
+    /** Width of a card's strip, as a fraction of the card's width. */
     const val CARD_STRIP_WIDTH_FRACTION = 952.0 / 1080.0
 
-    /** Height of the song card's strip, as a fraction of the card's height. */
+    /** Height of a card's strip, as a fraction of the card's height. */
     const val CARD_STRIP_HEIGHT_FRACTION = 128.0 / 1920.0
 
     /** The card strip's width over its height — the shape the photo search looks for. */
     const val CARD_STRIP_ASPECT = 952.0 / 128.0
+
+    /** One card's strip rect, as fractions of that card (left, top, width, height). */
+    data class CardStripRect(
+        val left: Double,
+        val top: Double,
+        val width: Double,
+        val height: Double,
+    )
+
+    /**
+     * Every canonical strip rect a 9:16 picture can carry — the song
+     * card's, then the lyrics card's. The photo finder tries each in turn
+     * before it falls back to searching.
+     */
+    val CARD_STRIPS: List<CardStripRect> = listOf(
+        CardStripRect(
+            CARD_STRIP_LEFT_FRACTION,
+            CARD_STRIP_TOP_FRACTION,
+            CARD_STRIP_WIDTH_FRACTION,
+            CARD_STRIP_HEIGHT_FRACTION,
+        ),
+        CardStripRect(
+            CARD_STRIP_LEFT_FRACTION,
+            LYRICS_CARD_STRIP_TOP_FRACTION,
+            CARD_STRIP_WIDTH_FRACTION,
+            CARD_STRIP_HEIGHT_FRACTION,
+        ),
+    )
 
     /** A point on the wave, in the caller's pixel space. */
     data class Point(val x: Double, val y: Double)

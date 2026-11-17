@@ -6,14 +6,16 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * The photo finder against software-drawn card pictures: a dark backdrop,
  * the strip's pill a shade lighter, the wave ink white — the same disc
  * brush the sampler test draws with, at whatever box the test names. The
- * two routes are exercised separately: the canonical rect of a
- * story-shaped picture, and the bounded search over a picture whose strip
- * sits somewhere the card's rect is not.
+ * two routes are exercised separately: the canonical rects of a
+ * story-shaped picture (the song card's and the lyrics card's, which sit
+ * at different heights), and the bounded search over a picture whose
+ * strip sits somewhere no card's rect is.
  */
 class WaveCodePhotoFinderTest {
 
@@ -64,11 +66,43 @@ class WaveCodePhotoFinderTest {
     }
 
     @Test
+    fun `the canonical rects are the painted ones, clear of the cards' feet`() {
+        // The fractions are pinned to the pixel rects the painters draw —
+        // 64/1496 and 64/1412 on a 1080×1920 card, 952×128 — not merely to
+        // wherever the finder happens to look. Both strips end above 86%
+        // of the frame, out of the band a story editor's chrome covers.
+        assertEquals(1496.0 / 1920.0, WaveCodeGeometry.CARD_STRIP_TOP_FRACTION)
+        assertEquals(1412.0 / 1920.0, WaveCodeGeometry.LYRICS_CARD_STRIP_TOP_FRACTION)
+        for (rect in WaveCodeGeometry.CARD_STRIPS) {
+            assertEquals(64.0 / 1080.0, rect.left)
+            assertEquals(952.0 / 1080.0, rect.width)
+            assertEquals(128.0 / 1920.0, rect.height)
+            assertTrue(rect.top + rect.height <= 0.86)
+        }
+        assertEquals(2, WaveCodeGeometry.CARD_STRIPS.size)
+    }
+
+    @Test
     fun `a story card reads at its canonical rect`() {
         val width = 810
         val height = 1440
         val left = (WaveCodeGeometry.CARD_STRIP_LEFT_FRACTION * width).roundToInt()
         val top = (WaveCodeGeometry.CARD_STRIP_TOP_FRACTION * height).roundToInt()
+        val stripW = (WaveCodeGeometry.CARD_STRIP_WIDTH_FRACTION * width).roundToInt()
+        val stripH = (WaveCodeGeometry.CARD_STRIP_HEIGHT_FRACTION * height).roundToInt()
+        val grid = drawCard(width, height, WaveCode.encode(id)!!, left, top, stripW, stripH)
+        assertEquals(id, WaveCodePhotoFinder.findInCard(grid, width, height))
+        assertEquals(id, WaveCodePhotoFinder.find(grid, width, height))
+    }
+
+    @Test
+    fun `a lyrics card reads at its own canonical rect`() {
+        val width = 810
+        val height = 1440
+        // The lyrics card's strip rides higher than the song card's; the
+        // canonical pass must reach the second rect, not stop at the first.
+        val left = (WaveCodeGeometry.CARD_STRIP_LEFT_FRACTION * width).roundToInt()
+        val top = (WaveCodeGeometry.LYRICS_CARD_STRIP_TOP_FRACTION * height).roundToInt()
         val stripW = (WaveCodeGeometry.CARD_STRIP_WIDTH_FRACTION * width).roundToInt()
         val stripH = (WaveCodeGeometry.CARD_STRIP_HEIGHT_FRACTION * height).roundToInt()
         val grid = drawCard(width, height, WaveCode.encode(id)!!, left, top, stripW, stripH)

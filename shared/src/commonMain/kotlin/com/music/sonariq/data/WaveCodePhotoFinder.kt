@@ -7,10 +7,11 @@ import kotlin.math.roundToInt
  * Finds a wave code in a still picture — a saved share card, a screenshot,
  * a photograph of one — where no guide frame can say where the strip sits.
  *
- * Two passes, cheapest first. A picture shaped like the story card is
- * sampled at the card's own strip rect ([WaveCodeGeometry]'s fractions),
- * which is where a card's code always is. Anything else — and a card
- * whose canonical rect does not read — gets a bounded search: strip boxes
+ * Two passes, cheapest first. A picture shaped like a story card is
+ * sampled at the cards' own strip rects ([WaveCodeGeometry.CARD_STRIPS] —
+ * the song card's and the lyrics card's, which sit at different heights),
+ * one of which is where a card's code always is. Anything else — and a
+ * card whose canonical rects do not read — gets a bounded search: strip boxes
  * of the card strip's shape at a lattice of widths, tops and sideways
  * offsets, each measured by [WaveCodeSampler] and believed only when
  * [WaveCode.decode]'s checks agree. The lattice is a few hundred boxes at
@@ -48,18 +49,21 @@ object WaveCodePhotoFinder {
     }
 
     /**
-     * The canonical pass: a story-shaped picture sampled at the card's
-     * strip rect. Null when the picture is not story-shaped, or the rect
-     * does not read.
+     * The canonical pass: a story-shaped picture sampled at each card's
+     * strip rect in turn — the song card's first, then the lyrics card's.
+     * Null when the picture is not story-shaped, or no rect reads.
      */
     fun findInCard(grid: FloatArray, width: Int, height: Int): String? {
         if (width <= 0 || height <= 0 || grid.size < width * height) return null
         if (abs(width.toDouble() / height - STORY_ASPECT) > STORY_ASPECT_TOLERANCE) return null
-        val left = (WaveCodeGeometry.CARD_STRIP_LEFT_FRACTION * width).roundToInt()
-        val top = (WaveCodeGeometry.CARD_STRIP_TOP_FRACTION * height).roundToInt()
-        val right = left + (WaveCodeGeometry.CARD_STRIP_WIDTH_FRACTION * width).roundToInt()
-        val bottom = top + (WaveCodeGeometry.CARD_STRIP_HEIGHT_FRACTION * height).roundToInt()
-        return decodeAt(grid, width, height, left, top, right, bottom)
+        for (rect in WaveCodeGeometry.CARD_STRIPS) {
+            val left = (rect.left * width).roundToInt()
+            val top = (rect.top * height).roundToInt()
+            val right = left + (rect.width * width).roundToInt()
+            val bottom = top + (rect.height * height).roundToInt()
+            decodeAt(grid, width, height, left, top, right, bottom)?.let { return it }
+        }
+        return null
     }
 
     /** The bounded search over the lattice of strip boxes, first full read wins. */
