@@ -3,11 +3,11 @@ package com.music.sonariq.data
 import kotlin.math.roundToInt
 
 /**
- * The wave code: a song id written as the peak heights of one continuous
- * wave line, the strip drawn at the foot of every song share card.
+ * The code: a song id written as the heights of a row of bars, the strip
+ * drawn on every song share card.
  *
  * A video id is 11 symbols from a 64-symbol alphabet — a 66-bit value. The
- * wave carries it as base-8 digits, one per peak:
+ * bars carry it as base-8 digits, one per peak:
  *
  * - peak 0: a sync peak at the maximum level (7), peak 1: a sync peak at
  *   the minimum (0). The pair anchors the scale, so a code read from a
@@ -44,7 +44,7 @@ object WaveCode {
     private const val ID_LENGTH = 11
     private const val MAX_LEVEL = 7
 
-    /** Height fraction of the lowest level — the wave never touches its centre line. */
+    /** Height fraction of the lowest level — even the shortest bar stands clear of the baseline. */
     private const val MIN_FRACTION = 0.22
 
     /** Height fraction span across levels 0..7. */

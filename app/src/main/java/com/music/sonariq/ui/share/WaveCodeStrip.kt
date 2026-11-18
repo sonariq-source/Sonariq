@@ -2,21 +2,21 @@ package com.music.sonariq.ui.share
 
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.RectF
 import com.music.sonariq.data.WaveCode
 import com.music.sonariq.data.WaveCodeGeometry
 
 /**
- * The wave code strip, drawn into the rect ([left], [top])–([right],
- * [bottom]) of a share card: a frosted pill holding the soundline glyph
- * and one continuous wave whose 27 peak heights are the song — [levels]
- * from [WaveCode.encode]. Another Sonariq scans it and opens the song.
+ * The code strip, drawn into the rect ([left], [top])–([right], [bottom])
+ * of a share card: a frosted pill holding the soundline glyph and a row
+ * of 27 white bars standing on one baseline, each bar's height the peak
+ * [levels] from [WaveCode.encode] carries — the song, written as bars.
+ * Another Sonariq scans it and opens the song.
  *
  * One painter for every card that carries the code, so the song card and
  * the lyrics card draw the same strip; and the geometry is
  * [WaveCodeGeometry]'s, shared with the sampler that reads it back, so
- * the drawn wave and the measured wave can never drift apart.
+ * the drawn bars and the measured bars can never drift apart.
  */
 fun drawWaveCodeStrip(
     canvas: Canvas,
@@ -42,69 +42,56 @@ fun drawWaveCodeStrip(
 
     drawStripGlyph(canvas, left + 34f, centreY, bottom - top)
 
-    val waveLeft = left + (right - left) * WaveCodeGeometry.WAVE_START_FRACTION.toFloat()
-    val waveRight = right - (right - left) * WaveCodeGeometry.WAVE_END_FRACTION.toFloat()
-    val waveWidth = (waveRight - waveLeft).toDouble()
+    val barsLeft = left + (right - left) * WaveCodeGeometry.BARS_START_FRACTION.toFloat()
+    val barsRight = right - (right - left) * WaveCodeGeometry.BARS_END_FRACTION.toFloat()
+    val barsWidth = (barsRight - barsLeft).toDouble()
     val stripHeight = (bottom - top).toDouble()
+    val baseline = top + WaveCodeGeometry.barBottomY(stripHeight).toFloat()
+    val barWidth = WaveCodeGeometry.barWidth(barsWidth).toFloat()
+    val radius = barWidth / 2f
 
-    fun pathOf(points: List<WaveCodeGeometry.Point>, mirror: Boolean): Path {
-        val path = Path()
-        points.forEachIndexed { index, point ->
-            val x = waveLeft + point.x.toFloat()
-            val y = if (mirror) {
-                centreY + (centreY - (top + point.y.toFloat()))
-            } else {
-                top + point.y.toFloat()
-            }
-            if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
-        return path
-    }
-
-    val curve = WaveCodeGeometry.wavePathPoints(levels, waveWidth, stripHeight)
-    // The reflection first, faint under the centre, then the wave itself:
-    // a glow pass under a crisp pass, so the line reads lit rather than flat.
-    val reflectionPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 6f
-        strokeJoin = Paint.Join.ROUND
-        strokeCap = Paint.Cap.ROUND
+    // The baseline the bars stand on: a faint rule under the row, so the
+    // eye reads one floor for all 27 heights. Drawn first, so the bars
+    // stand over its ends.
+    val rulePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0x59FFFFFF
     }
-    canvas.drawPath(pathOf(curve, mirror = true), reflectionPaint)
+    val ruleHeight = maxOf(2f, (bottom - top) * 0.03f)
+    canvas.drawRoundRect(
+        RectF(barsLeft, baseline, barsRight, baseline + ruleHeight),
+        ruleHeight / 2f,
+        ruleHeight / 2f,
+        rulePaint,
+    )
+
+    // A glow pass under a crisp pass, so the bars read lit rather than
+    // flat — the same two-pass light the strip has always carried.
     val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 11f
-        strokeJoin = Paint.Join.ROUND
-        strokeCap = Paint.Cap.ROUND
         color = 0xFFFFFFFF.toInt()
         setShadowLayer(16f, 0f, 0f, 0x99FFFFFF.toInt())
     }
-    canvas.drawPath(pathOf(curve, mirror = false), glowPaint)
-    val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 11f
-        strokeJoin = Paint.Join.ROUND
-        strokeCap = Paint.Cap.ROUND
+    val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0xFFFFFFFF.toInt()
     }
-    canvas.drawPath(pathOf(curve, mirror = false), linePaint)
-
-    val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
-    WaveCodeGeometry.peakPoints(levels, waveWidth, stripHeight).forEachIndexed { index, point ->
-        canvas.drawCircle(
-            waveLeft + point.x.toFloat(),
-            top + point.y.toFloat(),
-            5f + levels[index],
-            dotPaint,
-        )
+    for (pass in 0..1) {
+        val paint = if (pass == 0) glowPaint else barPaint
+        for (index in levels.indices) {
+            val centreX = barsLeft + WaveCodeGeometry.peakCentreX(index, barsWidth).toFloat()
+            val barTop = top + WaveCodeGeometry.barTopY(levels[index], stripHeight).toFloat()
+            canvas.drawRoundRect(
+                RectF(centreX - radius, barTop, centreX + radius, baseline),
+                radius,
+                radius,
+                paint,
+            )
+        }
     }
 }
 
 /**
  * The soundline mark inside the strip — six rounded strokes at the logo's
  * proportions, centred on [centreY] from [x]. It is the strip's left anchor:
- * the wave area starts after it, at [WaveCodeGeometry.WAVE_START_FRACTION].
+ * the bars area starts after it, at [WaveCodeGeometry.BARS_START_FRACTION].
  */
 private fun drawStripGlyph(canvas: Canvas, x: Float, centreY: Float, stripHeight: Float) {
     val heights = floatArrayOf(0.35f, 0.6f, 1f, 0.75f, 0.5f, 0.28f)

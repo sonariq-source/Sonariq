@@ -1,8 +1,8 @@
 package com.music.sonariq.data
 
-import kotlin.math.ceil
-import kotlin.math.floor
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -10,18 +10,19 @@ import kotlin.test.assertTrue
 
 /**
  * The photo finder against software-drawn card pictures: a dark backdrop,
- * the strip's pill a shade lighter, the wave ink white — the same disc
- * brush the sampler test draws with, at whatever box the test names. The
- * two routes are exercised separately: the canonical rects of a
- * story-shaped picture (the song card's and the lyrics card's, which sit
- * at different heights), and the bounded search over a picture whose
- * strip sits somewhere no card's rect is.
+ * the strip's pill a shade lighter, the bars ink white — the same shapes
+ * the sampler test draws with, at whatever box the test names. The routes
+ * are exercised separately: the canonical rects of a story-shaped picture
+ * (the song card's and the lyrics card's, which sit at different
+ * heights), and the whole-picture sweep over pictures whose strip sits
+ * somewhere no card's rect is — small in a corner, up near the top, a
+ * card screenshot wearing margins.
  */
 class WaveCodePhotoFinderTest {
 
     private val id = "dQw4w9WgXcQ"
 
-    /** Draws the wave for [levels] into a card picture, the strip at the named box. */
+    /** Draws the bars for [levels] into a card picture, the strip at the named box. */
     private fun drawCard(
         width: Int,
         height: Int,
@@ -37,31 +38,7 @@ class WaveCodePhotoFinderTest {
                 grid[y * width + x] = 0.16f
             }
         }
-        val waveLeft = left + (stripW * WaveCodeGeometry.WAVE_START_FRACTION).roundToInt()
-        val waveRight = left + stripW -
-            (stripW * WaveCodeGeometry.WAVE_END_FRACTION).roundToInt()
-        val points = WaveCodeGeometry.wavePathPoints(
-            levels,
-            (waveRight - waveLeft).toDouble(),
-            stripH.toDouble(),
-        )
-        // The painter's 11px stroke at its 952px strip, scaled to this one.
-        val r = 11.0 * stripW / 952.0 / 2.0
-        for (point in points) {
-            val cx = waveLeft + point.x
-            val cy = top + point.y
-            val x0 = floor(cx - r).toInt().coerceAtLeast(0)
-            val x1 = ceil(cx + r).toInt().coerceAtMost(width - 1)
-            val y0 = floor(cy - r).toInt().coerceAtLeast(0)
-            val y1 = ceil(cy + r).toInt().coerceAtMost(height - 1)
-            for (y in y0..y1) {
-                for (x in x0..x1) {
-                    val dx = x - cx
-                    val dy = y - cy
-                    if (dx * dx + dy * dy <= r * r) grid[y * width + x] = 1f
-                }
-            }
-        }
+        drawBars(grid, width, height, left, top, stripW, stripH, levels, ink = 1f)
         return grid
     }
 
@@ -111,11 +88,11 @@ class WaveCodePhotoFinderTest {
     }
 
     @Test
-    fun `a strip off the card rect is found by the search`() {
+    fun `a strip off the card rect is found by the sweep`() {
         val width = 1050
         val height = 1500
-        // A lattice point of the search, but nothing like the card's rect:
-        // the narrowest width, a top well above the foot, off-centre.
+        // Nothing like the card's rect: a middling width, a top well above
+        // the foot, off-centre. The sweep, not the canonical pass, owns it.
         val stripW = (0.50 * width).roundToInt()
         val stripH = (stripW / WaveCodeGeometry.CARD_STRIP_ASPECT).roundToInt()
         val top = (0.38 * height).roundToInt()
@@ -127,8 +104,74 @@ class WaveCodePhotoFinderTest {
     }
 
     @Test
+    fun `a small strip in a corner is found by the sweep`() {
+        val width = 1200
+        val height = 900
+        // A card photographed small, up in the frame's corner: a third of
+        // the picture's width, hard against the left and near the top.
+        val stripW = (0.34 * width).roundToInt()
+        val stripH = (stripW / WaveCodeGeometry.CARD_STRIP_ASPECT).roundToInt()
+        val grid = drawCard(width, height, WaveCode.encode(id)!!, 40, 30, stripW, stripH)
+        assertEquals(id, WaveCodePhotoFinder.find(grid, width, height))
+    }
+
+    @Test
+    fun `a strip near the top is found by the sweep`() {
+        val width = 1000
+        val height = 1200
+        // A cropped card: the strip rides at the very top of the picture,
+        // where the old search — which started a third of the way down —
+        // never looked.
+        val stripW = (0.62 * width).roundToInt()
+        val stripH = (stripW / WaveCodeGeometry.CARD_STRIP_ASPECT).roundToInt()
+        val top = (0.06 * height).roundToInt()
+        val left = (width - stripW) / 2
+        val grid = drawCard(width, height, WaveCode.encode(id)!!, left, top, stripW, stripH)
+        assertEquals(id, WaveCodePhotoFinder.find(grid, width, height))
+    }
+
+    @Test
+    fun `a card screenshot with margins is found by the sweep`() {
+        val width = 1080
+        val height = 1920
+        // The card itself, drawn at 80% and centred in a taller frame —
+        // the shape of a screenshot of a card on a bigger screen. The
+        // picture is story-shaped, but the strip is not at the canonical
+        // rect, so the sweep owns this one too.
+        val cardW = (1080 * 0.8).roundToInt()
+        val cardH = (1920 * 0.8).roundToInt()
+        val originX = (width - cardW) / 2
+        val originY = (height - cardH) / 2
+        val left = originX + (WaveCodeGeometry.CARD_STRIP_LEFT_FRACTION * cardW).roundToInt()
+        val top = originY + (WaveCodeGeometry.CARD_STRIP_TOP_FRACTION * cardH).roundToInt()
+        val stripW = (WaveCodeGeometry.CARD_STRIP_WIDTH_FRACTION * cardW).roundToInt()
+        val stripH = (WaveCodeGeometry.CARD_STRIP_HEIGHT_FRACTION * cardH).roundToInt()
+        val grid = drawCard(width, height, WaveCode.encode(id)!!, left, top, stripW, stripH)
+        assertNull(WaveCodePhotoFinder.findInCard(grid, width, height))
+        assertEquals(id, WaveCodePhotoFinder.find(grid, width, height))
+    }
+
+    @Test
     fun `a picture with no code in it finds nothing`() {
         val blank = FloatArray(540 * 960) { 0.06f }
         assertNull(WaveCodePhotoFinder.find(blank, 540, 960))
+    }
+
+    @Test
+    fun `a busy picture with no code in it finds nothing`() {
+        // Light and shade in blocks and waves — plenty for a probe to
+        // trip on, nothing that is a code. The budgets absorb the false
+        // candidates and the answer stays null.
+        val width = 900
+        val height = 1200
+        val busy = FloatArray(width * height)
+        for (y in 0 until height) {
+            for (x in 0 until width) {
+                val block = if ((x / 90 + y / 90) % 3 == 0) 0.5f else 0f
+                busy[y * width + x] =
+                    0.25f + 0.2f * sin(x * 0.021).toFloat() * cos(y * 0.017).toFloat() + block
+            }
+        }
+        assertNull(WaveCodePhotoFinder.find(busy, width, height))
     }
 }
