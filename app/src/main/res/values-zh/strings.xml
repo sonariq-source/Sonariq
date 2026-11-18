@@ -1672,4 +1672,6 @@
     <string name="scan_code_failed">无法读取该代码 — 请保持稳定并在更好的光线下重试</string>
     <string name="scan_code_permission">Sonariq 需要使用相机来扫描歌曲代码</string>
     <string name="scan_code_choose_image">选择图片</string>
+    <string name="save_card">保存卡片</string>
+    <string name="card_saved">卡片已保存</string>
 </resources>

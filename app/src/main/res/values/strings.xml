@@ -1514,4 +1514,6 @@
     <string name="scan_code_failed">Couldn’t read that code — hold steady and try better light</string>
     <string name="scan_code_permission">Sonariq needs the camera to scan song codes</string>
     <string name="scan_code_choose_image">Choose image</string>
+    <string name="save_card">Save card</string>
+    <string name="card_saved">Card saved</string>
 </resources>

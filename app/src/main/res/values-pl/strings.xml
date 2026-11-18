@@ -1734,4 +1734,6 @@
     <string name="scan_code_failed">Nie udało się odczytać tego kodu — trzymaj nieruchomo i spróbuj przy lepszym świetle</string>
     <string name="scan_code_permission">Sonariq potrzebuje aparatu, aby skanować kody utworów</string>
     <string name="scan_code_choose_image">Wybierz obraz</string>
+    <string name="save_card">Zapisz kartę</string>
+    <string name="card_saved">Karta zapisana</string>
 </resources>

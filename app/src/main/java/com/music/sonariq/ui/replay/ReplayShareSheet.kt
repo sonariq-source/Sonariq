@@ -309,18 +309,26 @@ internal suspend fun cacheForSharing(
  * which is why the legacy branch exists — and why saving is offered rather than
  * assumed: on an older device it can fail on a permission this app doesn't ask
  * for until a download is started.
+ *
+ * The format is the caller's, as with sharing: the Replay poster is saved
+ * as PNG, the song card as JPEG at [JPEG_QUALITY] — a photograph's format
+ * for a photograph-shaped card, at the quality a scanned code still
+ * reads back from.
  */
 internal suspend fun saveToGallery(
     context: Context,
     bitmap: Bitmap,
     label: String,
     prefix: String = "sonariq-replay",
+    format: Bitmap.CompressFormat = Bitmap.CompressFormat.PNG,
+    mimeType: String = MIME,
 ): Boolean = withContext(Dispatchers.IO) {
-    val name = "$prefix-${label.replace(' ', '-').lowercase(Locale.ROOT)}.png"
+    val extension = if (format == Bitmap.CompressFormat.JPEG) "jpg" else "png"
+    val name = "$prefix-${label.replace(' ', '-').lowercase(Locale.ROOT)}.$extension"
     runCatching {
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, name)
-            put(MediaStore.Images.Media.MIME_TYPE, MIME)
+            put(MediaStore.Images.Media.MIME_TYPE, mimeType)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 put(
                     MediaStore.Images.Media.RELATIVE_PATH,
@@ -331,8 +339,9 @@ internal suspend fun saveToGallery(
         val uri = context.contentResolver
             .insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
             ?: error("no row")
+        val quality = if (format == Bitmap.CompressFormat.JPEG) JPEG_QUALITY else 100
         context.contentResolver.openOutputStream(uri)?.use {
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+            bitmap.compress(format, quality, it)
         } ?: error("no stream")
         true
     }.getOrDefault(false)
@@ -343,7 +352,7 @@ private const val MIME = "image/png"
 /** The MIME type the song and lyrics cards are shared under — see [cacheForSharing]. */
 internal const val MIME_JPEG = "image/jpeg"
 
-/** JPEG quality for shared cards: high enough that a scanned wave still reads. */
+/** JPEG quality for shared cards: high enough that a scanned code still reads. */
 private const val JPEG_QUALITY = 92
 
 private const val SHARE_FOLDER = "shared"

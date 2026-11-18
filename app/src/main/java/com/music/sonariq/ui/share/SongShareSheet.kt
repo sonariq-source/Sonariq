@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.Link
@@ -56,18 +57,22 @@ import com.music.sonariq.ui.player.LyricsShareRequest
 import com.music.sonariq.ui.player.renderLyricsShareCard
 import com.music.sonariq.ui.replay.MIME_JPEG
 import com.music.sonariq.ui.replay.cacheForSharing
+import com.music.sonariq.ui.replay.saveToGallery
 import com.music.sonariq.ui.replay.sendIntent
 import kotlinx.coroutines.launch
 
 /**
  * What to do with the song: share it as a picture card.
  *
- * The card itself stands at the top of the sheet — the real render, wave
- * code and all, at a thumbnail scale — so what the user sees before they
+ * The card itself stands at the top of the sheet — the real render, code
+ * and all, at a thumbnail scale — so what the user sees before they
  * send is the picture the share target gets. The full-size card is
  * rendered again on demand when a row is tapped; artwork is already warm
  * in Coil's cache from the player, so both renders answer instantly and
  * the share target gets a real 1080×1920 picture, never a placeholder.
+ * The card can also be kept rather than sent: Save card writes the same
+ * render to the gallery as a JPEG, a picture the user owns — and one the
+ * scanner can read back through Choose image.
  *
  * @param lyricLines 2–3 real lines around the current position, or null when
  * the track has no lyrics — the "Share with lyrics" row is then hidden rather
@@ -77,7 +82,7 @@ import kotlinx.coroutines.launch
  * of auto-sharing the snippet. Null falls back to the snippet.
  * @param trackUrl the shareable link, or null for local files with no link —
  * the "Copy link" row is then hidden.
- * @param videoId the song's id, drawn on the plain card as its wave code;
+ * @param videoId the song's id, drawn on the plain card as its code;
  * null (or a local file's id) leaves the card without a code.
  */
 @Composable
@@ -165,6 +170,39 @@ fun SongShareSheet(
             }
             onDismiss()
             context.startActivity(Intent.createChooser(send, title))
+        }
+    }
+
+    /** Renders the plain card and keeps it: a JPEG in the device's pictures. */
+    fun saveCard() {
+        if (busy) return
+        busy = true
+        haptics.play(Haptic.Tap)
+        scope.launch {
+            val bitmap = runCatching {
+                renderSongShareCard(
+                    context, title, artist, artworkUrl,
+                    lyricLines = null,
+                    videoId = videoId,
+                )
+            }.getOrNull()
+            val saved = bitmap != null && saveToGallery(
+                context, bitmap, title,
+                prefix = "sonariq-card",
+                format = Bitmap.CompressFormat.JPEG,
+                mimeType = MIME_JPEG,
+            )
+            busy = false
+            if (saved) {
+                Toast.makeText(
+                    context, context.getString(R.string.card_saved), Toast.LENGTH_SHORT,
+                ).show()
+                onDismiss()
+            } else {
+                Toast.makeText(
+                    context, context.getString(R.string.failed), Toast.LENGTH_SHORT,
+                ).show()
+            }
         }
     }
 
@@ -289,6 +327,11 @@ fun SongShareSheet(
                         context.getString(R.string.share_song_text, title, artist),
                     )
                 },
+            )
+            ShareRow(
+                icon = Icons.Rounded.Download,
+                label = stringResource(R.string.save_card),
+                onClick = { saveCard() },
             )
             trackUrl?.let { url ->
                 ShareRow(

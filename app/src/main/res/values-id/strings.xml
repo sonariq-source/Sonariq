@@ -1672,4 +1672,6 @@
     <string name="scan_code_failed">Kode itu tidak terbaca — tahan dengan stabil dan coba cahaya yang lebih baik</string>
     <string name="scan_code_permission">Sonariq memerlukan kamera untuk memindai kode lagu</string>
     <string name="scan_code_choose_image">Pilih gambar</string>
+    <string name="save_card">Simpan kartu</string>
+    <string name="card_saved">Kartu disimpan</string>
 </resources>

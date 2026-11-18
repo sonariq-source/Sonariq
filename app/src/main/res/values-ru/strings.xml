@@ -1727,4 +1727,6 @@
     <string name="scan_code_failed">Не удалось прочитать этот код — держите ровно и попробуйте при лучшем освещении</string>
     <string name="scan_code_permission">Sonariq нужна камера, чтобы сканировать коды песен</string>
     <string name="scan_code_choose_image">Выбрать изображение</string>
+    <string name="save_card">Сохранить карточку</string>
+    <string name="card_saved">Карточка сохранена</string>
 </resources>

@@ -1611,4 +1611,6 @@
     <string name="scan_code_failed">Không đọc được mã đó — giữ yên và thử ở nơi sáng hơn</string>
     <string name="scan_code_permission">Sonariq cần máy ảnh để quét mã bài hát</string>
     <string name="scan_code_choose_image">Chọn hình ảnh</string>
+    <string name="save_card">Lưu thẻ</string>
+    <string name="card_saved">Đã lưu thẻ</string>
 </resources>

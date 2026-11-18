@@ -1673,4 +1673,6 @@
     <string name="scan_code_failed">そのコードを読み取れませんでした — 動かさずに、明るい場所でお試しください</string>
     <string name="scan_code_permission">曲のコードをスキャンするには、Sonariqにカメラが必要です</string>
     <string name="scan_code_choose_image">画像を選ぶ</string>
+    <string name="save_card">カードを保存</string>
+    <string name="card_saved">カードを保存しました</string>
 </resources>

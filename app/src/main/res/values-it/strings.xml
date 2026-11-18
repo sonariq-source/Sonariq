@@ -1634,4 +1634,6 @@
     <string name="scan_code_failed">Impossibile leggere quel codice — resta fermo e prova con una luce migliore</string>
     <string name="scan_code_permission">Sonariq ha bisogno della fotocamera per scansionare i codici dei brani</string>
     <string name="scan_code_choose_image">Scegli immagine</string>
+    <string name="save_card">Salva scheda</string>
+    <string name="card_saved">Scheda salvata</string>
 </resources>

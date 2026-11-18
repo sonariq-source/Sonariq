@@ -1667,4 +1667,6 @@
     <string name="scan_code_failed">No se pudo leer ese código — mantén el teléfono quieto y prueba con mejor luz</string>
     <string name="scan_code_permission">Sonariq necesita la cámara para escanear los códigos de las canciones</string>
     <string name="scan_code_choose_image">Elegir imagen</string>
+    <string name="save_card">Guardar tarjeta</string>
+    <string name="card_saved">Tarjeta guardada</string>
 </resources>

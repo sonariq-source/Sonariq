@@ -1652,4 +1652,6 @@
     <string name="scan_code_failed">Bu kod okunamadı — sabit tutun ve daha iyi ışıkta deneyin</string>
     <string name="scan_code_permission">Sonariq, şarkı kodlarını taramak için kameraya ihtiyaç duyar</string>
     <string name="scan_code_choose_image">Görüntü seç</string>
+    <string name="save_card">Kartı kaydet</string>
+    <string name="card_saved">Kart kaydedildi</string>
 </resources>
