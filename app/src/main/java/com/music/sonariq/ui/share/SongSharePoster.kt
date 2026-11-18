@@ -49,9 +49,10 @@ fun lyricSnippet(lines: List<LyricLine>?, positionMs: Long): List<String>? {
  * for the plain card. Never synthesized — the caller passes lines from the
  * synced lyrics engine, and a track without lyrics gets the plain card.
  * @param style which card look to draw; defaults to [ShareCardStyle.Classic].
- * @param videoId the song's id, drawn under the card's words as a wave code
- * in every style — see [drawWaveCodeStrip]. Null, or an id the code cannot
- * carry (a local file's), draws no strip: a share never carries a fake code.
+ * @param videoId the song's id, drawn under the card's words as a code of
+ * bars in every style — see [drawWaveCodeStrip]. Null, or an id the code
+ * cannot carry (a local file's), draws no strip: a share never carries a
+ * fake code.
  */
 suspend fun renderSongShareCard(
     context: Context,

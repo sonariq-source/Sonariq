@@ -59,7 +59,7 @@ suspend fun renderLyricsShareCard(
 ): Bitmap = withContext(Dispatchers.Default) {
     val type = Fonts(context)
     val cover = card.artworkUrl?.let { loadBitmap(context, it) }
-    // The song's wave code rides at the foot when the request names a song
+    // The song's code rides at the foot when the request names a song
     // the code can carry — the same strip the song card draws, from the
     // same painter. Its band is part of the sizing from the start, so the
     // passage's room is measured with the strip already paid for and a
@@ -123,7 +123,7 @@ suspend fun renderLyricsShareCard(
         y += row.gapBefore + row.height
     }
 
-    // ── The wave code ─────────────────────────────────────────────────────
+    // ── The code ──────────────────────────────────────────────────────────
     // Between the passage and the sleeve credit, in the band the sizing
     // reserved for it: scan it and the song opens, the way the song
     // card's strip does.
