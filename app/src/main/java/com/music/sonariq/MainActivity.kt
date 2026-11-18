@@ -4494,15 +4494,27 @@ private fun SonariqApp(
             )
         }
 
-        // ---- Wave-code scanner ----
-        // A scanned code opens its song through the same relay a tapped
-        // song link uses, so it plays exactly as a shared link plays.
+        // ---- Code scanner ----
+        // A scanned code's song is resolved and offered in the scanner's
+        // own result sheet first; playing it goes through the same relay
+        // a tapped song link uses, so it plays exactly as a shared link
+        // plays. Download and Add to playlist are the song menu's own
+        // actions, reached through the same entry points.
         if (showCodeScanner) {
             com.music.sonariq.ui.scan.CodeScannerScreen(
                 onClose = { showCodeScanner = false },
                 onScanned = { videoId ->
                     showCodeScanner = false
                     MusicLink.openTrack(videoId)
+                },
+                onDownloadSong = { song ->
+                    showCodeScanner = false
+                    startDownload(listOf(song), null)
+                },
+                onAddToPlaylistSong = { song ->
+                    showCodeScanner = false
+                    viewModel.loadPlaylists()
+                    playlistTarget = song
                 },
             )
         }

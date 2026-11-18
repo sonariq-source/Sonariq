@@ -1630,7 +1630,7 @@
     <string name="lyrics_reduced_motion_subtitle">Still the lyrics panel’s movement and word rise</string>
     <string name="scan_code">Scansiona un codice</string>
     <string name="scan_code_title">Scansiona un codice Sonariq</string>
-    <string name="scan_code_hint">Allinea l\'onda nella cornice</string>
+    <string name="scan_code_hint">Tieni il codice in vista — ovunque nell\'inquadratura</string>
     <string name="scan_code_failed">Impossibile leggere quel codice — resta fermo e prova con una luce migliore</string>
     <string name="scan_code_permission">Sonariq ha bisogno della fotocamera per scansionare i codici dei brani</string>
     <string name="scan_code_choose_image">Scegli immagine</string>

@@ -1668,7 +1668,7 @@
     <string name="lyrics_reduced_motion_subtitle">Still the lyrics panel’s movement and word rise</string>
     <string name="scan_code">Pindai kode</string>
     <string name="scan_code_title">Pindai kode Sonariq</string>
-    <string name="scan_code_hint">Sejajarkan gelombang di dalam bingkai</string>
+    <string name="scan_code_hint">Tahan kode di dalam bingkai — di mana saja di dalam bingkai</string>
     <string name="scan_code_failed">Kode itu tidak terbaca — tahan dengan stabil dan coba cahaya yang lebih baik</string>
     <string name="scan_code_permission">Sonariq memerlukan kamera untuk memindai kode lagu</string>
     <string name="scan_code_choose_image">Pilih gambar</string>

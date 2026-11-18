@@ -1691,7 +1691,7 @@
     <string name="lyrics_reduced_motion_subtitle">Still the lyrics panel’s movement and word rise</string>
     <string name="scan_code">Code scannen</string>
     <string name="scan_code_title">Einen Sonariq-Code scannen</string>
-    <string name="scan_code_hint">Richte die Welle im Rahmen aus</string>
+    <string name="scan_code_hint">Halte den Code im Bild — irgendwo im Rahmen</string>
     <string name="scan_code_failed">Dieser Code konnte nicht gelesen werden — halte still und versuche es bei besserem Licht</string>
     <string name="scan_code_permission">Sonariq braucht die Kamera, um Song-Codes zu scannen</string>
     <string name="scan_code_choose_image">Bild wählen</string>

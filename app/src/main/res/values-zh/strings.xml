@@ -1668,7 +1668,7 @@
     <string name="lyrics_reduced_motion_subtitle">Still the lyrics panel’s movement and word rise</string>
     <string name="scan_code">扫描代码</string>
     <string name="scan_code_title">扫描 Sonariq 代码</string>
-    <string name="scan_code_hint">将波形对准框内</string>
+    <string name="scan_code_hint">将代码置于框内 — 框内任意位置均可</string>
     <string name="scan_code_failed">无法读取该代码 — 请保持稳定并在更好的光线下重试</string>
     <string name="scan_code_permission">Sonariq 需要使用相机来扫描歌曲代码</string>
     <string name="scan_code_choose_image">选择图片</string>

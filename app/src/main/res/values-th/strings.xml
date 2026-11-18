@@ -1674,7 +1674,7 @@
     <string name="lyrics_reduced_motion_subtitle">Still the lyrics panel’s movement and word rise</string>
     <string name="scan_code">สแกนโค้ด</string>
     <string name="scan_code_title">สแกนโค้ด Sonariq</string>
-    <string name="scan_code_hint">จัดคลื่นให้อยู่ในกรอบ</string>
+    <string name="scan_code_hint">ถือโค้ดไว้ในกรอบ — ตรงไหนของกรอบก็ได้</string>
     <string name="scan_code_failed">อ่านโค้ดนั้นไม่ได้ — ถือให้นิ่งแล้วลองในที่ที่แสงดีกว่า</string>
     <string name="scan_code_permission">Sonariq ต้องการกล้องเพื่อสแกนโค้ดเพลง</string>
     <string name="scan_code_choose_image">เลือกรูปภาพ</string>
