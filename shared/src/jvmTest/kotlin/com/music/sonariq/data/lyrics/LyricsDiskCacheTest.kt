@@ -484,7 +484,8 @@ class LyricsDiskCacheTest {
     }
 
     @Test
-    fun cachedEntryWithMismatchedClaimedIdentityIsIgnoredOnRead() = runBlocking {
+    fun cachedEntryWithMismatchedClaimedIdentityIsIgnoredOnRead() {
+        runBlocking {
         val root = Files.createTempDirectory("lyrics-cache-test").toFile()
         val lines = listOf(
             LyricLine(timeMs = 4_000, text = "verse", sungUntilMs = 8_000),
@@ -515,6 +516,7 @@ class LyricsDiskCacheTest {
         // The check needs the request's names: a read that supplies none
         // cannot judge the claim, and the entry is still served.
         assertNotNull(LyricsRepository.readCache("video-claimed", null))
+        }
     }
 
     @Test
