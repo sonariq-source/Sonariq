@@ -1636,4 +1636,23 @@
     <string name="scan_code_choose_image">Scegli immagine</string>
     <string name="save_card">Salva scheda</string>
     <string name="card_saved">Scheda salvata</string>
+    <string name="aifix_title">Riparazione AI</string>
+    <string name="aifix_summary">Diagnostica i problemi e riparali con l\'aiuto dell\'AI</string>
+    <string name="aifix_status_title">Controlli del dispositivo</string>
+    <string name="aifix_crashes">Arresti registrati: %1$d</string>
+    <string name="aifix_failed_downloads">Download non riusciti: %1$d</string>
+    <string name="aifix_free_storage">Spazio libero: %1$s</string>
+    <string name="aifix_lyrics_state">Testo del brano attuale: %1$s</string>
+    <string name="aifix_input_hint">Descrivi il problema</string>
+    <string name="aifix_send">Invia</string>
+    <string name="aifix_unavailable">L\'AI non è disponibile in questa build. I controlli sopra funzionano comunque.</string>
+    <string name="aifix_error_network">Impossibile raggiungere l\'AI. Controlla la connessione e riprova.</string>
+    <string name="aifix_error_http">Il servizio AI ha restituito un errore (codice %1$d). Riprova più tardi.</string>
+    <string name="aifix_no_safe_fix">L\'AI non ha potuto decidere una riparazione sicura: %1$s</string>
+    <string name="aifix_thinking">Sto pensando…</string>
+    <string name="aifix_confirm_title">Conferma riparazione</string>
+    <string name="aifix_confirm_reset_settings">Reimpostare le impostazioni %1$s ai valori predefiniti? L\'operazione non può essere annullata.</string>
+    <string name="aifix_confirm_orphans">Rimuovere %1$d record di download salvati i cui file mancano? I record verranno dimenticati; nessun file verrà eliminato.</string>
+    <string name="aifix_confirm">Conferma</string>
+    <string name="aifix_welcome">Dimmi cosa non va e controllerò questo dispositivo e suggerirò riparazioni sicure.</string>
 </resources>

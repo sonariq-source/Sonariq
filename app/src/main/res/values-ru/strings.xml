@@ -1729,4 +1729,23 @@
     <string name="scan_code_choose_image">Выбрать изображение</string>
     <string name="save_card">Сохранить карточку</string>
     <string name="card_saved">Карточка сохранена</string>
+    <string name="aifix_title">Исправление ИИ</string>
+    <string name="aifix_summary">Диагностика проблем и их исправление с помощью ИИ</string>
+    <string name="aifix_status_title">Проверки устройства</string>
+    <string name="aifix_crashes">Записанных сбоев: %1$d</string>
+    <string name="aifix_failed_downloads">Неудавшихся загрузок: %1$d</string>
+    <string name="aifix_free_storage">Свободно: %1$s</string>
+    <string name="aifix_lyrics_state">Текст текущего трека: %1$s</string>
+    <string name="aifix_input_hint">Опишите проблему</string>
+    <string name="aifix_send">Отправить</string>
+    <string name="aifix_unavailable">ИИ недоступен в этой сборке. Проверки выше по-прежнему работают.</string>
+    <string name="aifix_error_network">Не удалось связаться с ИИ. Проверьте соединение и попробуйте снова.</string>
+    <string name="aifix_error_http">Служба ИИ вернула ошибку (код %1$d). Повторите попытку позже.</string>
+    <string name="aifix_no_safe_fix">ИИ не смог выбрать безопасное исправление: %1$s</string>
+    <string name="aifix_thinking">Думаю…</string>
+    <string name="aifix_confirm_title">Подтвердить исправление</string>
+    <string name="aifix_confirm_reset_settings">Сбросить настройки %1$s к значениям по умолчанию? Это действие нельзя отменить.</string>
+    <string name="aifix_confirm_orphans">Удалить %1$d сохранённых записей загрузок, файлы которых отсутствуют? Записи будут забыты; файлы удалены не будут.</string>
+    <string name="aifix_confirm">Подтвердить</string>
+    <string name="aifix_welcome">Расскажите, что не так, и я проверю это устройство и предложу безопасные исправления.</string>
 </resources>

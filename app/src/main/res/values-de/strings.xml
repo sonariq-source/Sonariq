@@ -1697,4 +1697,23 @@
     <string name="scan_code_choose_image">Bild wählen</string>
     <string name="save_card">Karte speichern</string>
     <string name="card_saved">Karte gespeichert</string>
+    <string name="aifix_title">KI-Reparatur</string>
+    <string name="aifix_summary">Probleme mit KI-Hilfe erkennen und beheben</string>
+    <string name="aifix_status_title">Geräteprüfung</string>
+    <string name="aifix_crashes">Aufgezeichnete Abstürze: %1$d</string>
+    <string name="aifix_failed_downloads">Fehlgeschlagene Downloads: %1$d</string>
+    <string name="aifix_free_storage">Freier Speicher: %1$s</string>
+    <string name="aifix_lyrics_state">Songtexte des aktuellen Titels: %1$s</string>
+    <string name="aifix_input_hint">Beschreiben Sie das Problem</string>
+    <string name="aifix_send">Senden</string>
+    <string name="aifix_unavailable">KI ist in dieser Version nicht verfügbar. Die obigen Prüfungen funktionieren weiterhin.</string>
+    <string name="aifix_error_network">Die KI konnte nicht erreicht werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.</string>
+    <string name="aifix_error_http">Der KI-Dienst hat einen Fehler zurückgegeben (Code %1$d). Bitte versuchen Sie es später erneut.</string>
+    <string name="aifix_no_safe_fix">Die KI konnte keine sichere Reparatur bestimmen: %1$s</string>
+    <string name="aifix_thinking">Denkt nach…</string>
+    <string name="aifix_confirm_title">Reparatur bestätigen</string>
+    <string name="aifix_confirm_reset_settings">Die Einstellungen für %1$s auf die Standardwerte zurücksetzen? Dies kann nicht rückgängig gemacht werden.</string>
+    <string name="aifix_confirm_orphans">%1$d gespeicherte Download-Einträge entfernen, deren Dateien fehlen? Die Einträge werden vergessen; es werden keine Dateien gelöscht.</string>
+    <string name="aifix_confirm">Bestätigen</string>
+    <string name="aifix_welcome">Beschreiben Sie, was nicht stimmt, und ich prüfe dieses Gerät und schlage sichere Reparaturen vor.</string>
 </resources>

@@ -1701,4 +1701,23 @@
     <string name="scan_code_choose_image">בחירת תמונה</string>
     <string name="save_card">שמירת הכרטיס</string>
     <string name="card_saved">הכרטיס נשמר</string>
+    <string name="aifix_title">תיקון AI</string>
+    <string name="aifix_summary">אבחון בעיות ותיקונן בעזרת AI</string>
+    <string name="aifix_status_title">בדיקות מכשיר</string>
+    <string name="aifix_crashes">קריסות שתועדו: %1$d</string>
+    <string name="aifix_failed_downloads">הורדות שנכשלו: %1$d</string>
+    <string name="aifix_free_storage">שטח פנוי: %1$s</string>
+    <string name="aifix_lyrics_state">מילות השיר הנוכחי: %1$s</string>
+    <string name="aifix_input_hint">תארו את הבעיה</string>
+    <string name="aifix_send">שליחה</string>
+    <string name="aifix_unavailable">ה-AI אינו זמין בגרסה זו. הבדיקות שלמעלה עדיין פועלות.</string>
+    <string name="aifix_error_network">לא ניתן היה להגיע ל-AI. בדקו את החיבור ונסו שוב.</string>
+    <string name="aifix_error_http">שירות ה-AI החזיר שגיאה (קוד %1$d). נסו שוב מאוחר יותר.</string>
+    <string name="aifix_no_safe_fix">ה-AI לא הצליח להחליט על תיקון בטוח: %1$s</string>
+    <string name="aifix_thinking">חושב…</string>
+    <string name="aifix_confirm_title">אישור תיקון</string>
+    <string name="aifix_confirm_reset_settings">לאפס את הגדרות %1$s לברירת המחדל? לא ניתן לבטל פעולה זו.</string>
+    <string name="aifix_confirm_orphans">להסיר %1$d רשומות הורדה שמורות שהקבצים שלהן חסרים? הרשומות יישכחו; לא יימחקו קבצים.</string>
+    <string name="aifix_confirm">אישור</string>
+    <string name="aifix_welcome">ספרו לי מה לא עובד ואבדוק את המכשיר הזה ואציע תיקונים בטוחים.</string>
 </resources>

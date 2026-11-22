@@ -1613,4 +1613,23 @@
     <string name="scan_code_choose_image">Chọn hình ảnh</string>
     <string name="save_card">Lưu thẻ</string>
     <string name="card_saved">Đã lưu thẻ</string>
+    <string name="aifix_title">Sửa lỗi bằng AI</string>
+    <string name="aifix_summary">Chẩn đoán sự cố và sửa chữa với sự trợ giúp của AI</string>
+    <string name="aifix_status_title">Kiểm tra thiết bị</string>
+    <string name="aifix_crashes">Sự cố đã ghi: %1$d</string>
+    <string name="aifix_failed_downloads">Tải xuống thất bại: %1$d</string>
+    <string name="aifix_free_storage">Dung lượng trống: %1$s</string>
+    <string name="aifix_lyrics_state">Lời bài hát hiện tại: %1$s</string>
+    <string name="aifix_input_hint">Mô tả sự cố</string>
+    <string name="aifix_send">Gửi</string>
+    <string name="aifix_unavailable">AI không khả dụng trong bản dựng này. Các kiểm tra ở trên vẫn hoạt động.</string>
+    <string name="aifix_error_network">Không thể liên hệ AI. Kiểm tra kết nối và thử lại.</string>
+    <string name="aifix_error_http">Dịch vụ AI trả về lỗi (mã %1$d). Vui lòng thử lại sau.</string>
+    <string name="aifix_no_safe_fix">AI không thể quyết định cách sửa an toàn: %1$s</string>
+    <string name="aifix_thinking">Đang suy nghĩ…</string>
+    <string name="aifix_confirm_title">Xác nhận sửa chữa</string>
+    <string name="aifix_confirm_reset_settings">Đặt lại cài đặt %1$s về mặc định? Thao tác này không thể hoàn tác.</string>
+    <string name="aifix_confirm_orphans">Xóa %1$d bản ghi tải xuống đã lưu mà tệp của chúng bị thiếu? Các bản ghi sẽ bị quên; không có tệp nào bị xóa.</string>
+    <string name="aifix_confirm">Xác nhận</string>
+    <string name="aifix_welcome">Hãy cho tôi biết có gì không ổn và tôi sẽ kiểm tra thiết bị này và đề xuất các cách sửa an toàn.</string>
 </resources>

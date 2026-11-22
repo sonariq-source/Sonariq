@@ -1736,4 +1736,23 @@
     <string name="scan_code_choose_image">Wybierz obraz</string>
     <string name="save_card">Zapisz kartę</string>
     <string name="card_saved">Karta zapisana</string>
+    <string name="aifix_title">Naprawa AI</string>
+    <string name="aifix_summary">Diagnozuj problemy i naprawiaj je z pomocą AI</string>
+    <string name="aifix_status_title">Kontrole urządzenia</string>
+    <string name="aifix_crashes">Zarejestrowane awarie: %1$d</string>
+    <string name="aifix_failed_downloads">Nieudane pobierania: %1$d</string>
+    <string name="aifix_free_storage">Wolne miejsce: %1$s</string>
+    <string name="aifix_lyrics_state">Tekst bieżącego utworu: %1$s</string>
+    <string name="aifix_input_hint">Opisz problem</string>
+    <string name="aifix_send">Wyślij</string>
+    <string name="aifix_unavailable">AI nie jest dostępne w tej wersji. Powyższe kontrole nadal działają.</string>
+    <string name="aifix_error_network">Nie udało się połączyć z AI. Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="aifix_error_http">Usługa AI zwróciła błąd (kod %1$d). Spróbuj ponownie później.</string>
+    <string name="aifix_no_safe_fix">AI nie mogło zdecydować o bezpiecznej naprawie: %1$s</string>
+    <string name="aifix_thinking">Myślę…</string>
+    <string name="aifix_confirm_title">Potwierdź naprawę</string>
+    <string name="aifix_confirm_reset_settings">Zresetować ustawienia %1$s do wartości domyślnych? Tej operacji nie można cofnąć.</string>
+    <string name="aifix_confirm_orphans">Usunąć %1$d zapisanych rekordów pobierania, których plików brakuje? Rekordy zostaną zapomniane; żadne pliki nie zostaną usunięte.</string>
+    <string name="aifix_confirm">Potwierdź</string>
+    <string name="aifix_welcome">Powiedz, co jest nie tak, a sprawdzę to urządzenie i zaproponuję bezpieczne naprawy.</string>
 </resources>

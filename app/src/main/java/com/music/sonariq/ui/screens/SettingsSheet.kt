@@ -494,6 +494,7 @@ fun SettingsScreen(
     var showLibraryBackup by rememberSaveable { mutableStateOf(false) }
     var showLibraryCleanup by rememberSaveable { mutableStateOf(false) }
     var showAdmin by rememberSaveable { mutableStateOf(false) }
+    var showAiFix by rememberSaveable { mutableStateOf(false) }
     // The settings reorganisation: the fifteen-odd groups below now sit
     // under seven categories, each with its own detail page. Null is the
     // category index; a typed search query bypasses the categories entirely
@@ -626,7 +627,10 @@ fun SettingsScreen(
         )
 
         if (!settingsSearching && activeSettingsCategory == null) {
-            SettingsCategoryIndex(onOpen = { activeSettingsCategory = it })
+            SettingsCategoryIndex(
+                onOpen = { activeSettingsCategory = it },
+                onOpenAiFix = { showAiFix = true },
+            )
         }
 
         if (settingsCategoryVisible("accounts")) SearchableSettingsGroup(search) {
@@ -3268,6 +3272,11 @@ fun SettingsScreen(
             AdminScreen(onBack = { showAdmin = false })
         }
     }
+    if (showAiFix) {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            AiFixScreen(onBack = { showAiFix = false })
+        }
+    }
     if (showLibraryCleanup) {
         // The songs this screen can honestly scan: the local playlists. The
         // destructive actions stay unwired — removing a duplicate or rewriting
@@ -3840,7 +3849,7 @@ private fun settingsCategoryTitle(id: String?): String = when (id) {
  * [SettingsScreen] behind the category gate).
  */
 @Composable
-private fun SettingsCategoryIndex(onOpen: (String) -> Unit) {
+private fun SettingsCategoryIndex(onOpen: (String) -> Unit, onOpenAiFix: () -> Unit = {}) {
     Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
         SettingsCategoryCard(
             icon = Icons.Rounded.PlayArrow,
@@ -3883,6 +3892,12 @@ private fun SettingsCategoryIndex(onOpen: (String) -> Unit) {
             title = "App & updates",
             summary = "Updates, language and advanced options",
             onClick = { onOpen("app") },
+        )
+        SettingsCategoryCard(
+            icon = Icons.Rounded.AutoAwesome,
+            title = "AI Fix",
+            summary = "Diagnose problems and repair them with AI help",
+            onClick = onOpenAiFix,
         )
     }
 }

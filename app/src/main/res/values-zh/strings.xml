@@ -1674,4 +1674,23 @@
     <string name="scan_code_choose_image">选择图片</string>
     <string name="save_card">保存卡片</string>
     <string name="card_saved">卡片已保存</string>
+    <string name="aifix_title">AI 修复</string>
+    <string name="aifix_summary">借助 AI 诊断问题并进行修复</string>
+    <string name="aifix_status_title">设备检查</string>
+    <string name="aifix_crashes">已记录的崩溃:%1$d</string>
+    <string name="aifix_failed_downloads">失败的下载:%1$d</string>
+    <string name="aifix_free_storage">可用空间:%1$s</string>
+    <string name="aifix_lyrics_state">当前曲目歌词:%1$s</string>
+    <string name="aifix_input_hint">描述问题</string>
+    <string name="aifix_send">发送</string>
+    <string name="aifix_unavailable">此版本中 AI 不可用。上面的检查仍然有效。</string>
+    <string name="aifix_error_network">无法联系 AI。请检查连接后重试。</string>
+    <string name="aifix_error_http">AI 服务返回错误(代码 %1$d)。请稍后重试。</string>
+    <string name="aifix_no_safe_fix">AI 无法确定安全的修复方案:%1$s</string>
+    <string name="aifix_thinking">思考中…</string>
+    <string name="aifix_confirm_title">确认修复</string>
+    <string name="aifix_confirm_reset_settings">将 %1$s 设置重置为默认值?此操作无法撤销。</string>
+    <string name="aifix_confirm_orphans">删除 %1$d 条文件缺失的已保存下载记录?记录将被遗忘;不会删除任何文件。</string>
+    <string name="aifix_confirm">确认</string>
+    <string name="aifix_welcome">告诉我出了什么问题,我会检查此设备并建议安全的修复方案。</string>
 </resources>

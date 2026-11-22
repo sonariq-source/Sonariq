@@ -1697,4 +1697,23 @@
     <string name="scan_code_choose_image">छवि चुनें</string>
     <string name="save_card">कार्ड सहेजें</string>
     <string name="card_saved">कार्ड सहेजा गया</string>
+    <string name="aifix_title">AI सुधार</string>
+    <string name="aifix_summary">AI की मदद से समस्याओं का पता लगाएं और उन्हें ठीक करें</string>
+    <string name="aifix_status_title">डिवाइस जांच</string>
+    <string name="aifix_crashes">दर्ज क्रैश: %1$d</string>
+    <string name="aifix_failed_downloads">विफल डाउनलोड: %1$d</string>
+    <string name="aifix_free_storage">खाली जगह: %1$s</string>
+    <string name="aifix_lyrics_state">मौजूदा ट्रैक के बोल: %1$s</string>
+    <string name="aifix_input_hint">समस्या बताएं</string>
+    <string name="aifix_send">भेजें</string>
+    <string name="aifix_unavailable">इस बिल्ड में AI उपलब्ध नहीं है। ऊपर की जांचें फिर भी काम करती हैं।</string>
+    <string name="aifix_error_network">AI तक पहुंचा नहीं जा सका। अपना कनेक्शन जांचें और फिर से कोशिश करें।</string>
+    <string name="aifix_error_http">AI सेवा ने त्रुटि लौटाई (कोड %1$d)। कृपया बाद में फिर कोशिश करें।</string>
+    <string name="aifix_no_safe_fix">AI कोई सुरक्षित सुधार तय नहीं कर सका: %1$s</string>
+    <string name="aifix_thinking">सोच रहा है…</string>
+    <string name="aifix_confirm_title">सुधार की पुष्टि करें</string>
+    <string name="aifix_confirm_reset_settings">%1$s सेटिंग्स को उनके डिफ़ॉल्ट पर रीसेट करें? इसे पूर्ववत नहीं किया जा सकता।</string>
+    <string name="aifix_confirm_orphans">%1$d सहेजे गए डाउनलोड रिकॉर्ड हटाएं जिनकी फ़ाइलें गायब हैं? रिकॉर्ड भुला दिए जाएंगे; कोई फ़ाइल नहीं हटाई जाएगी।</string>
+    <string name="aifix_confirm">पुष्टि करें</string>
+    <string name="aifix_welcome">बताएं क्या गड़बड़ है और मैं इस डिवाइस की जांच करके सुरक्षित सुधार सुझाऊंगा।</string>
 </resources>

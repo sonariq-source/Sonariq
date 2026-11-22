@@ -1701,4 +1701,23 @@
     <string name="scan_code_choose_image">Escolher imagem</string>
     <string name="save_card">Salvar cartão</string>
     <string name="card_saved">Cartão salvo</string>
+    <string name="aifix_title">Reparo com IA</string>
+    <string name="aifix_summary">Diagnostique problemas e repare-os com a ajuda da IA</string>
+    <string name="aifix_status_title">Verificações do dispositivo</string>
+    <string name="aifix_crashes">Falhas registadas: %1$d</string>
+    <string name="aifix_failed_downloads">Transferências falhadas: %1$d</string>
+    <string name="aifix_free_storage">Espaço livre: %1$s</string>
+    <string name="aifix_lyrics_state">Letra da faixa atual: %1$s</string>
+    <string name="aifix_input_hint">Descreva o problema</string>
+    <string name="aifix_send">Enviar</string>
+    <string name="aifix_unavailable">A IA não está disponível nesta versão. As verificações acima continuam a funcionar.</string>
+    <string name="aifix_error_network">Não foi possível contactar a IA. Verifique a sua ligação e tente novamente.</string>
+    <string name="aifix_error_http">O serviço de IA devolveu um erro (código %1$d). Tente novamente mais tarde.</string>
+    <string name="aifix_no_safe_fix">A IA não conseguiu decidir um reparo seguro: %1$s</string>
+    <string name="aifix_thinking">A pensar…</string>
+    <string name="aifix_confirm_title">Confirmar reparo</string>
+    <string name="aifix_confirm_reset_settings">Repor as definições de %1$s para os valores predefinidos? Isto não pode ser anulado.</string>
+    <string name="aifix_confirm_orphans">Remover %1$d registo(s) de transferência guardados cujos ficheiros estão em falta? Os registos serão esquecidos; nenhum ficheiro será eliminado.</string>
+    <string name="aifix_confirm">Confirmar</string>
+    <string name="aifix_welcome">Diga-me o que está errado e eu verificarei este dispositivo e sugerirei reparos seguros.</string>
 </resources>

@@ -1669,4 +1669,23 @@
     <string name="scan_code_choose_image">Elegir imagen</string>
     <string name="save_card">Guardar tarjeta</string>
     <string name="card_saved">Tarjeta guardada</string>
+    <string name="aifix_title">Reparación con IA</string>
+    <string name="aifix_summary">Diagnostica problemas y repáralos con ayuda de la IA</string>
+    <string name="aifix_status_title">Comprobaciones del dispositivo</string>
+    <string name="aifix_crashes">Fallos registrados: %1$d</string>
+    <string name="aifix_failed_downloads">Descargas fallidas: %1$d</string>
+    <string name="aifix_free_storage">Espacio libre: %1$s</string>
+    <string name="aifix_lyrics_state">Letra de la pista actual: %1$s</string>
+    <string name="aifix_input_hint">Describe el problema</string>
+    <string name="aifix_send">Enviar</string>
+    <string name="aifix_unavailable">La IA no está disponible en esta versión. Las comprobaciones anteriores siguen funcionando.</string>
+    <string name="aifix_error_network">No se pudo contactar con la IA. Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="aifix_error_http">El servicio de IA devolvió un error (código %1$d). Inténtalo de nuevo más tarde.</string>
+    <string name="aifix_no_safe_fix">La IA no pudo decidir una reparación segura: %1$s</string>
+    <string name="aifix_thinking">Pensando…</string>
+    <string name="aifix_confirm_title">Confirmar reparación</string>
+    <string name="aifix_confirm_reset_settings">¿Restablecer los ajustes de %1$s a sus valores predeterminados? Esto no se puede deshacer.</string>
+    <string name="aifix_confirm_orphans">¿Eliminar %1$d registro(s) de descarga guardados cuyos archivos faltan? Los registros se olvidarán; no se eliminará ningún archivo.</string>
+    <string name="aifix_confirm">Confirmar</string>
+    <string name="aifix_welcome">Cuéntame qué falla y revisaré este dispositivo y sugeriré reparaciones seguras.</string>
 </resources>

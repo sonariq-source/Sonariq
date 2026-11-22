@@ -1698,4 +1698,23 @@
     <string name="scan_code_choose_image">Choisir une image</string>
     <string name="save_card">Enregistrer la carte</string>
     <string name="card_saved">Carte enregistrée</string>
+    <string name="aifix_title">Réparation IA</string>
+    <string name="aifix_summary">Diagnostiquez les problèmes et réparez-les avec l\'aide de l\'IA</string>
+    <string name="aifix_status_title">Vérifications de l\'appareil</string>
+    <string name="aifix_crashes">Plantages enregistrés : %1$d</string>
+    <string name="aifix_failed_downloads">Téléchargements échoués : %1$d</string>
+    <string name="aifix_free_storage">Espace libre : %1$s</string>
+    <string name="aifix_lyrics_state">Paroles du titre actuel : %1$s</string>
+    <string name="aifix_input_hint">Décrivez le problème</string>
+    <string name="aifix_send">Envoyer</string>
+    <string name="aifix_unavailable">L\'IA n\'est pas disponible dans cette version. Les vérifications ci-dessus fonctionnent toujours.</string>
+    <string name="aifix_error_network">L\'IA n\'a pas pu être jointe. Vérifiez votre connexion et réessayez.</string>
+    <string name="aifix_error_http">Le service d\'IA a renvoyé une erreur (code %1$d). Veuillez réessayer plus tard.</string>
+    <string name="aifix_no_safe_fix">L\'IA n\'a pas pu décider d\'une réparation sûre : %1$s</string>
+    <string name="aifix_thinking">Réflexion…</string>
+    <string name="aifix_confirm_title">Confirmer la réparation</string>
+    <string name="aifix_confirm_reset_settings">Réinitialiser les réglages %1$s à leurs valeurs par défaut ? Cette action est irréversible.</string>
+    <string name="aifix_confirm_orphans">Supprimer %1$d enregistrement(s) de téléchargement dont les fichiers sont manquants ? Les enregistrements seront oubliés ; aucun fichier ne sera supprimé.</string>
+    <string name="aifix_confirm">Confirmer</string>
+    <string name="aifix_welcome">Dites-moi ce qui ne va pas et je vérifierai cet appareil et proposerai des réparations sûres.</string>
 </resources>

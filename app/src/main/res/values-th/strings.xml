@@ -1680,4 +1680,23 @@
     <string name="scan_code_choose_image">เลือกรูปภาพ</string>
     <string name="save_card">บันทึกการ์ด</string>
     <string name="card_saved">บันทึกการ์ดแล้ว</string>
+    <string name="aifix_title">การแก้ไขด้วย AI</string>
+    <string name="aifix_summary">วินิจฉัยปัญหาและแก้ไขด้วยความช่วยเหลือของ AI</string>
+    <string name="aifix_status_title">การตรวจสอบอุปกรณ์</string>
+    <string name="aifix_crashes">ข้อขัดข้องที่บันทึกไว้: %1$d</string>
+    <string name="aifix_failed_downloads">ดาวน์โหลดที่ล้มเหลว: %1$d</string>
+    <string name="aifix_free_storage">พื้นที่ว่าง: %1$s</string>
+    <string name="aifix_lyrics_state">เนื้อเพลงของแทร็กปัจจุบัน: %1$s</string>
+    <string name="aifix_input_hint">อธิบายปัญหา</string>
+    <string name="aifix_send">ส่ง</string>
+    <string name="aifix_unavailable">AI ไม่พร้อมใช้งานในรุ่นนี้ การตรวจสอบด้านบนยังคงใช้งานได้</string>
+    <string name="aifix_error_network">ไม่สามารถติดต่อ AI ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>
+    <string name="aifix_error_http">บริการ AI ส่งคืนข้อผิดพลาด (รหัส %1$d) โปรดลองอีกครั้งภายหลัง</string>
+    <string name="aifix_no_safe_fix">AI ไม่สามารถตัดสินใจเลือกการแก้ไขที่ปลอดภัยได้: %1$s</string>
+    <string name="aifix_thinking">กำลังคิด…</string>
+    <string name="aifix_confirm_title">ยืนยันการแก้ไข</string>
+    <string name="aifix_confirm_reset_settings">รีเซ็ตการตั้งค่า %1$s เป็นค่าเริ่มต้นหรือไม่? การดำเนินการนี้ไม่สามารถยกเลิกได้</string>
+    <string name="aifix_confirm_orphans">ลบบันทึกดาวน์โหลดที่บันทึกไว้ %1$d รายการที่ไฟล์หายไปหรือไม่? บันทึกจะถูกลืม จะไม่มีไฟล์ใดถูกลบ</string>
+    <string name="aifix_confirm">ยืนยัน</string>
+    <string name="aifix_welcome">บอกฉันว่ามีอะไรผิดปกติ แล้วฉันจะตรวจสอบอุปกรณ์นี้และแนะนำการแก้ไขที่ปลอดภัย</string>
 </resources>

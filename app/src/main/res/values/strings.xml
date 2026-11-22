@@ -1516,4 +1516,23 @@
     <string name="scan_code_choose_image">Choose image</string>
     <string name="save_card">Save card</string>
     <string name="card_saved">Card saved</string>
+    <string name="aifix_title">AI Fix</string>
+    <string name="aifix_summary">Diagnose problems and repair them with AI help</string>
+    <string name="aifix_status_title">Device checks</string>
+    <string name="aifix_crashes">Crashes recorded: %1$d</string>
+    <string name="aifix_failed_downloads">Failed downloads: %1$d</string>
+    <string name="aifix_free_storage">Free storage: %1$s</string>
+    <string name="aifix_lyrics_state">Current track lyrics: %1$s</string>
+    <string name="aifix_input_hint">Describe the problem</string>
+    <string name="aifix_send">Send</string>
+    <string name="aifix_unavailable">AI is not available in this build. The checks above still work.</string>
+    <string name="aifix_error_network">The AI could not be reached. Check your connection and try again.</string>
+    <string name="aifix_error_http">The AI service returned an error (code %1$d). Please try again later.</string>
+    <string name="aifix_no_safe_fix">The AI couldn\'t decide on a safe fix: %1$s</string>
+    <string name="aifix_thinking">Thinking…</string>
+    <string name="aifix_confirm_title">Confirm repair</string>
+    <string name="aifix_confirm_reset_settings">Reset the %1$s settings to their defaults? This cannot be undone.</string>
+    <string name="aifix_confirm_orphans">Remove %1$d saved download record(s) whose files are missing? The records will be forgotten; no files will be deleted.</string>
+    <string name="aifix_confirm">Confirm</string>
+    <string name="aifix_welcome">Tell me what is wrong and I will check this device and suggest safe repairs.</string>
 </resources>

@@ -1674,4 +1674,23 @@
     <string name="scan_code_choose_image">Pilih gambar</string>
     <string name="save_card">Simpan kartu</string>
     <string name="card_saved">Kartu disimpan</string>
+    <string name="aifix_title">Perbaikan AI</string>
+    <string name="aifix_summary">Diagnosis masalah dan perbaiki dengan bantuan AI</string>
+    <string name="aifix_status_title">Pemeriksaan perangkat</string>
+    <string name="aifix_crashes">Crash tercatat: %1$d</string>
+    <string name="aifix_failed_downloads">Unduhan gagal: %1$d</string>
+    <string name="aifix_free_storage">Ruang kosong: %1$s</string>
+    <string name="aifix_lyrics_state">Lirik lagu saat ini: %1$s</string>
+    <string name="aifix_input_hint">Jelaskan masalahnya</string>
+    <string name="aifix_send">Kirim</string>
+    <string name="aifix_unavailable">AI tidak tersedia di build ini. Pemeriksaan di atas tetap berfungsi.</string>
+    <string name="aifix_error_network">AI tidak dapat dijangkau. Periksa koneksi Anda dan coba lagi.</string>
+    <string name="aifix_error_http">Layanan AI mengembalikan kesalahan (kode %1$d). Coba lagi nanti.</string>
+    <string name="aifix_no_safe_fix">AI tidak dapat memutuskan perbaikan yang aman: %1$s</string>
+    <string name="aifix_thinking">Berpikir…</string>
+    <string name="aifix_confirm_title">Konfirmasi perbaikan</string>
+    <string name="aifix_confirm_reset_settings">Atur ulang pengaturan %1$s ke default-nya? Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="aifix_confirm_orphans">Hapus %1$d catatan unduhan tersimpan yang filenya hilang? Catatan akan dilupakan; tidak ada file yang dihapus.</string>
+    <string name="aifix_confirm">Konfirmasi</string>
+    <string name="aifix_welcome">Ceritakan apa yang salah dan saya akan memeriksa perangkat ini dan menyarankan perbaikan yang aman.</string>
 </resources>

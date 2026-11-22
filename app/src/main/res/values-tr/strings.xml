@@ -1654,4 +1654,23 @@
     <string name="scan_code_choose_image">Görüntü seç</string>
     <string name="save_card">Kartı kaydet</string>
     <string name="card_saved">Kart kaydedildi</string>
+    <string name="aifix_title">AI Onarımı</string>
+    <string name="aifix_summary">Sorunları AI yardımıyla teşhis edin ve onarın</string>
+    <string name="aifix_status_title">Cihaz kontrolleri</string>
+    <string name="aifix_crashes">Kaydedilen çökmeler: %1$d</string>
+    <string name="aifix_failed_downloads">Başarısız indirmeler: %1$d</string>
+    <string name="aifix_free_storage">Boş alan: %1$s</string>
+    <string name="aifix_lyrics_state">Geçerli parçanın sözleri: %1$s</string>
+    <string name="aifix_input_hint">Sorunu açıklayın</string>
+    <string name="aifix_send">Gönder</string>
+    <string name="aifix_unavailable">AI bu sürümde kullanılamıyor. Yukarıdaki kontroller çalışmaya devam ediyor.</string>
+    <string name="aifix_error_network">AI\'ya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.</string>
+    <string name="aifix_error_http">AI hizmeti bir hata döndürdü (kod %1$d). Lütfen daha sonra tekrar deneyin.</string>
+    <string name="aifix_no_safe_fix">AI güvenli bir onarıma karar veremedi: %1$s</string>
+    <string name="aifix_thinking">Düşünüyor…</string>
+    <string name="aifix_confirm_title">Onarımı onayla</string>
+    <string name="aifix_confirm_reset_settings">%1$s ayarları varsayılanlarına sıfırlansın mı? Bu geri alınamaz.</string>
+    <string name="aifix_confirm_orphans">Dosyaları eksik olan %1$d kayıtlı indirme kaydı kaldırılsın mı? Kayıtlar unutulacak; hiçbir dosya silinmeyecek.</string>
+    <string name="aifix_confirm">Onayla</string>
+    <string name="aifix_welcome">Neyin yanlış olduğunu söyleyin, bu cihazı kontrol edip güvenli onarımlar önereyim.</string>
 </resources>
