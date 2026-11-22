@@ -49,7 +49,33 @@ object Unison {
         val response = runCatching { lyricsJson.decodeFromString<Response>(body) }.getOrNull()
             ?: return@withContext null
         if (response.success != true) return@withContext null
-        linesOf(response.data ?: return@withContext null)
+        val entry = response.data ?: return@withContext null
+        // A contributed entry names the song it was contributed for, and
+        // that name is judged before its words are: an entry filed under
+        // a different artist's same-titled song is a miss here, not
+        // lyrics for this track.
+        if (!entryAccepted(entry, title, artist)) return@withContext null
+        linesOf(entry)
+    }
+
+    /**
+     * Whether [entry] can be the track named [title] by [artist], judged
+     * on the names the entry itself carries. A name the entry leaves
+     * blank judges nothing and passes; a name it does carry must agree —
+     * by name and recording version for the song, by artist match for
+     * the singer.
+     */
+    internal fun entryAccepted(entry: Entry, title: String, artist: String): Boolean {
+        val song = entry.song?.takeIf { it.isNotBlank() }
+        if (song != null &&
+            !(RecordingMatch.namesMatch(title, song) &&
+                RecordingMatch.versionsCompatible(title, song))
+        ) {
+            return false
+        }
+        val singer = entry.artist?.takeIf { it.isNotBlank() }
+        if (singer != null && !RecordingMatch.artistMatches(artist, singer)) return false
+        return true
     }
 
     /** The three shapes, told apart by what the entry says it is. */

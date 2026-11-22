@@ -144,6 +144,32 @@ class RecordingMatchTest {
     }
 
     @Test
+    fun sameArtistDifferentTitleIsRejected() {
+        assertFalse(
+            RecordingMatch.identityAccepted(
+                trackTitle = "Blue Sky",
+                trackArtist = "First Singer",
+                candidateTitle = "Grey Sky",
+                candidateArtist = "First Singer",
+            ),
+        )
+    }
+
+    @Test
+    fun remasterVariantIsAcceptedByIdentity() {
+        // A remaster is the same performance under fuller packaging:
+        // the identity judgement tolerates it, as versionsCompatible does.
+        assertTrue(
+            RecordingMatch.identityAccepted(
+                "Song",
+                "Singer",
+                "Song (Remastered 2011)",
+                "Singer",
+            ),
+        )
+    }
+
+    @Test
     fun differentRecordingsOfTheSameSongAreRejected() {
         assertFalse(
             RecordingMatch.identityAccepted("Song", "Singer", "Song (Remix)", "Singer"),
