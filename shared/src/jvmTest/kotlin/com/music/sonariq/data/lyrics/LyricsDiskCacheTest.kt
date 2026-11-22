@@ -140,7 +140,7 @@ class LyricsDiskCacheTest {
         val directory = File(root, "lyrics_v1")
         check(directory.mkdirs())
         val payload = buildString {
-            append("""{"version":1,"source":"LRCLIB","timing":"LINE_SYNCED","lines":""")
+            append("""{"version":2,"source":"LRCLIB","timing":"LINE_SYNCED","lines":""")
             append(json.encodeToString(lines))
             append('}')
         }
@@ -181,20 +181,32 @@ class LyricsDiskCacheTest {
     }
 
     /**
-     * A v1-shaped payload: no `provisional` / `storedAtMs` fields, as 2.24
-     * wrote it. [aiAlignmentVersion] is likewise omitted unless a test asks
+     * A payload in the current shape: no `provisional` / `storedAtMs`
+     * fields. [aiAlignmentVersion] is likewise omitted unless a test asks
      * for it, exactly as every payload written before the field existed
-     * omits it — those payloads decode with version 0.
+     * omits it — those payloads decode with version 0. [version] defaults
+     * to the current cache version; a test passes 1 to stage an entry
+     * written before the identity bump. The claimed identity fields are
+     * likewise omitted unless a test supplies them.
      */
     private fun cachePayload(
         source: LyricsSource,
         timing: LyricTiming,
         lines: List<LyricLine>,
         aiAlignmentVersion: Int? = null,
+        version: Int = 2,
+        claimedTitle: String? = null,
+        claimedArtist: String? = null,
     ): String = buildString {
-        append("""{"version":1,"source":"${source.name}","timing":"${timing.name}"""")
+        append("""{"version":$version,"source":"${source.name}","timing":"${timing.name}"""")
         if (aiAlignmentVersion != null) {
             append(""","aiAlignmentVersion":$aiAlignmentVersion""")
+        }
+        if (claimedTitle != null) {
+            append(""","claimedTitle":${json.encodeToString(claimedTitle)}""")
+        }
+        if (claimedArtist != null) {
+            append(""","claimedArtist":${json.encodeToString(claimedArtist)}""")
         }
         append(""","lines":""")
         append(json.encodeToString(lines))
@@ -417,7 +429,7 @@ class LyricsDiskCacheTest {
     }
 
     @Test
-    fun v1PayloadWithoutProvisionalFieldsStillDecodes() = runBlocking {
+    fun versionOnePayloadIsAMissAfterTheIdentityBump() = runBlocking {
         val root = Files.createTempDirectory("lyrics-cache-test").toFile()
         val lines = listOf(
             LyricLine(
@@ -427,21 +439,111 @@ class LyricsDiskCacheTest {
                 sungUntilMs = 8_000,
             ),
         )
-        // cachePayload carries only the v1 fields (version/source/timing/
-        // lines) — nothing named provisional or storedAtMs.
+        // An entry written before provider identity verification existed:
+        // it may hold a wrong song's lyrics under the right key, so the
+        // version bump retires it wholesale — it reads as a miss and the
+        // track is re-looked-up, with no manual cache clear.
         writeCacheEntry(
             root,
             "video-v1",
+            cachePayload(LyricsSource.LRC_RED, LyricTiming.WORD_SYNCED, lines, version = 1),
+        )
+
+        LyricsRepository.cacheDir = root
+        assertNull(LyricsRepository.readCache("video-v1", null))
+    }
+
+    @Test
+    fun versionTwoPayloadWithoutClaimedIdentityStillDecodes() = runBlocking {
+        val root = Files.createTempDirectory("lyrics-cache-test").toFile()
+        val lines = listOf(
+            LyricLine(
+                timeMs = 4_000,
+                text = "verse",
+                words = listOf(LyricWord(4_000, 4_600, "verse")),
+                sungUntilMs = 8_000,
+            ),
+        )
+        // cachePayload at the current version carries only the base
+        // fields (version/source/timing/lines) — nothing named
+        // provisional, storedAtMs or claimedTitle/claimedArtist.
+        writeCacheEntry(
+            root,
+            "video-v2",
             cachePayload(LyricsSource.LRC_RED, LyricTiming.WORD_SYNCED, lines),
         )
 
         LyricsRepository.cacheDir = root
-        val hit = LyricsRepository.readCache("video-v1", null)
+        val hit = LyricsRepository.readCache("video-v2", null)
 
         checkNotNull(hit)
         assertEquals(LyricsSource.LRC_RED, hit.source)
         assertEquals(lines, hit.lines)
         assertEquals(LyricTiming.WORD_SYNCED, hit.timing)
+    }
+
+    @Test
+    fun cachedEntryWithMismatchedClaimedIdentityIsIgnoredOnRead() = runBlocking {
+        val root = Files.createTempDirectory("lyrics-cache-test").toFile()
+        val lines = listOf(
+            LyricLine(timeMs = 4_000, text = "verse", sungUntilMs = 8_000),
+        )
+        // An entry stored under this key that claims a different song:
+        // read with the track's real names in hand, it is a miss.
+        writeCacheEntry(
+            root,
+            "video-claimed",
+            cachePayload(
+                LyricsSource.LRCLIB,
+                LyricTiming.LINE_SYNCED,
+                lines,
+                claimedTitle = "Another Song",
+                claimedArtist = "Another Singer",
+            ),
+        )
+
+        LyricsRepository.cacheDir = root
+        assertNull(
+            LyricsRepository.readCache(
+                "video-claimed",
+                null,
+                expectedTitle = "Real Song",
+                expectedArtist = "Real Singer",
+            ),
+        )
+        // The check needs the request's names: a read that supplies none
+        // cannot judge the claim, and the entry is still served.
+        checkNotNull(LyricsRepository.readCache("video-claimed", null))
+    }
+
+    @Test
+    fun cachedEntryWithMatchingClaimedIdentityIsServed() = runBlocking {
+        val root = Files.createTempDirectory("lyrics-cache-test").toFile()
+        val lines = listOf(
+            LyricLine(timeMs = 4_000, text = "verse", sungUntilMs = 8_000),
+        )
+        writeCacheEntry(
+            root,
+            "video-claimed-match",
+            cachePayload(
+                LyricsSource.LRCLIB,
+                LyricTiming.LINE_SYNCED,
+                lines,
+                claimedTitle = "Real Song",
+                claimedArtist = "Real Singer",
+            ),
+        )
+
+        LyricsRepository.cacheDir = root
+        val hit = LyricsRepository.readCache(
+            "video-claimed-match",
+            null,
+            expectedTitle = "Real Song",
+            expectedArtist = "Real Singer",
+        )
+        checkNotNull(hit)
+        assertEquals(lines, hit.lines)
+        assertEquals(LyricTiming.LINE_SYNCED, hit.timing)
     }
 
     @Test

@@ -126,13 +126,13 @@ class PlaceholderLyricsTest {
         assertNull(LyricsRepository.readCache("video-placeholder", null))
     }
 
-    /** Writes a cache entry as a raw v1 payload, as [AiLyricsStoreTest] does. */
+    /** Writes a cache entry as a raw v2 payload, as [AiLyricsStoreTest] does. */
     private fun seedCacheEntry(root: File, videoId: String, lines: List<LyricLine>) {
         val key = LyricsRepository.cacheKey(videoId, null)!!
         val directory = File(root, "lyrics_v1")
         check(directory.mkdirs() || directory.isDirectory)
         val payload = buildString {
-            append("""{"version":1,"source":"KUGOU","timing":"LINE_SYNCED","lines":""")
+            append("""{"version":2,"source":"KUGOU","timing":"LINE_SYNCED","lines":""")
             append(json.encodeToString(lines))
             append('}')
         }

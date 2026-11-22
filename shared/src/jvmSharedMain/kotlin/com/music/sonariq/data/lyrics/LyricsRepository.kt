@@ -265,7 +265,7 @@ object LyricsRepository {
         // can surface it through the deadline path, while the race keeps
         // hunting for a final result to replace it with.
         var provisionalSeed: Result? = null
-        readCache(videoId, known)?.let { cached ->
+        readCache(videoId, known, expectedTitle = title, expectedArtist = artist)?.let { cached ->
             // A final entry settles the lookup outright — unless its
             // timings cannot belong to this track (a different edit's,
             // settled by an earlier lookup), in which case it only seeds
@@ -354,7 +354,7 @@ object LyricsRepository {
                 val timed = with(LyricsValidation) {
                     stripped.withoutUnfitWordTimings(durationMs)
                 }
-                writeCache(videoId, recording, timed)
+                writeCache(videoId, recording, timed, title, artist)
                 return timed
             }
             // The player's deadline, counted from the shared lookup's
@@ -1003,8 +1003,15 @@ object LyricsRepository {
     private val json = Json { ignoreUnknownKeys = true }
     private val diskMutex = Mutex()
 
-    /** Bump this and every file on disk quietly stops matching. */
-    private const val CACHE_VERSION = 1
+    /**
+     * Bump this and every file on disk quietly stops matching. Bumped to
+     * 2 because entries written before the providers' identity
+     * verification existed can hold a wrong song's lyrics under the
+     * right key, and those entries must be re-looked-up rather than
+     * served — the version mismatch makes them misses on their own, with
+     * no manual cache clear for anyone to perform.
+     */
+    private const val CACHE_VERSION = 2
     private const val CACHE_DIRECTORY = "lyrics_v1"
     private const val MAX_CACHE_FILES = 2000
 
@@ -1042,6 +1049,17 @@ object LyricsRepository {
          * entries fall back to along with the timings being retired.
          */
         val aiAlignmentVersion: Int = 0,
+        /**
+         * The title and artist of the track this entry was fetched for,
+         * as the request named them — the identity the entry claims, so
+         * a later read holding the track's names can judge whether the
+         * entry under this key is that track's at all (see [readCache]).
+         * Defaulted so the shape stays decodable for entries written
+         * before the fields existed; such entries claim nothing and are
+         * judged by the version door alone.
+         */
+        val claimedTitle: String? = null,
+        val claimedArtist: String? = null,
     )
 
     /**
@@ -1081,7 +1099,12 @@ object LyricsRepository {
      * with the timing they were stored with. Nothing is invented. Never
      * throws.
      */
-    suspend fun readCache(videoId: String, isrc: String?): Result? =
+    suspend fun readCache(
+        videoId: String,
+        isrc: String?,
+        expectedTitle: String? = null,
+        expectedArtist: String? = null,
+    ): Result? =
         withContext(Dispatchers.IO) {
             diskMutex.withLock {
                 val root = cacheDir ?: return@withLock null
@@ -1124,6 +1147,30 @@ object LyricsRepository {
                     // ordinary write, and the miss it now causes is
                     // remembered the ordinary way. See [PlaceholderLyrics].
                     if (PlaceholderLyrics.isPlaceholderOnly(lines)) {
+                        return@runCatching null
+                    }
+                    // The entry's own claimed identity, judged where the
+                    // caller supplied the track's names: an entry stored
+                    // for a different song than the one now asking — a
+                    // wrong match written under this key before the
+                    // providers learned to verify identity — reads as a
+                    // miss, so the track is raced again rather than
+                    // served another song's words. The file is left for
+                    // the next winner to overwrite, like the placeholder
+                    // door above. A claim with no expected name to judge
+                    // it against, and an expected name with no claim,
+                    // both pass: the check needs both sides.
+                    val claimedTitle = cached.claimedTitle
+                    if (claimedTitle != null && expectedTitle != null &&
+                        !(RecordingMatch.namesMatch(expectedTitle, claimedTitle) &&
+                            RecordingMatch.versionsCompatible(expectedTitle, claimedTitle))
+                    ) {
+                        return@runCatching null
+                    }
+                    val claimedArtist = cached.claimedArtist
+                    if (claimedArtist != null && expectedArtist != null &&
+                        !RecordingMatch.artistMatches(expectedArtist, claimedArtist)
+                    ) {
                         return@runCatching null
                     }
                     Result(
@@ -1271,7 +1318,13 @@ object LyricsRepository {
         return true
     }
 
-    private suspend fun writeCache(videoId: String, isrc: String?, result: Result) =
+    private suspend fun writeCache(
+        videoId: String,
+        isrc: String?,
+        result: Result,
+        title: String? = null,
+        artist: String? = null,
+    ) =
         withContext(Dispatchers.IO) {
             diskMutex.withLock {
                 val root = cacheDir ?: return@withLock
@@ -1299,6 +1352,14 @@ object LyricsRepository {
                         } else {
                             0
                         },
+                        // The names this entry was fetched under, stored
+                        // as its claim so a later read can judge it (see
+                        // [CachedLyrics.claimedTitle]). The AI store
+                        // paths pass none: their words come from the
+                        // track's own audio, so the identity is inherent
+                        // and there is nothing to claim.
+                        claimedTitle = title,
+                        claimedArtist = artist,
                     )
                     GZIPOutputStream(FileOutputStream(temporary)).bufferedWriter().use {
                         it.write(json.encodeToString(payload))
