@@ -10,6 +10,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -513,7 +514,7 @@ class LyricsDiskCacheTest {
         )
         // The check needs the request's names: a read that supplies none
         // cannot judge the claim, and the entry is still served.
-        checkNotNull(LyricsRepository.readCache("video-claimed", null))
+        assertNotNull(LyricsRepository.readCache("video-claimed", null))
     }
 
     @Test
