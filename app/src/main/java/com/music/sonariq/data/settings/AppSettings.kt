@@ -398,6 +398,18 @@ object AppSettings {
 
     /** The CPU budget used by Beat This! and vocal analysis for Automix. */
     val automixPerformanceMode = MutableStateFlow(AutomixPerformanceMode.BALANCED)
+
+    /**
+     * Lets the AI service restyle Automix transitions per pair of tracks.
+     *
+     * On by default because the local planner stays authoritative either
+     * way: a directive can only restyle a plan the planner already made,
+     * never unblock one or exceed its rails, and when the service is
+     * unreachable the local plan stands untouched. Off means no request
+     * is ever sent and every pair keeps the local planner's plan exactly
+     * as it was before this layer existed.
+     */
+    val aiDjEnabled = MutableStateFlow(true)
     val skipSilence = MutableStateFlow(false)
 
     /** Requested PCM representation at the Android AudioTrack boundary. */
@@ -1199,6 +1211,7 @@ object AppSettings {
                 prefs.getString(KEY_AUTOMIX_PERFORMANCE_MODE, null) ?: AutomixPerformanceMode.BALANCED.name,
             )
         }.getOrDefault(AutomixPerformanceMode.BALANCED)
+        aiDjEnabled.value = prefs.getBoolean(KEY_AI_DJ_ENABLED, true)
         skipSilence.value = prefs.getBoolean(KEY_SKIP_SILENCE, false)
         outputPcmMode.value = runCatching {
             OutputPcmMode.valueOf(
@@ -1728,6 +1741,11 @@ object AppSettings {
     fun setAutomixPerformanceMode(value: AutomixPerformanceMode) {
         automixPerformanceMode.value = value
         prefs.edit().putString(KEY_AUTOMIX_PERFORMANCE_MODE, value.name).apply()
+    }
+
+    fun setAiDjEnabled(value: Boolean) {
+        aiDjEnabled.value = value
+        prefs.edit().putBoolean(KEY_AI_DJ_ENABLED, value).apply()
     }
 
     fun setSkipSilence(value: Boolean) {
@@ -2966,6 +2984,7 @@ object AppSettings {
     private const val KEY_DJ_MIX = "dj_mix_enabled"
     private const val KEY_SLEEP_TIMER_FADE_OUT = "sleep_timer_fade_out"
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
+    private const val KEY_AI_DJ_ENABLED = "ai_dj_enabled"
     private const val KEY_SKIP_SILENCE = "skip_silence"
     private const val KEY_OUTPUT_PCM_MODE = "output_pcm_mode"
     private const val KEY_PREFER_USB_DAC = "prefer_usb_dac"

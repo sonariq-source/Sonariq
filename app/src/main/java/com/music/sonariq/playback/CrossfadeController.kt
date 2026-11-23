@@ -16,6 +16,8 @@ import com.music.sonariq.data.settings.SmartAnalysis
 import com.music.sonariq.data.settings.TrackAnalysisState
 import com.music.sonariq.data.settings.TransitionMethod
 import com.music.sonariq.data.settings.TransitionWindow
+import com.music.sonariq.playback.smart.AiDjContract
+import com.music.sonariq.playback.smart.AiDjStyle
 import com.music.sonariq.playback.smart.CrossfadeMode
 import com.music.sonariq.playback.smart.FILTER_ECHO_AT
 import com.music.sonariq.playback.smart.FilterTransitionVariant
@@ -24,6 +26,7 @@ import com.music.sonariq.playback.smart.EnergySample
 import com.music.sonariq.playback.smart.TransitionPlan
 import com.music.sonariq.playback.smart.TransitionStyle
 import com.music.sonariq.playback.smart.TransitionTrackInfo
+import com.music.sonariq.playback.smart.applyAiDirective
 import com.music.sonariq.playback.smart.camelotCompatible
 import com.music.sonariq.playback.smart.camelotScore
 import com.music.sonariq.playback.smart.echoTailSeconds
@@ -497,6 +500,18 @@ class CrossfadeController(
     private var lastSmartPlan: TransitionPlan? = null
     private var lastSmartPair: Pair<String, String>? = null
 
+    /** Asks the AI service for per-pair transition decisions, ahead of need; see [AiDjRequests]. */
+    private val aiDjRequests = AiDjRequests()
+
+    /**
+     * The AI style applied to [lastSmartPlan], and the pair it was applied
+     * for. Kept beside the plan rather than on it because a plan is
+     * recomputed every tick: the style is only ever republished while the
+     * pair it was recorded for is still the pair being planned.
+     */
+    private var lastAiDjStyle: AiDjStyle? = null
+    private var lastAiDjPair: Pair<String, String>? = null
+
     // ---- Phase lock (Advanced Automix) --------------------------------------
 
     /** When the speed nudge in flight ends, from [SystemClock.elapsedRealtime]; 0 when none is. */
@@ -924,17 +939,71 @@ class CrossfadeController(
         // The DJ planner is Automix now; there is no separate mode switch.
         val advanced = true
 
-        val plan = planTransition(
+        val currentInfo = currentItem.toTransitionInfo(duration)
+        val nextInfo = nextItem.toTransitionInfo(nextDuration)
+        var plan = planTransition(
             analysis = currentAnalysis,
             nextAnalysis = nextAnalysis,
-            currentTrack = currentItem.toTransitionInfo(duration),
-            nextTrack = nextItem.toTransitionInfo(nextDuration),
+            currentTrack = currentInfo,
+            nextTrack = nextInfo,
             currentTime = player.currentPosition / 1000.0,
             duration = duration / 1000.0,
             fadeSeconds = fallbackSeconds,
             mode = CrossfadeMode.SMART,
             advanced = advanced,
         )
+
+        // The AI layer, when it is switched on and this pair can support
+        // it: a request is started for a later tick to read, and a decision
+        // already cached for this pair restyles the local plan before it
+        // is stored, so what is stored, logged and armed is the final
+        // plan. With the switch off, no usable analysis, a blocked plan or
+        // a gapless handoff, none of this runs and the local plan stands
+        // exactly as the planner made it. A style recorded for another
+        // pair is dropped here rather than left to leak onto this one.
+        val currentPair = currentItem.mediaId to nextItem.mediaId
+        if (lastAiDjPair != currentPair) {
+            lastAiDjStyle = null
+            lastAiDjPair = null
+        }
+        if (AppSettings.aiDjEnabled.value &&
+            currentAnalysis.isUsable && nextAnalysis.isUsable &&
+            !plan.blocked && plan.transitionStyle != TransitionStyle.GAPLESS
+        ) {
+            val pairKey = AiDjContract.pairKey(currentItem.mediaId, nextItem.mediaId)
+            aiDjRequests.ensure(
+                scope,
+                pairKey,
+                currentAnalysis,
+                nextAnalysis,
+                currentInfo,
+                nextInfo,
+            )
+            aiDjRequests.cached(pairKey)?.let { directive ->
+                val application = applyAiDirective(
+                    plan,
+                    directive,
+                    currentAnalysis,
+                    nextAnalysis,
+                    player.currentPosition / 1000.0,
+                    duration / 1000.0,
+                )
+                if (application.appliedStyle != null) {
+                    plan = application.plan
+                    lastAiDjStyle = application.appliedStyle
+                    lastAiDjPair = currentItem.mediaId to nextItem.mediaId
+                } else if (lastAiDjPair == currentPair) {
+                    // The directive was refused for the plan now standing,
+                    // so a style recorded for an earlier plan for this same
+                    // pair no longer describes what will be rendered.
+                    lastAiDjStyle = null
+                    lastAiDjPair = null
+                }
+            }
+        } else if (!AppSettings.aiDjEnabled.value) {
+            lastAiDjStyle = null
+            lastAiDjPair = null
+        }
         lastSmartPlan = plan
         lastSmartPair = currentItem.mediaId to nextItem.mediaId
 
@@ -944,7 +1013,8 @@ class CrossfadeController(
             "|cue=${plan.incomingCueTime}|rate=${plan.incomingPlaybackRate}" +
             "|vocalOverlap=${"%.2f".format(Locale.ROOT, plan.vocalOverlap)}" +
             "|advanced=$advanced|lock=${plan.phaseLock}|variant=${plan.filterVariant}|echo=${plan.echoSeconds}" +
-            "|blocked=${plan.blocked}|policy=${plan.policyReasons.joinToString(",")}"
+            "|blocked=${plan.blocked}|policy=${plan.policyReasons.joinToString(",")}" +
+            "|aiDj=${lastAiDjStyle?.wireName ?: "none"}"
         if (verdict != lastPlanVerdict) {
             lastPlanVerdict = verdict
             Log.d(
@@ -1241,6 +1311,9 @@ class CrossfadeController(
                 camelotScore(currentKey, nextKey)?.let { score -> score >= 0.8 }
             } else {
                 null
+            },
+            aiDjStyle = lastAiDjStyle.takeIf {
+                plan != null && lastAiDjPair == lastSmartPair
             },
         )
     }
