@@ -1673,4 +1673,6 @@
     <string name="aifix_confirm_orphans">Dosyaları eksik olan %1$d kayıtlı indirme kaydı kaldırılsın mı? Kayıtlar unutulacak; hiçbir dosya silinmeyecek.</string>
     <string name="aifix_confirm">Onayla</string>
     <string name="aifix_welcome">Neyin yanlış olduğunu söyleyin, bu cihazı kontrol edip güvenli onarımlar önereyim.</string>
+    <string name="ai_dj_title">AI DJ</string>
+    <string name="ai_dj_subtitle">AI\'nın her şarkı çifti için DJ tarzı bir geçiş seçmesine izin verin</string>
 </resources>

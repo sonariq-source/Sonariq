@@ -1748,4 +1748,6 @@
     <string name="aifix_confirm_orphans">Удалить %1$d сохранённых записей загрузок, файлы которых отсутствуют? Записи будут забыты; файлы удалены не будут.</string>
     <string name="aifix_confirm">Подтвердить</string>
     <string name="aifix_welcome">Расскажите, что не так, и я проверю это устройство и предложу безопасные исправления.</string>
+    <string name="ai_dj_title">AI DJ</string>
+    <string name="ai_dj_subtitle">Позвольте ИИ выбирать переход в стиле DJ для каждой пары песен</string>
 </resources>

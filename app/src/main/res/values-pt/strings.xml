@@ -1720,4 +1720,6 @@
     <string name="aifix_confirm_orphans">Remover %1$d registo(s) de transferência guardados cujos ficheiros estão em falta? Os registos serão esquecidos; nenhum ficheiro será eliminado.</string>
     <string name="aifix_confirm">Confirmar</string>
     <string name="aifix_welcome">Diga-me o que está errado e eu verificarei este dispositivo e sugerirei reparos seguros.</string>
+    <string name="ai_dj_title">AI DJ</string>
+    <string name="ai_dj_subtitle">Deixe a IA escolher uma transição em estilo DJ para cada par de músicas</string>
 </resources>

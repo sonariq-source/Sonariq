@@ -284,6 +284,7 @@ fun SettingsScreen(
     val smartFade by AppSettings.smartFadeEnabled.collectAsStateWithLifecycle()
     val djMix by AppSettings.djMixEnabled.collectAsStateWithLifecycle()
     val automixPerformance by AppSettings.automixPerformanceMode.collectAsStateWithLifecycle()
+    val aiDjEnabled by AppSettings.aiDjEnabled.collectAsStateWithLifecycle()
     val skipSilence by AppSettings.skipSilence.collectAsStateWithLifecycle()
     val dolbyAtmos by AppSettings.dolbyAtmos.collectAsStateWithLifecycle()
     // A property of the hardware, so it is read once rather than remembered
@@ -1182,6 +1183,25 @@ fun SettingsScreen(
                     subtitle = stringResource(R.string.automix_performance_subtitle),
                     value = automixPerformance.localizedLabel(),
                     onClick = { pickingAutomixPerformance = true },
+                )
+            }
+            val aiDjTitle = stringResource(R.string.ai_dj_title)
+            row(aiDjTitle, "ai", "dj", "transition") {
+                SettingsRow(
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = aiDjTitle,
+                    subtitle = stringResource(R.string.ai_dj_subtitle),
+                    trailing = {
+                        Switch(
+                            checked = aiDjEnabled,
+                            onCheckedChange = { AppSettings.setAiDjEnabled(it) },
+                            colors = SwitchDefaults.colors(
+                                checkedTrackColor = MaterialTheme.colorScheme.primary,
+                                checkedBorderColor = MaterialTheme.colorScheme.primary,
+                            ),
+                        )
+                    },
+                    onClick = { AppSettings.setAiDjEnabled(!aiDjEnabled) },
                 )
             }
             val skipSilenceTitle = stringResource(R.string.skip_silence)

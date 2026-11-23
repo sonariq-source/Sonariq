@@ -109,6 +109,7 @@ import com.music.sonariq.data.listentogether.PartyMember
 import com.music.sonariq.data.settings.TrackAnalysisState
 import com.music.sonariq.data.settings.SmartAnalysis
 import com.music.sonariq.data.settings.TransitionMethod
+import com.music.sonariq.playback.smart.AiDjStyle
 import com.music.sonariq.data.settings.AudioQuality
 import com.music.sonariq.data.model.Song
 import java.util.Locale
@@ -430,15 +431,33 @@ internal fun SleeveNerdStats(song: Song, modifier: Modifier = Modifier) {
 @Composable
 private fun transitionDetailText(analysis: SmartAnalysis): String? {
     val method = analysis.transitionMethod ?: return null
-    val label = stringResource(
-        when (method) {
-            TransitionMethod.BEATMATCHED -> Res.string.transition_method_beatmatched
-            TransitionMethod.HARMONIC_BLEND -> Res.string.transition_method_harmonic
-            TransitionMethod.INSTRUMENTAL -> Res.string.transition_method_instrumental
-            TransitionMethod.AMBIENT -> Res.string.transition_method_ambient
-            TransitionMethod.STANDARD_CROSSFADE -> Res.string.transition_method_crossfade
-        },
-    )
+    val aiDjStyle = analysis.aiDjStyle
+    val label = if (aiDjStyle != null) {
+        stringResource(
+            Res.string.ai_dj_transition_format,
+            stringResource(
+                when (aiDjStyle) {
+                    AiDjStyle.BLEND -> Res.string.ai_dj_style_blend
+                    AiDjStyle.BEATMATCH_BLEND -> Res.string.ai_dj_style_beatmatch_blend
+                    AiDjStyle.CUT -> Res.string.ai_dj_style_cut
+                    AiDjStyle.ECHO_OUT -> Res.string.ai_dj_style_echo_out
+                    AiDjStyle.FILTER_SWEEP -> Res.string.ai_dj_style_filter_sweep
+                    AiDjStyle.BASS_SWAP -> Res.string.ai_dj_style_bass_swap
+                    AiDjStyle.DROP_SWAP -> Res.string.ai_dj_style_drop_swap
+                },
+            ),
+        )
+    } else {
+        stringResource(
+            when (method) {
+                TransitionMethod.BEATMATCHED -> Res.string.transition_method_beatmatched
+                TransitionMethod.HARMONIC_BLEND -> Res.string.transition_method_harmonic
+                TransitionMethod.INSTRUMENTAL -> Res.string.transition_method_instrumental
+                TransitionMethod.AMBIENT -> Res.string.transition_method_ambient
+                TransitionMethod.STANDARD_CROSSFADE -> Res.string.transition_method_crossfade
+            },
+        )
+    }
     val parts = mutableListOf(label)
     if (analysis.currentBpm > 0 && analysis.nextBpm > 0) {
         parts += stringResource(

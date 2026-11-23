@@ -1716,4 +1716,6 @@
     <string name="aifix_confirm_orphans">%1$d सहेजे गए डाउनलोड रिकॉर्ड हटाएं जिनकी फ़ाइलें गायब हैं? रिकॉर्ड भुला दिए जाएंगे; कोई फ़ाइल नहीं हटाई जाएगी।</string>
     <string name="aifix_confirm">पुष्टि करें</string>
     <string name="aifix_welcome">बताएं क्या गड़बड़ है और मैं इस डिवाइस की जांच करके सुरक्षित सुधार सुझाऊंगा।</string>
+    <string name="ai_dj_title">AI DJ</string>
+    <string name="ai_dj_subtitle">AI को गानों की हर जोड़ी के लिए DJ-शैली का ट्रांज़िशन चुनने दें</string>
 </resources>

@@ -234,4 +234,12 @@
     <string name="vocal_remover">Vocal Remover</string>
     <string name="vocal_remover_description">Reduces centre-channel vocals in stereo tracks. Results vary by mix, and other centre sounds soften too.</string>
     <string name="vocal_remover_reset">Reset</string>
+    <string name="ai_dj_transition_format">AI DJ · %1$s</string>
+    <string name="ai_dj_style_blend">Trộn</string>
+    <string name="ai_dj_style_beatmatch_blend">Trộn khớp nhịp</string>
+    <string name="ai_dj_style_cut">Cắt</string>
+    <string name="ai_dj_style_echo_out">Vang ra</string>
+    <string name="ai_dj_style_filter_sweep">Quét bộ lọc</string>
+    <string name="ai_dj_style_bass_swap">Đổi bass</string>
+    <string name="ai_dj_style_drop_swap">Đổi drop</string>
 </resources>

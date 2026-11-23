@@ -1693,4 +1693,6 @@
     <string name="aifix_confirm_orphans">Hapus %1$d catatan unduhan tersimpan yang filenya hilang? Catatan akan dilupakan; tidak ada file yang dihapus.</string>
     <string name="aifix_confirm">Konfirmasi</string>
     <string name="aifix_welcome">Ceritakan apa yang salah dan saya akan memeriksa perangkat ini dan menyarankan perbaikan yang aman.</string>
+    <string name="ai_dj_title">AI DJ</string>
+    <string name="ai_dj_subtitle">Biarkan AI memilih transisi bergaya DJ untuk setiap pasangan lagu</string>
 </resources>

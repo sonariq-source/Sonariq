@@ -1688,4 +1688,6 @@
     <string name="aifix_confirm_orphans">¿Eliminar %1$d registro(s) de descarga guardados cuyos archivos faltan? Los registros se olvidarán; no se eliminará ningún archivo.</string>
     <string name="aifix_confirm">Confirmar</string>
     <string name="aifix_welcome">Cuéntame qué falla y revisaré este dispositivo y sugeriré reparaciones seguras.</string>
+    <string name="ai_dj_title">AI DJ</string>
+    <string name="ai_dj_subtitle">Deja que la IA elija una transición estilo DJ para cada par de canciones</string>
 </resources>

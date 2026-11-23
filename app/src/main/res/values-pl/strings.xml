@@ -1755,4 +1755,6 @@
     <string name="aifix_confirm_orphans">Usunąć %1$d zapisanych rekordów pobierania, których plików brakuje? Rekordy zostaną zapomniane; żadne pliki nie zostaną usunięte.</string>
     <string name="aifix_confirm">Potwierdź</string>
     <string name="aifix_welcome">Powiedz, co jest nie tak, a sprawdzę to urządzenie i zaproponuję bezpieczne naprawy.</string>
+    <string name="ai_dj_title">AI DJ</string>
+    <string name="ai_dj_subtitle">Pozwól AI wybrać przejście w stylu DJ dla każdej pary utworów</string>
 </resources>

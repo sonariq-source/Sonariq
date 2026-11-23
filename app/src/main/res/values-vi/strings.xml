@@ -1632,4 +1632,6 @@
     <string name="aifix_confirm_orphans">Xóa %1$d bản ghi tải xuống đã lưu mà tệp của chúng bị thiếu? Các bản ghi sẽ bị quên; không có tệp nào bị xóa.</string>
     <string name="aifix_confirm">Xác nhận</string>
     <string name="aifix_welcome">Hãy cho tôi biết có gì không ổn và tôi sẽ kiểm tra thiết bị này và đề xuất các cách sửa an toàn.</string>
+    <string name="ai_dj_title">AI DJ</string>
+    <string name="ai_dj_subtitle">Để AI chọn chuyển tiếp theo phong cách DJ cho mỗi cặp bài hát</string>
 </resources>

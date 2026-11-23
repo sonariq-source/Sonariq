@@ -1720,4 +1720,6 @@
     <string name="aifix_confirm_orphans">להסיר %1$d רשומות הורדה שמורות שהקבצים שלהן חסרים? הרשומות יישכחו; לא יימחקו קבצים.</string>
     <string name="aifix_confirm">אישור</string>
     <string name="aifix_welcome">ספרו לי מה לא עובד ואבדוק את המכשיר הזה ואציע תיקונים בטוחים.</string>
+    <string name="ai_dj_title">AI DJ</string>
+    <string name="ai_dj_subtitle">אפשר ל-AI לבחור מעבר בסגנון DJ לכל זוג שירים</string>
 </resources>

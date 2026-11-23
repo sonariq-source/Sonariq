@@ -1655,4 +1655,6 @@
     <string name="aifix_confirm_orphans">Rimuovere %1$d record di download salvati i cui file mancano? I record verranno dimenticati; nessun file verrà eliminato.</string>
     <string name="aifix_confirm">Conferma</string>
     <string name="aifix_welcome">Dimmi cosa non va e controllerò questo dispositivo e suggerirò riparazioni sicure.</string>
+    <string name="ai_dj_title">AI DJ</string>
+    <string name="ai_dj_subtitle">Lascia che l\'AI scelga una transizione in stile DJ per ogni coppia di brani</string>
 </resources>

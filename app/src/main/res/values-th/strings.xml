@@ -1699,4 +1699,6 @@
     <string name="aifix_confirm_orphans">ลบบันทึกดาวน์โหลดที่บันทึกไว้ %1$d รายการที่ไฟล์หายไปหรือไม่? บันทึกจะถูกลืม จะไม่มีไฟล์ใดถูกลบ</string>
     <string name="aifix_confirm">ยืนยัน</string>
     <string name="aifix_welcome">บอกฉันว่ามีอะไรผิดปกติ แล้วฉันจะตรวจสอบอุปกรณ์นี้และแนะนำการแก้ไขที่ปลอดภัย</string>
+    <string name="ai_dj_title">AI DJ</string>
+    <string name="ai_dj_subtitle">ให้ AI เลือกการเปลี่ยนเพลงสไตล์ DJ สำหรับเพลงแต่ละคู่</string>
 </resources>

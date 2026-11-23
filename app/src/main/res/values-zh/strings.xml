@@ -1693,4 +1693,6 @@
     <string name="aifix_confirm_orphans">删除 %1$d 条文件缺失的已保存下载记录?记录将被遗忘;不会删除任何文件。</string>
     <string name="aifix_confirm">确认</string>
     <string name="aifix_welcome">告诉我出了什么问题,我会检查此设备并建议安全的修复方案。</string>
+    <string name="ai_dj_title">AI DJ</string>
+    <string name="ai_dj_subtitle">让 AI 为每一对歌曲选择 DJ 风格的过渡</string>
 </resources>
