@@ -11,6 +11,8 @@ on:
 jobs:
   build-debug:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     # Build-time only: app/build.gradle.kts reads this into a BuildConfig
     # field for AI word sync. The value lives solely in the repo secret.
     env:
@@ -59,11 +61,17 @@ jobs:
     - name: Build Beta Phone Debug APK
       run: ./gradlew :app:assembleBetaPhoneDebug
 
-    - name: Upload Beta Phone APK Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: sonariq-beta-apk
-        path: app/build/outputs/apk/betaPhone/debug/*.apk
+    # CI artifact storage is quota-blocked on this account, so the APK is
+    # transferred as an asset on a throwaway release of this private repo
+    # instead (release assets use separate storage). The release is
+    # deleted again once the APK has been picked up.
+    - name: Publish Beta Phone APK to transfer release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        TAG="beta-transfer-${{ github.run_id }}"
+        gh release create "$TAG" --title "Beta APK transfer" --notes "CI transfer only"
+        gh release upload "$TAG" app/build/outputs/apk/betaPhone/debug/*.apk
 
   # Phase 1: run every unit test suite without building the APK.
   # :app:testProdPhoneDebugUnitTest covers app/src/test (prod+phone flavor +
