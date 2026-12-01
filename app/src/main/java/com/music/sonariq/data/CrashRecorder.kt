@@ -97,6 +97,42 @@ object CrashRecorder {
         )
     }
 
+    /** Every recorded crash, newest first. */
+    fun entries(context: Context): List<Entry> {
+        val dir = File(context.applicationContext.filesDir, DIRECTORY_NAME)
+        val files = dir.listFiles { f -> f.name.endsWith(FILE_SUFFIX) }
+            ?.sortedByDescending { it.name }
+            .orEmpty()
+        return files.mapNotNull { file ->
+            val lines = runCatching { file.readLines() }.getOrNull() ?: return@mapNotNull null
+            if (lines.size < 2) return@mapNotNull null
+            Entry(
+                timestampMs = lines[0].toLongOrNull() ?: file.lastModified(),
+                exceptionType = lines[1],
+                traceLines = lines.drop(2),
+            )
+        }
+    }
+
+    /**
+     * The whole recorded log as one shareable text: every entry the app
+     * actually holds, oldest first, with its timestamp and trace. Empty
+     * when nothing has been recorded — the log page says so instead of
+     * sharing an empty sheet.
+     */
+    fun shareText(context: Context): String {
+        val all = entries(context).reversed()
+        if (all.isEmpty()) return ""
+        return buildString {
+            append("App log — ").append(all.size).append(" recorded crash(es)\n")
+            for (entry in all) {
+                append("\n--- ").append(formatTime(entry.timestampMs))
+                append(" · ").append(entry.exceptionType).append(" ---\n")
+                entry.traceLines.forEach { append(it).append('\n') }
+            }
+        }
+    }
+
     /** Deletes every recorded crash. */
     fun clear(context: Context) {
         val dir = File(context.applicationContext.filesDir, DIRECTORY_NAME)

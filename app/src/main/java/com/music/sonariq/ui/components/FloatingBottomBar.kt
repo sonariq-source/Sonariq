@@ -244,20 +244,54 @@ fun FloatingBottomBar(
                     .background(GlassTokens.edgeLight),
             )
         }
-        Row(
+        // The sliding highlight: a soft pill that travels to the selected
+        // tab on the shared glass spring, behind the glyphs. The soundline
+        // under the selected label stays exactly as it was — the highlight
+        // is a second, quieter marker, not a replacement for it.
+        var barWidthPx by remember { mutableIntStateOf(0) }
+        val highlightFraction by animateFloatAsState(
+            targetValue = if (tabs.isEmpty()) 0f else selectedIndex.toFloat() / tabs.size,
+            animationSpec = if (reduceAnimation) snap() else GlassSpring,
+            label = "dockHighlight",
+        )
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .onSizeChanged { barWidthPx = it.width },
         ) {
-            tabs.forEachIndexed { index, tab ->
-                DockedTab(
-                    tab = tab,
-                    selected = index == selectedIndex,
-                    animate = !reduceAnimation,
-                    onClick = { onTabSelected(index) },
-                    modifier = Modifier.weight(1f),
+            if (tabs.isNotEmpty() && barWidthPx > 0) {
+                val tabWidthPx = barWidthPx.toFloat() / tabs.size
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                        .graphicsLayer {
+                            translationX = highlightFraction * barWidthPx -
+                                highlightFraction * 16.dp.toPx()
+                        }
+                        .width(with(LocalDensity.current) { (tabWidthPx - 16.dp.toPx()).toDp() })
+                        .height(58.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                        ),
                 )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                tabs.forEachIndexed { index, tab ->
+                    DockedTab(
+                        tab = tab,
+                        selected = index == selectedIndex,
+                        animate = !reduceAnimation,
+                        onClick = { onTabSelected(index) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }
