@@ -549,6 +549,7 @@ private fun SonariqApp(
     )
     val snowfallHomeEnabled by AppSettings.snowfallHome.collectAsStateWithLifecycle()
     val snowfallPlayerEnabled by AppSettings.snowfallPlayer.collectAsStateWithLifecycle()
+    val liveTheme by AppSettings.liveTheme.collectAsStateWithLifecycle()
     val isTvDevice = remember { com.music.sonariq.util.DeviceInfo.isTv }
     SideEffect {
         com.music.sonariq.ui.player.WinterGlass.frostEdges = winterActive
@@ -2613,6 +2614,16 @@ private fun SonariqApp(
         if (winterActive && snowfallPlayerEnabled && !reducePlayerMotion && !isTvDevice) {
             com.music.sonariq.ui.season.SnowfallOverlay(Modifier.fillMaxSize())
         }
+        // The chosen live theme behind the player, under the same gates as
+        // the snowfall: never on TV, never under reduced motion.
+        if (liveTheme != com.music.sonariq.data.settings.LiveTheme.OFF &&
+            !reducePlayerMotion && !isTvDevice
+        ) {
+            com.music.sonariq.ui.components.LiveThemeBackground(
+                theme = liveTheme,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         }
     }
 
@@ -3250,6 +3261,21 @@ private fun SonariqApp(
                             // is where a whole release is asked for — and the tracks
                             // arrive stamped with the album they came off, which is what
                             // the download record groups them under.
+                            onDownloadAll = {
+                                startDownload(
+                                    ((page.songs as? UiState.Success)?.data.orEmpty()).map(withAlbum),
+                                    DownloadTarget(
+                                        id = page.browseId,
+                                        title = page.title,
+                                        subtitle = page.subtitle,
+                                        thumbnailUrl = page.thumbnailUrl,
+                                        playlist = page.type == BrowseType.PLAYLIST,
+                                    ),
+                                )
+                            }.takeIf {
+                                !page.browseId.startsWith("local:") &&
+                                    (page.type == BrowseType.ALBUM || page.type == BrowseType.PLAYLIST)
+                            },
                             onMore = { songs ->
                                 browseActions = BrowseTarget(
                                     browseId = page.browseId,
@@ -4314,6 +4340,17 @@ private fun SonariqApp(
             selectedTab == TAB_HOME && detail == null && !showNowPlaying
         ) {
             com.music.sonariq.ui.season.SnowfallOverlay(Modifier.fillMaxSize())
+        }
+        // The chosen live theme behind Home, gated like the snowfall it
+        // generalises: Home page only, never on TV, never under reduced motion.
+        if (liveTheme != com.music.sonariq.data.settings.LiveTheme.OFF &&
+            !reducePlayerMotion && !isTvDevice &&
+            selectedTab == TAB_HOME && detail == null && !showNowPlaying
+        ) {
+            com.music.sonariq.ui.components.LiveThemeBackground(
+                theme = liveTheme,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
 
         val playerRaised = showNowPlaying && playerSong != null

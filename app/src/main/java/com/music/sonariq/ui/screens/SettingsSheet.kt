@@ -321,6 +321,8 @@ fun SettingsScreen(
     val winterThemeMode by AppSettings.winterThemeMode.collectAsStateWithLifecycle()
     val snowfallHome by AppSettings.snowfallHome.collectAsStateWithLifecycle()
     val snowfallPlayer by AppSettings.snowfallPlayer.collectAsStateWithLifecycle()
+    val playerStyle by AppSettings.playerStyle.collectAsStateWithLifecycle()
+    val liveTheme by AppSettings.liveTheme.collectAsStateWithLifecycle()
     val winterActive = com.music.sonariq.data.season.WinterSeason.isWinterActive(
         winterThemeMode,
         java.time.LocalDate.now(),
@@ -496,6 +498,7 @@ fun SettingsScreen(
     var showLibraryCleanup by rememberSaveable { mutableStateOf(false) }
     var showAdmin by rememberSaveable { mutableStateOf(false) }
     var showAiFix by rememberSaveable { mutableStateOf(false) }
+    var showAppLog by rememberSaveable { mutableStateOf(false) }
     // The settings reorganisation: the fifteen-odd groups below now sit
     // under seven categories, each with its own detail page. Null is the
     // category index; a typed search query bypasses the categories entirely
@@ -631,6 +634,7 @@ fun SettingsScreen(
             SettingsCategoryIndex(
                 onOpen = { activeSettingsCategory = it },
                 onOpenAiFix = { showAiFix = true },
+                onOpenAppLog = { showAppLog = true },
             )
         }
 
@@ -1623,6 +1627,39 @@ fun SettingsScreen(
                     selectedIndex = ThemeMode.entries.indexOf(theme),
                     onSelect = { AppSettings.setThemeMode(ThemeMode.entries[it]) },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
+            val playerStyleTitle = stringResource(R.string.player_style)
+            row(playerStyleTitle, "player", "vinyl", "record", "now playing") {
+                SettingsRow(
+                    icon = Icons.Rounded.MusicNote,
+                    title = playerStyleTitle,
+                    subtitle = stringResource(R.string.player_style_subtitle),
+                )
+                SegmentedControl(
+                    options = listOf(
+                        stringResource(R.string.player_style_ambient),
+                        stringResource(R.string.player_style_vinyl),
+                    ),
+                    selectedIndex = com.music.sonariq.data.settings.PlayerStyle.entries.indexOf(playerStyle),
+                    onSelect = {
+                        AppSettings.setPlayerStyle(
+                            com.music.sonariq.data.settings.PlayerStyle.entries[it],
+                        )
+                    },
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
+            val liveThemeTitle = stringResource(R.string.live_theme)
+            row(liveThemeTitle, "live theme", "animated", "background", "smoke", "snow", "sakura", "aurora", "rain", "neon", "starry") {
+                SettingsRow(
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = liveThemeTitle,
+                    subtitle = stringResource(R.string.live_theme_subtitle),
+                )
+                LiveThemePills(
+                    selected = liveTheme,
+                    onSelect = AppSettings::setLiveTheme,
                 )
             }
             val accentColorTitle = stringResource(R.string.accent_color)
@@ -3297,6 +3334,11 @@ fun SettingsScreen(
             AiFixScreen(onBack = { showAiFix = false })
         }
     }
+    if (showAppLog) {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            AppLogScreen(onBack = { showAppLog = false })
+        }
+    }
     if (showLibraryCleanup) {
         // The songs this screen can honestly scan: the local playlists. The
         // destructive actions stay unwired — removing a duplicate or rewriting
@@ -3869,7 +3911,7 @@ private fun settingsCategoryTitle(id: String?): String = when (id) {
  * [SettingsScreen] behind the category gate).
  */
 @Composable
-private fun SettingsCategoryIndex(onOpen: (String) -> Unit, onOpenAiFix: () -> Unit = {}) {
+private fun SettingsCategoryIndex(onOpen: (String) -> Unit, onOpenAiFix: () -> Unit = {}, onOpenAppLog: () -> Unit = {}) {
     Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
         SettingsCategoryCard(
             icon = Icons.Rounded.PlayArrow,
@@ -3912,6 +3954,12 @@ private fun SettingsCategoryIndex(onOpen: (String) -> Unit, onOpenAiFix: () -> U
             title = "App & updates",
             summary = "Updates, language and advanced options",
             onClick = { onOpen("app") },
+        )
+        SettingsCategoryCard(
+            icon = Icons.AutoMirrored.Rounded.Notes,
+            title = "App log",
+            summary = "Recorded crashes on this device, ready to share",
+            onClick = onOpenAppLog,
         )
         SettingsCategoryCard(
             icon = Icons.Rounded.AutoAwesome,
@@ -4802,6 +4850,68 @@ private fun StepperRow(
  * "Peak & Coast" past reading.
  */
 @Composable
+@Composable
+private fun LiveThemePills(
+    selected: com.music.sonariq.data.settings.LiveTheme,
+    onSelect: (com.music.sonariq.data.settings.LiveTheme) -> Unit,
+) {
+    val options = listOf(
+        com.music.sonariq.data.settings.LiveTheme.OFF to stringResource(R.string.live_theme_off),
+        com.music.sonariq.data.settings.LiveTheme.SMOKE to stringResource(R.string.live_theme_smoke),
+        com.music.sonariq.data.settings.LiveTheme.SNOW to stringResource(R.string.live_theme_snow),
+        com.music.sonariq.data.settings.LiveTheme.SAKURA to stringResource(R.string.live_theme_sakura),
+        com.music.sonariq.data.settings.LiveTheme.AURORA to stringResource(R.string.live_theme_aurora),
+        com.music.sonariq.data.settings.LiveTheme.RAIN to stringResource(R.string.live_theme_rain),
+        com.music.sonariq.data.settings.LiveTheme.NEON to stringResource(R.string.live_theme_neon),
+        com.music.sonariq.data.settings.LiveTheme.STARRY to stringResource(R.string.live_theme_starry),
+    )
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        options.chunked(4).forEach { chunk ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                chunk.forEach { (theme, label) ->
+                    val chosen = theme == selected
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(shape)
+                            .background(
+                                if (chosen) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                            )
+                            .border(
+                                1.dp,
+                                if (chosen) Color.Transparent
+                                else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                                shape,
+                            )
+                            .clickable { if (!chosen) onSelect(theme) }
+                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (chosen) MaterialTheme.colorScheme.onPrimary
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 private fun EnergyCurvePills(
     selected: Int,
     onSelect: (Int) -> Unit,

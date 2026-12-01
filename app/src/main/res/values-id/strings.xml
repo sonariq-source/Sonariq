@@ -1695,4 +1695,24 @@
     <string name="aifix_welcome">Ceritakan apa yang salah dan saya akan memeriksa perangkat ini dan menyarankan perbaikan yang aman.</string>
     <string name="ai_dj_title">AI DJ</string>
     <string name="ai_dj_subtitle">Biarkan AI memilih transisi bergaya DJ untuk setiap pasangan lagu</string>
+    <string name="player_style">Gaya pemutar</string>
+    <string name="player_style_subtitle">Cara Sedang Diputar menampilkan lagu</string>
+    <string name="player_style_ambient">Ambien</string>
+    <string name="player_style_vinyl">Piringan hitam</string>
+    <string name="live_theme">Tema hidup</string>
+    <string name="live_theme_subtitle">Latar animasi di belakang Beranda dan Sedang Diputar</string>
+    <string name="live_theme_off">Mati</string>
+    <string name="live_theme_smoke">Asap</string>
+    <string name="live_theme_snow">Salju</string>
+    <string name="live_theme_sakura">Sakura</string>
+    <string name="live_theme_aurora">Aurora</string>
+    <string name="live_theme_rain">Hujan</string>
+    <string name="live_theme_neon">Neon</string>
+    <string name="live_theme_starry">Berbintang</string>
+    <string name="download_all_progress">Tersimpan %1$d dari %2$d</string>
+    <string name="app_log">Log aplikasi</string>
+    <string name="app_log_subtitle">Crash yang tercatat di perangkat ini. Tidak ada yang keluar dari perangkat kecuali Anda membagikannya.</string>
+    <string name="app_log_share">Bagikan log</string>
+    <string name="app_log_empty">Tidak ada crash tercatat. Saat aplikasi tertutup tak terduga, detailnya disimpan di sini.</string>
+    <string name="app_log_clear">Hapus log</string>
 </resources>

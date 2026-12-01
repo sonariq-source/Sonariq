@@ -1722,4 +1722,24 @@
     <string name="aifix_welcome">ספרו לי מה לא עובד ואבדוק את המכשיר הזה ואציע תיקונים בטוחים.</string>
     <string name="ai_dj_title">AI DJ</string>
     <string name="ai_dj_subtitle">אפשר ל-AI לבחור מעבר בסגנון DJ לכל זוג שירים</string>
+    <string name="player_style">סגנון הנגן</string>
+    <string name="player_style_subtitle">איך מסך הניגון מציג את השיר</string>
+    <string name="player_style_ambient">אווירה</string>
+    <string name="player_style_vinyl">תקליט ויניל</string>
+    <string name="live_theme">ערכת רקע חיה</string>
+    <string name="live_theme_subtitle">רקע מונפש מאחורי הבית ומסך הניגון</string>
+    <string name="live_theme_off">כבוי</string>
+    <string name="live_theme_smoke">עשן</string>
+    <string name="live_theme_snow">שלג</string>
+    <string name="live_theme_sakura">סאקורה</string>
+    <string name="live_theme_aurora">זוהר</string>
+    <string name="live_theme_rain">גשם</string>
+    <string name="live_theme_neon">ניאון</string>
+    <string name="live_theme_starry">כוכבים</string>
+    <string name="download_all_progress">נשמרו %1$d מתוך %2$d</string>
+    <string name="app_log">יומן האפליקציה</string>
+    <string name="app_log_subtitle">קריסות שנרשמו במכשיר הזה. שום דבר לא יוצא מהמכשיר אלא אם תשתפו.</string>
+    <string name="app_log_share">שיתוף היומן</string>
+    <string name="app_log_empty">לא נרשמו קריסות. כשהאפליקציה נסגרת באופן בלתי צפוי, הפרטים נשמרים כאן.</string>
+    <string name="app_log_clear">ניקוי היומן</string>
 </resources>

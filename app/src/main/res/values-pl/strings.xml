@@ -1757,4 +1757,24 @@
     <string name="aifix_welcome">Powiedz, co jest nie tak, a sprawdzę to urządzenie i zaproponuję bezpieczne naprawy.</string>
     <string name="ai_dj_title">AI DJ</string>
     <string name="ai_dj_subtitle">Pozwól AI wybrać przejście w stylu DJ dla każdej pary utworów</string>
+    <string name="player_style">Styl odtwarzacza</string>
+    <string name="player_style_subtitle">Jak ekran odtwarzania prezentuje utwór</string>
+    <string name="player_style_ambient">Otoczenie</string>
+    <string name="player_style_vinyl">Płyta winylowa</string>
+    <string name="live_theme">Motyw na żywo</string>
+    <string name="live_theme_subtitle">Animowane tło za ekranem głównym i odtwarzaniem</string>
+    <string name="live_theme_off">Wyłączony</string>
+    <string name="live_theme_smoke">Dym</string>
+    <string name="live_theme_snow">Śnieg</string>
+    <string name="live_theme_sakura">Sakura</string>
+    <string name="live_theme_aurora">Zorza</string>
+    <string name="live_theme_rain">Deszcz</string>
+    <string name="live_theme_neon">Neon</string>
+    <string name="live_theme_starry">Gwiaździsty</string>
+    <string name="download_all_progress">Zapisano %1$d z %2$d</string>
+    <string name="app_log">Dziennik aplikacji</string>
+    <string name="app_log_subtitle">Awarii zapisanych na tym urządzeniu. Nic nie opuszcza urządzenia, chyba że to udostępnisz.</string>
+    <string name="app_log_share">Udostępnij dziennik</string>
+    <string name="app_log_empty">Brak zapisanych awarii. Gdy aplikacja zamknie się niespodziewanie, szczegóły zostaną tutaj.</string>
+    <string name="app_log_clear">Wyczyść dziennik</string>
 </resources>

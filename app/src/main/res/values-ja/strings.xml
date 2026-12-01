@@ -1696,4 +1696,24 @@
     <string name="aifix_welcome">何が問題か教えてください。このデバイスを確認し、安全な修復を提案します。</string>
     <string name="ai_dj_title">AI DJ</string>
     <string name="ai_dj_subtitle">AIに曲のペアごとにDJスタイルのトランジションを選ばせます</string>
+    <string name="player_style">プレイヤースタイル</string>
+    <string name="player_style_subtitle">再生中画面での曲の見せ方</string>
+    <string name="player_style_ambient">アンビエント</string>
+    <string name="player_style_vinyl">レコード</string>
+    <string name="live_theme">ライブテーマ</string>
+    <string name="live_theme_subtitle">ホームと再生中画面の背景アニメーション</string>
+    <string name="live_theme_off">オフ</string>
+    <string name="live_theme_smoke">スモーク</string>
+    <string name="live_theme_snow">雪</string>
+    <string name="live_theme_sakura">桜</string>
+    <string name="live_theme_aurora">オーロラ</string>
+    <string name="live_theme_rain">雨</string>
+    <string name="live_theme_neon">ネオン</string>
+    <string name="live_theme_starry">星空</string>
+    <string name="download_all_progress">%2$d曲中%1$d曲を保存済み</string>
+    <string name="app_log">アプリログ</string>
+    <string name="app_log_subtitle">このデバイスに記録されたクラッシュ。共有しない限り、外部に送信されません。</string>
+    <string name="app_log_share">ログを共有</string>
+    <string name="app_log_empty">クラッシュは記録されていません。アプリが予期せず終了すると、詳細がここに残ります。</string>
+    <string name="app_log_clear">ログを消去</string>
 </resources>

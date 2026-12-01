@@ -1657,4 +1657,24 @@
     <string name="aifix_welcome">Dimmi cosa non va e controllerò questo dispositivo e suggerirò riparazioni sicure.</string>
     <string name="ai_dj_title">AI DJ</string>
     <string name="ai_dj_subtitle">Lascia che l\'AI scelga una transizione in stile DJ per ogni coppia di brani</string>
+    <string name="player_style">Stile del player</string>
+    <string name="player_style_subtitle">Come In riproduzione presenta il brano</string>
+    <string name="player_style_ambient">Ambientale</string>
+    <string name="player_style_vinyl">Disco in vinile</string>
+    <string name="live_theme">Tema animato</string>
+    <string name="live_theme_subtitle">Sfondo animato dietro Home e In riproduzione</string>
+    <string name="live_theme_off">Disattivato</string>
+    <string name="live_theme_smoke">Fumo</string>
+    <string name="live_theme_snow">Neve</string>
+    <string name="live_theme_sakura">Sakura</string>
+    <string name="live_theme_aurora">Aurora</string>
+    <string name="live_theme_rain">Pioggia</string>
+    <string name="live_theme_neon">Neon</string>
+    <string name="live_theme_starry">Stellato</string>
+    <string name="download_all_progress">Salvati %1$d di %2$d</string>
+    <string name="app_log">Registro app</string>
+    <string name="app_log_subtitle">Arresti registrati su questo dispositivo. Niente lascia il dispositivo a meno che tu non lo condivida.</string>
+    <string name="app_log_share">Condividi registro</string>
+    <string name="app_log_empty">Nessun arresto registrato. Quando l\'app si chiude all\'improvviso, i dettagli restano qui.</string>
+    <string name="app_log_clear">Cancella registro</string>
 </resources>

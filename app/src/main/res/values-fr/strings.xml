@@ -1719,4 +1719,24 @@
     <string name="aifix_welcome">Dites-moi ce qui ne va pas et je vérifierai cet appareil et proposerai des réparations sûres.</string>
     <string name="ai_dj_title">AI DJ</string>
     <string name="ai_dj_subtitle">Laissez l\'IA choisir une transition de style DJ pour chaque paire de chansons</string>
+    <string name="player_style">Style du lecteur</string>
+    <string name="player_style_subtitle">Comment la lecture présente le titre</string>
+    <string name="player_style_ambient">Ambiant</string>
+    <string name="player_style_vinyl">Disque vinyle</string>
+    <string name="live_theme">Thème animé</string>
+    <string name="live_theme_subtitle">Arrière-plan animé derrière l\'accueil et la lecture</string>
+    <string name="live_theme_off">Désactivé</string>
+    <string name="live_theme_smoke">Fumée</string>
+    <string name="live_theme_snow">Neige</string>
+    <string name="live_theme_sakura">Sakura</string>
+    <string name="live_theme_aurora">Aurore</string>
+    <string name="live_theme_rain">Pluie</string>
+    <string name="live_theme_neon">Néon</string>
+    <string name="live_theme_starry">Étoilé</string>
+    <string name="download_all_progress">%1$d sur %2$d enregistrés</string>
+    <string name="app_log">Journal de l\'app</string>
+    <string name="app_log_subtitle">Plantons enregistrés sur cet appareil. Rien ne quitte l\'appareil sauf si vous le partagez.</string>
+    <string name="app_log_share">Partager le journal</string>
+    <string name="app_log_empty">Aucun plantage enregistré. Quand l\'app se ferme de façon inattendue, les détails restent ici.</string>
+    <string name="app_log_clear">Effacer le journal</string>
 </resources>

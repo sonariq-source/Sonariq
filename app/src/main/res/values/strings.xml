@@ -1537,4 +1537,24 @@
     <string name="aifix_welcome">Tell me what is wrong and I will check this device and suggest safe repairs.</string>
     <string name="ai_dj_title">AI DJ</string>
     <string name="ai_dj_subtitle">Let AI choose a DJ-style transition for each pair of songs</string>
+    <string name="player_style">Player style</string>
+    <string name="player_style_subtitle">How Now Playing presents the track</string>
+    <string name="player_style_ambient">Ambient</string>
+    <string name="player_style_vinyl">Vinyl record</string>
+    <string name="live_theme">Live theme</string>
+    <string name="live_theme_subtitle">Animated background behind Home and Now Playing</string>
+    <string name="live_theme_off">Off</string>
+    <string name="live_theme_smoke">Smoke</string>
+    <string name="live_theme_snow">Snow</string>
+    <string name="live_theme_sakura">Sakura</string>
+    <string name="live_theme_aurora">Aurora</string>
+    <string name="live_theme_rain">Rain</string>
+    <string name="live_theme_neon">Neon</string>
+    <string name="live_theme_starry">Starry</string>
+    <string name="download_all_progress">Saved %1$d of %2$d</string>
+    <string name="app_log">App log</string>
+    <string name="app_log_subtitle">Crashes recorded on this device. Nothing here leaves the device unless you share it.</string>
+    <string name="app_log_share">Share log</string>
+    <string name="app_log_empty">No crashes recorded. When the app closes unexpectedly, the details are kept here.</string>
+    <string name="app_log_clear">Clear log</string>
 </resources>

@@ -1695,4 +1695,24 @@
     <string name="aifix_welcome">告诉我出了什么问题,我会检查此设备并建议安全的修复方案。</string>
     <string name="ai_dj_title">AI DJ</string>
     <string name="ai_dj_subtitle">让 AI 为每一对歌曲选择 DJ 风格的过渡</string>
+    <string name="player_style">播放器样式</string>
+    <string name="player_style_subtitle">正在播放如何呈现歌曲</string>
+    <string name="player_style_ambient">氛围</string>
+    <string name="player_style_vinyl">黑胶唱片</string>
+    <string name="live_theme">动态主题</string>
+    <string name="live_theme_subtitle">主页和正在播放背后的动态背景</string>
+    <string name="live_theme_off">关闭</string>
+    <string name="live_theme_smoke">烟雾</string>
+    <string name="live_theme_snow">雪</string>
+    <string name="live_theme_sakura">樱花</string>
+    <string name="live_theme_aurora">极光</string>
+    <string name="live_theme_rain">雨</string>
+    <string name="live_theme_neon">霓虹</string>
+    <string name="live_theme_starry">星空</string>
+    <string name="download_all_progress">已保存 %2$d 首中的 %1$d 首</string>
+    <string name="app_log">应用日志</string>
+    <string name="app_log_subtitle">记录在此设备上的崩溃。除非您分享，否则不会离开设备。</string>
+    <string name="app_log_share">分享日志</string>
+    <string name="app_log_empty">暂无崩溃记录。应用意外关闭时，详情会保存在这里。</string>
+    <string name="app_log_clear">清除日志</string>
 </resources>

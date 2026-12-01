@@ -1750,4 +1750,24 @@
     <string name="aifix_welcome">Расскажите, что не так, и я проверю это устройство и предложу безопасные исправления.</string>
     <string name="ai_dj_title">AI DJ</string>
     <string name="ai_dj_subtitle">Позвольте ИИ выбирать переход в стиле DJ для каждой пары песен</string>
+    <string name="player_style">Стиль плеера</string>
+    <string name="player_style_subtitle">Как экран воспроизведения показывает трек</string>
+    <string name="player_style_ambient">Атмосферный</string>
+    <string name="player_style_vinyl">Виниловая пластинка</string>
+    <string name="live_theme">Живая тема</string>
+    <string name="live_theme_subtitle">Анимированный фон за главным экраном и воспроизведением</string>
+    <string name="live_theme_off">Выкл.</string>
+    <string name="live_theme_smoke">Дым</string>
+    <string name="live_theme_snow">Снег</string>
+    <string name="live_theme_sakura">Сакура</string>
+    <string name="live_theme_aurora">Сияние</string>
+    <string name="live_theme_rain">Дождь</string>
+    <string name="live_theme_neon">Неон</string>
+    <string name="live_theme_starry">Звёздный</string>
+    <string name="download_all_progress">Сохранено %1$d из %2$d</string>
+    <string name="app_log">Журнал приложения</string>
+    <string name="app_log_subtitle">Сбои, записанные на этом устройстве. Ничего не покидает устройство, пока вы не поделитесь.</string>
+    <string name="app_log_share">Поделиться журналом</string>
+    <string name="app_log_empty">Сбоев не записано. Когда приложение неожиданно закрывается, сведения остаются здесь.</string>
+    <string name="app_log_clear">Очистить журнал</string>
 </resources>

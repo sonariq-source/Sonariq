@@ -726,6 +726,14 @@ object AppSettings {
     /** Gentle snow over the artwork in Now Playing while the winter theme is in force. */
     val snowfallPlayer = MutableStateFlow(true)
 
+    /** How the Now Playing main page presents the track (ambient or vinyl record). */
+    val playerStyle = MutableStateFlow(
+        com.music.sonariq.data.settings.PlayerStyle.AMBIENT,
+    )
+
+    /** The animated background theme behind Home and Now Playing; OFF draws nothing. */
+    val liveTheme = MutableStateFlow(LiveTheme.OFF)
+
     /** Blurs unfocused lyric lines, keeping the active line sharp. */
     val lyricsBlur = MutableStateFlow(true)
 
@@ -1303,6 +1311,12 @@ object AppSettings {
             }.getOrDefault(com.music.sonariq.data.season.WinterThemeMode.AUTO)
         snowfallHome.value = prefs.getBoolean(KEY_SNOWFALL_HOME, true)
         snowfallPlayer.value = prefs.getBoolean(KEY_SNOWFALL_PLAYER, true)
+        playerStyle.value = PlayerStyle.fromPersistedName(
+            prefs.getString(KEY_PLAYER_STYLE, null),
+        )
+        liveTheme.value = LiveTheme.fromPersistedName(
+            prefs.getString(KEY_LIVE_THEME, null),
+        )
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
         lyricsAutoOffsets.value =
             decodeLyricAutoOffsets(prefs.getString(KEY_LYRICS_AUTO_OFFSETS, null).orEmpty())
@@ -2000,6 +2014,16 @@ object AppSettings {
     fun setSnowfallPlayer(value: Boolean) {
         snowfallPlayer.value = value
         prefs.edit().putBoolean(KEY_SNOWFALL_PLAYER, value).apply()
+    }
+
+    fun setPlayerStyle(value: PlayerStyle) {
+        playerStyle.value = value
+        prefs.edit().putString(KEY_PLAYER_STYLE, value.name).apply()
+    }
+
+    fun setLiveTheme(value: LiveTheme) {
+        liveTheme.value = value
+        prefs.edit().putString(KEY_LIVE_THEME, value.name).apply()
     }
 
     fun setHighPerformanceMode(value: Boolean) {
@@ -3047,6 +3071,8 @@ object AppSettings {
     private const val KEY_WINTER_THEME_MODE = "winter_theme_mode"
     private const val KEY_SNOWFALL_HOME = "snowfall_home"
     private const val KEY_SNOWFALL_PLAYER = "snowfall_player"
+    private const val KEY_PLAYER_STYLE = "player_style"
+    private const val KEY_LIVE_THEME = "live_theme"
     private const val KEY_LYRICS_BLUR = "lyrics_blur"
     private const val KEY_LYRICS_AUTO_OFFSETS = "lyrics_auto_offsets"
     private const val KEY_LYRICS_ROUTE_CALIBRATIONS = "lyrics_route_calibrations"

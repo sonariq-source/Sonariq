@@ -1634,4 +1634,24 @@
     <string name="aifix_welcome">Hãy cho tôi biết có gì không ổn và tôi sẽ kiểm tra thiết bị này và đề xuất các cách sửa an toàn.</string>
     <string name="ai_dj_title">AI DJ</string>
     <string name="ai_dj_subtitle">Để AI chọn chuyển tiếp theo phong cách DJ cho mỗi cặp bài hát</string>
+    <string name="player_style">Kiểu trình phát</string>
+    <string name="player_style_subtitle">Cách màn hình Đang phát trình bày bài hát</string>
+    <string name="player_style_ambient">Không gian</string>
+    <string name="player_style_vinyl">Đĩa than</string>
+    <string name="live_theme">Chủ đề động</string>
+    <string name="live_theme_subtitle">Nền động phía sau Trang chủ và Đang phát</string>
+    <string name="live_theme_off">Tắt</string>
+    <string name="live_theme_smoke">Khói</string>
+    <string name="live_theme_snow">Tuyết</string>
+    <string name="live_theme_sakura">Anh đào</string>
+    <string name="live_theme_aurora">Cực quang</string>
+    <string name="live_theme_rain">Mưa</string>
+    <string name="live_theme_neon">Neon</string>
+    <string name="live_theme_starry">Đầy sao</string>
+    <string name="download_all_progress">Đã lưu %1$d trong %2$d</string>
+    <string name="app_log">Nhật ký ứng dụng</string>
+    <string name="app_log_subtitle">Các sự cố được ghi trên thiết bị này. Không có gì rời khỏi thiết bị trừ khi bạn chia sẻ.</string>
+    <string name="app_log_share">Chia sẻ nhật ký</string>
+    <string name="app_log_empty">Chưa ghi sự cố nào. Khi ứng dụng đóng bất ngờ, chi tiết sẽ được giữ tại đây.</string>
+    <string name="app_log_clear">Xóa nhật ký</string>
 </resources>
