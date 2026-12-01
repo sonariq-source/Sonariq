@@ -64,6 +64,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val artworkGesturesEnabled get() = AppSettings.artworkGesturesEnabled
         override val canvasOverCellular get() = AppSettings.canvasOverCellular
         override val fullBleedArtwork get() = AppSettings.fullBleedArtwork
+        override val playerStyle get() = AppSettings.playerStyle
         override val hideSongStatus get() = AppSettings.hideSongStatus
         override val hideVolumeBar get() = AppSettings.hideVolumeBar
         override val lastPlayerScreen get() = AppSettings.lastPlayerScreen
@@ -102,6 +103,8 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val visualizerBatterySaver get() = AppSettings.visualizerBatterySaver
 
         override fun setLastPlayerScreen(value: LastPlayerScreen) = AppSettings.setLastPlayerScreen(value)
+        override fun setPlayerStyle(value: com.music.sonariq.data.settings.PlayerStyle) =
+            AppSettings.setPlayerStyle(value)
         override fun setLyricsAutoScroll(value: Boolean) = AppSettings.setLyricsAutoScroll(value)
         override fun setLyricsFontSizeSp(value: Float) = AppSettings.setLyricsFontSizeSp(value)
         override fun setLyricsKaraokeEffects(value: Boolean) = AppSettings.setLyricsKaraokeEffects(value)

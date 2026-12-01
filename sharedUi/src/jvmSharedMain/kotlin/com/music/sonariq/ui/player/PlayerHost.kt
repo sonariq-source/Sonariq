@@ -149,6 +149,9 @@ private val DefaultLyricsRouteCalibrations =
     MutableStateFlow<Map<AudioOutputKind, Int>>(emptyMap())
 private val DefaultLiquidGlassEnabled = MutableStateFlow(true)
 
+private val DefaultPlayerStyle =
+    MutableStateFlow(com.music.sonariq.data.settings.PlayerStyle.AMBIENT)
+
 /** What the output drawer needs to know about casting to draw its row. */
 data class CastUi(
     /** Whether this device can cast at all. False hides the row. */
@@ -180,6 +183,9 @@ interface PlayerSettingsSource {
     val artworkGesturesEnabled: StateFlow<Boolean> get() = DefaultArtworkGesturesEnabled
     val canvasOverCellular: StateFlow<Boolean>
     val fullBleedArtwork: StateFlow<Boolean>
+    /** How the main player page presents the track; platforms without the setting keep the ambient page. */
+    val playerStyle: StateFlow<com.music.sonariq.data.settings.PlayerStyle> get() = DefaultPlayerStyle
+    fun setPlayerStyle(value: com.music.sonariq.data.settings.PlayerStyle) = Unit
     val hideSongStatus: StateFlow<Boolean>
     val hideVolumeBar: StateFlow<Boolean>
     val lastPlayerScreen: StateFlow<LastPlayerScreen>

@@ -33,3 +33,18 @@ enum class LastPlayerScreen {
     LYRICS,
     QUEUE,
 }
+
+/** How the Now Playing main page presents the playing track. */
+enum class PlayerStyle {
+    /** Ambient artwork backdrop with floating lyric lines. */
+    AMBIENT,
+
+    /** The artwork as a spinning record with a circular progress ring. */
+    VINYL,
+    ;
+
+    companion object {
+        fun fromPersistedName(name: String?): PlayerStyle =
+            entries.firstOrNull { it.name == name } ?: AMBIENT
+    }
+}

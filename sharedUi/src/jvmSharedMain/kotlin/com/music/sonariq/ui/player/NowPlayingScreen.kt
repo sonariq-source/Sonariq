@@ -752,6 +752,7 @@ fun NowPlayingScreen(
     }
 
     val fullBleedArt by PlayerSettings.fullBleedArtwork.collectAsStateWithLifecycle()
+    val playerStyle by PlayerSettings.playerStyle.collectAsStateWithLifecycle()
     val art = rememberPlayerArtwork(remoteArt)
     val fullCoverShowing = fullBleedArt && art.loaded
     val spotifyCanvasOnPhone = canvas?.source == CanvasSource.SPOTIFY &&
@@ -1605,6 +1606,18 @@ fun NowPlayingScreen(
                                         PlayerVisualizerFull(
                                             isPlaying = isPlaying,
                                             modifier = Modifier.fillMaxSize(),
+                                        )
+                                    } else if (playerStyle == com.music.sonariq.data.settings.PlayerStyle.VINYL) {
+                                        VinylRecord(
+                                            request = art.request,
+                                            position = position,
+                                            durationMs = durationMs,
+                                            isPlaying = isPlaying && position.advancing,
+                                            onSeekFraction = onSeekFraction,
+                                            modifier = Modifier
+                                                .align(Alignment.Center)
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 26.dp),
                                         )
                                     } else {
                                         AmbientLyricLines(
