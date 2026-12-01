@@ -49,7 +49,7 @@ class Beta10FeaturesTest {
 
     @Test
     fun vinyl_fractionClampsAndHandlesUnknownDuration() {
-        assertEquals(0f, VinylMath.fraction(500, 1000), 0.001f)
+        assertEquals(0.5f, VinylMath.fraction(500, 1000), 0.001f)
         assertEquals(1f, VinylMath.fraction(1500, 1000), 0.001f)
         assertEquals(0f, VinylMath.fraction(-5, 1000), 0.001f)
         assertEquals(0f, VinylMath.fraction(500, 0), 0.001f)
