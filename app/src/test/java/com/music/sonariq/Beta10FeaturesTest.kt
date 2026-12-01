@@ -41,8 +41,16 @@ class Beta10FeaturesTest {
         for (style in PlayerStyle.entries) {
             assertEquals(style, PlayerStyle.fromPersistedName(style.name))
         }
-        assertEquals(PlayerStyle.AMBIENT, PlayerStyle.fromPersistedName(null))
-        assertEquals(PlayerStyle.AMBIENT, PlayerStyle.fromPersistedName("bogus"))
+        assertEquals(PlayerStyle.VINYL, PlayerStyle.fromPersistedName(null))
+        assertEquals(PlayerStyle.VINYL, PlayerStyle.fromPersistedName("bogus"))
+    }
+
+    @Test
+    fun playerStyle_explicitChoicesSurviveTheVinylDefault() {
+        assertEquals(PlayerStyle.AMBIENT, PlayerStyle.fromPersistedName("AMBIENT"))
+        assertEquals(PlayerStyle.VINYL, PlayerStyle.fromPersistedName("VINYL"))
+        assertEquals(PlayerStyle.VINYL, PlayerStyle.fromPersistedName(null))
+        assertEquals(PlayerStyle.VINYL, PlayerStyle.fromPersistedName(""))
     }
 
     // ---- Vinyl mapping ----
@@ -71,8 +79,49 @@ class Beta10FeaturesTest {
     fun vinyl_sweepAndRotation() {
         assertEquals(180f, VinylMath.sweepDegrees(0.5f), 0.001f)
         assertEquals(360f, VinylMath.sweepDegrees(2f), 0.001f)
-        assertEquals(198f, VinylMath.rotationDegrees(1000), 0.001f)
+        assertEquals(18f, VinylMath.rotationDegrees(1000), 0.001f)
         assertEquals(0f, VinylMath.rotationDegrees(-100), 0.001f)
+    }
+
+    @Test
+    fun vinylArc_discIsAnchoredAtTheTopLeftCorner() {
+        val g = VinylMath.arcGeometry(400f, 800f, 14f, 18f, 14f, 120f)
+        assertEquals(0f, g.discCentreX, 0.001f)
+        assertEquals(0f, g.discCentreY, 0.001f)
+        assertEquals(200f, g.lyricsCentreX, 0.001f)
+        assertEquals(120f - g.discRadius, g.lyricsCentreY, 0.001f)
+        assertEquals(g.discRadius + 18f, g.arcRadius, 0.001f)
+        assertEquals(g.arcRadius + 14f, g.textRadius, 0.001f)
+        assertEquals(0.84f, VinylMath.LABEL_FRACTION, 0.001f)
+        assertEquals(18f, VinylMath.DEGREES_PER_SECOND, 0.001f)
+    }
+
+    @Test
+    fun vinylArc_fractionRoundTripsThroughPoints() {
+        val g = VinylMath.arcGeometry(400f, 800f, 14f, 18f, 14f, 120f)
+        for (t in listOf(0f, 0.5f, 1f)) {
+            val (cx, cy) = VinylMath.centreAt(g, t)
+            for (f in listOf(0f, 0.25f, 0.5f, 0.75f, 1f)) {
+                val angle = VinylMath.angleForFraction(g, t, f)
+                val (x, y) = VinylMath.pointOnCircle(cx, cy, g.arcRadius, angle)
+                assertEquals(f, VinylMath.fractionForArcPoint(g, t, x - cx, y - cy), 0.01f)
+            }
+        }
+        // The lyrics arc is symmetric about the bottom of its circle.
+        val mid = VinylMath.angleForFraction(g, 1f, 0.5f)
+        assertEquals((Math.PI / 2).toFloat(), mid, 0.01f)
+        // The morph centre travels from the corner to top-centre.
+        val (mx, my) = VinylMath.centreAt(g, 0.5f)
+        assertEquals(100f, mx, 0.001f)
+        assertEquals(g.lyricsCentreY / 2f, my, 0.001f)
+    }
+
+    @Test
+    fun vinylArc_labelRotationKeepsFeetOnTheCircle() {
+        // At the bottom of the circle the numeral stands upright.
+        assertEquals(0f, VinylMath.labelRotationDegrees((Math.PI / 2).toFloat()), 0.5f)
+        // At the right-hand side it lies rotated a quarter turn.
+        assertEquals(-90f, VinylMath.labelRotationDegrees(0f), 0.5f)
     }
 
     // ---- Download-all aggregation ----

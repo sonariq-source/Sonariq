@@ -45,6 +45,6 @@ enum class PlayerStyle {
 
     companion object {
         fun fromPersistedName(name: String?): PlayerStyle =
-            entries.firstOrNull { it.name == name } ?: AMBIENT
+            entries.firstOrNull { it.name == name } ?: VINYL
     }
 }

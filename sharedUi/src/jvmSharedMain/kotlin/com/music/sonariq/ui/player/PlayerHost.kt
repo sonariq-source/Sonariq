@@ -150,7 +150,7 @@ private val DefaultLyricsRouteCalibrations =
 private val DefaultLiquidGlassEnabled = MutableStateFlow(true)
 
 private val DefaultPlayerStyle =
-    MutableStateFlow(com.music.sonariq.data.settings.PlayerStyle.AMBIENT)
+    MutableStateFlow(com.music.sonariq.data.settings.PlayerStyle.VINYL)
 
 /** What the output drawer needs to know about casting to draw its row. */
 data class CastUi(

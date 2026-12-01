@@ -728,7 +728,7 @@ object AppSettings {
 
     /** How the Now Playing main page presents the track (ambient or vinyl record). */
     val playerStyle = MutableStateFlow(
-        com.music.sonariq.data.settings.PlayerStyle.AMBIENT,
+        com.music.sonariq.data.settings.PlayerStyle.VINYL,
     )
 
     /** The animated background theme behind Home and Now Playing; OFF draws nothing. */
