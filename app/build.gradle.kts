@@ -96,8 +96,8 @@ android {
         // Haze falls back to a translucent scrim below that.
         minSdk = 26
         targetSdk = 36
-        versionCode = 89
-        versionName = "2.6.2"
+        versionCode = 90
+        versionName = "2.6.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -197,6 +197,11 @@ android {
              * `benchmark` build type below before it ships.
              */
             isMinifyEnabled = true
+            // Resources the R8-kept code never reaches go with it. The
+            // unit suites and the release assembly itself are the check:
+            // a resource a kept path needs at runtime is referenced from
+            // kept code or a manifest entry, both of which shrink keeps.
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

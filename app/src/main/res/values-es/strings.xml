@@ -1656,4 +1656,12 @@
     <string name="lyrics_background_solid_subtitle">A plain background behind the words</string>
     <string name="lyrics_reduced_motion">Lyrics reduced motion</string>
     <string name="lyrics_reduced_motion_subtitle">Still the lyrics panel’s movement and word rise</string>
+    <string name="performance_mode">Modo de rendimiento</string>
+    <string name="performance_mode_subtitle">Adapta automáticamente los efectos y el trabajo en segundo plano a este dispositivo</string>
+    <string name="perf_mode_auto">Automático</string>
+    <string name="perf_mode_auto_subtitle">Reducido en dispositivos más débiles, calidad completa en los más potentes</string>
+    <string name="perf_mode_full">Completo</string>
+    <string name="perf_mode_full_subtitle">Siempre calidad completa, en cualquier dispositivo</string>
+    <string name="perf_mode_lite">Reducido</string>
+    <string name="perf_mode_lite_subtitle">Efectos más ligeros, cachés de imágenes más pequeñas, menos trabajo en segundo plano</string>
 </resources>

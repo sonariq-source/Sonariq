@@ -72,6 +72,7 @@
 - **Backup & restore** — one file saves your library, playlists, settings and history.
 - **Private session** — pause scrobbling and history when you don't want it counted.
 - **Data saver** — streaming quality cap plus WiFi-only mode.
+- **Performance mode** — Settings adapts effects, image caches and background work to the device automatically, with Full and Lite overrides.
 
 ### Synced lyrics
 - **Word-synced lyrics** — real per-word and per-syllable timings, never estimated or interpolated. TTML timings are hunted first for every track; if a song only has line timings at first, Sonariq keeps looking in the background and upgrades it the moment real word timings are found.

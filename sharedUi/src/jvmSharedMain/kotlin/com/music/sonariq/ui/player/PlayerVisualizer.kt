@@ -176,6 +176,17 @@ internal fun PlayerVisualizerFull(
     // scope alone and folds its frame in. Keyed on the style so switching
     // modes starts from silence instead of the old mode's decay.
     val smoothedBars = remember(frames.style) { FloatArray(VISUALIZER_BARS) }
+    // Per-frame scratch, kept across frames: the capture math writes into
+    // these instead of allocating a fresh array for every frame, the idle
+    // floors are shared zero arrays that are only ever read, the waveform
+    // path is reset and rebuilt rather than recreated, and the circular
+    // angles depend only on the bar count, so they are computed once.
+    val barScratch = remember { FloatArray(VISUALIZER_BARS) }
+    val waveformScratch = remember { FloatArray(VISUALIZER_WAVEFORM_SAMPLES) }
+    val silentBars = remember { FloatArray(VISUALIZER_BARS) }
+    val silentWaveform = remember { FloatArray(VISUALIZER_WAVEFORM_SAMPLES) }
+    val waveformPath = remember { Path() }
+    val circularAngles = remember { circularBarAngles(VISUALIZER_BARS) }
 
     Canvas(modifier = modifier.fillMaxSize()) {
         // The artwork stays mounted underneath; dim it out so the bars read
@@ -184,26 +195,37 @@ internal fun PlayerVisualizerFull(
         when (frames.style) {
             VisualizerStyle.SPECTRUM -> {
                 val next = frames.fft
-                    ?.let { applyVisualizerIntensity(fftToBarMagnitudes(it, VISUALIZER_BARS), frames.intensity) }
-                    ?: FloatArray(VISUALIZER_BARS)
+                    ?.let {
+                        fftToBarMagnitudesInto(it, barScratch)
+                        applyVisualizerIntensityInPlace(barScratch, frames.intensity)
+                        barScratch
+                    }
+                    ?: silentBars
                 val bars = if (isPlaying) smoothVisualizerBars(smoothedBars, next)
-                else FloatArray(VISUALIZER_BARS)
+                else silentBars
                 drawSpectrumBars(bars)
             }
             VisualizerStyle.WAVEFORM -> {
                 val amplitudes = frames.waveform
                     ?.takeIf { isPlaying }
-                    ?.let { waveformToAmplitudes(it, VISUALIZER_WAVEFORM_SAMPLES) }
-                    ?: FloatArray(VISUALIZER_WAVEFORM_SAMPLES)
-                drawWaveform(amplitudes, frames.intensity)
+                    ?.let {
+                        waveformToAmplitudesInto(it, waveformScratch)
+                        waveformScratch
+                    }
+                    ?: silentWaveform
+                drawWaveform(amplitudes, frames.intensity, waveformPath)
             }
             VisualizerStyle.CIRCULAR -> {
                 val next = frames.fft
-                    ?.let { applyVisualizerIntensity(fftToBarMagnitudes(it, VISUALIZER_BARS), frames.intensity) }
-                    ?: FloatArray(VISUALIZER_BARS)
+                    ?.let {
+                        fftToBarMagnitudesInto(it, barScratch)
+                        applyVisualizerIntensityInPlace(barScratch, frames.intensity)
+                        barScratch
+                    }
+                    ?: silentBars
                 val bars = if (isPlaying) smoothVisualizerBars(smoothedBars, next)
-                else FloatArray(VISUALIZER_BARS)
-                drawCircularRadial(bars)
+                else silentBars
+                drawCircularRadial(bars, circularAngles)
             }
             VisualizerStyle.OFF -> Unit
         }
@@ -249,11 +271,11 @@ private fun DrawScope.drawSpectrumBars(bars: FloatArray) {
 }
 
 /** The raw waveform as a trace: a soft lime halo under a green line. */
-private fun DrawScope.drawWaveform(amplitudes: FloatArray, intensity: Float) {
+private fun DrawScope.drawWaveform(amplitudes: FloatArray, intensity: Float, path: Path) {
     if (amplitudes.size < 2) return
     val midY = size.height / 2
     val gain = size.height / 2 * 0.92f * intensity.coerceIn(0.25f, 2f)
-    val path = Path()
+    path.reset()
     amplitudes.forEachIndexed { i, amplitude ->
         val x = i.toFloat() / (amplitudes.size - 1) * size.width
         val y = midY - (amplitude * gain).coerceIn(-midY, midY)
@@ -276,7 +298,7 @@ private fun DrawScope.drawWaveform(amplitudes: FloatArray, intensity: Float) {
  * bars green at the ring, loud ones flaring lime outward. The square's
  * answer to the old strip's upper-half fan.
  */
-private fun DrawScope.drawCircularRadial(bars: FloatArray) {
+private fun DrawScope.drawCircularRadial(bars: FloatArray, angles: FloatArray) {
     if (bars.isEmpty()) return
     val cx = size.width / 2f
     val cy = size.height / 2f
@@ -284,7 +306,6 @@ private fun DrawScope.drawCircularRadial(bars: FloatArray) {
     val innerR = radius * 0.44f
     val maxLen = radius * 0.50f
     val stroke = 4.dp.toPx()
-    val angles = circularBarAngles(bars.size)
     val denom = (bars.size - 1).coerceAtLeast(1).toFloat()
     bars.forEachIndexed { i, level ->
         val clamped = level.coerceIn(0f, 1f)

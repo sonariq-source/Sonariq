@@ -193,7 +193,7 @@ fun FloatingBottomBar(
     modifier: Modifier = Modifier,
 ) {
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
-    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val reduceDynamicBlur by AppSettings.effectiveReduceDynamicBlur.collectAsStateWithLifecycle()
     val mode = glassModeFor(
         enabled = LocalLiquidGlassEnabled.current,
         blurCapable = isGlassSupported(),

@@ -197,8 +197,14 @@ class SonariqApplication : Application(), SingletonImageLoader.Factory {
      * Naming a directory alongside it keeps that cache somewhere identifiable
      * rather than in the process's temp dir.
      */
-    override fun newImageLoader(context: PlatformContext): ImageLoader =
-        ImageLoader.Builder(context)
+    override fun newImageLoader(context: PlatformContext): ImageLoader {
+        // Lite performance (an Auto-classified weak device, or the Lite
+        // choice in Settings) caps both artwork caches and skips the
+        // crossfade; full devices keep the sizes this builder has always
+        // used. The caps themselves live with the tier logic in the shared
+        // module, where they are unit-tested.
+        val lite = AppSettings.litePerformanceActive.value
+        return ImageLoader.Builder(context)
             // Covers on the WebDAV server need the credential or every one
             // of them 401s — which reads as "this track has no artwork".
             // Coil's own transport never sees Http.client's interceptor, so
@@ -211,19 +217,23 @@ class SonariqApplication : Application(), SingletonImageLoader.Factory {
             }
             .memoryCache {
                 MemoryCache.Builder()
-                    .maxSizePercent(context, 0.20)
+                    .maxSizePercent(
+                        context,
+                        com.music.sonariq.data.settings.imageMemoryCachePercent(lite),
+                    )
                     .build()
             }
             .diskCache {
                 DiskCache.Builder()
                     .directory(cacheDir.resolve("image_cache"))
-                    .maxSizeBytes(100L * 1024 * 1024)
+                    .maxSizeBytes(com.music.sonariq.data.settings.imageDiskCacheBytes(lite))
                     .build()
             }
             // Covers arriving with a hard cut read as the list flickering as
             // it scrolls; a short fade reads as them developing.
-            .crossfade(200)
+            .crossfade(com.music.sonariq.data.settings.artworkCrossfadeMs(lite))
             .build()
+    }
 
     private fun initLastfm() {
         val sessionKey = AppSettings.lastfmSessionKey.value

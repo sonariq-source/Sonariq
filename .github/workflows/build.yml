@@ -1,15 +1,16 @@
-name: Sonariq Debug APK
+name: Sonariq Release APK
 
-# Sonariq fork: builds a debuggable APK of the fork on every push to the
-# sonariq branch (and on demand). Release signing happens separately with
-# the fork's own keystore, not in this workflow.
+# Sonariq fork: builds the optimized (R8) release APK of the fork on every
+# push to the sonariq branch (and on demand). Release signing happens
+# separately with the fork's own keystore, not in this workflow: CI builds
+# unsigned release APKs, and the delivery step re-signs them.
 on:
   push:
     branches: [sonariq]
   workflow_dispatch:
 
 jobs:
-  build-debug:
+  build-release:
     runs-on: ubuntu-latest
     # Build-time only: app/build.gradle.kts reads this into a BuildConfig
     # field for AI word sync. The value lives solely in the repo secret.
@@ -56,24 +57,24 @@ jobs:
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
 
-    - name: Build Phone + TV Debug APKs
-      run: ./gradlew :app:assembleProdPhoneDebug :app:assembleProdTvDebug
+    - name: Build Phone + TV Release APKs
+      run: ./gradlew :app:assembleProdPhoneRelease :app:assembleProdTvRelease
 
     - name: Upload Phone APK Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: sonariq-debug-apk
-        path: app/build/outputs/apk/prodPhone/debug/*.apk
+        name: sonariq-release-apk
+        path: app/build/outputs/apk/prodPhone/release/*.apk
 
     - name: Upload TV APK Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: sonariq-tv-debug-apk
-        path: app/build/outputs/apk/prodTv/debug/*.apk
+        name: sonariq-tv-release-apk
+        path: app/build/outputs/apk/prodTv/release/*.apk
 
   # Phase 1: run every unit test suite without building the APK.
-  # :app:testProdPhoneDebugUnitTest covers app/src/test (prod+phone flavor +
-  # debug build type — the same variant the build job assembles).
+  # :app:testProdPhoneReleaseUnitTest covers app/src/test (prod+phone flavor +
+  # release build type — the same variant the build job assembles).
   # :shared:jvmTest and
   # :sharedUi:jvmTest cover shared/src/commonTest + shared/src/jvmTest and
   # sharedUi/src/jvmTest respectively.
@@ -121,7 +122,7 @@ jobs:
       run: chmod +x gradlew
 
     - name: Run unit tests
-      run: ./gradlew :app:testProdPhoneDebugUnitTest :app:testProdTvDebugUnitTest :shared:jvmTest :sharedUi:jvmTest
+      run: ./gradlew :app:testProdPhoneReleaseUnitTest :app:testProdTvReleaseUnitTest :shared:jvmTest :sharedUi:jvmTest
 
     - name: Upload test reports
       if: failure()

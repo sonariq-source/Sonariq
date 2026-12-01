@@ -1662,4 +1662,12 @@
     <string name="lyrics_background_solid_subtitle">A plain background behind the words</string>
     <string name="lyrics_reduced_motion">Lyrics reduced motion</string>
     <string name="lyrics_reduced_motion_subtitle">Still the lyrics panel’s movement and word rise</string>
+    <string name="performance_mode">パフォーマンスモード</string>
+    <string name="performance_mode_subtitle">このデバイスに合わせて効果とバックグラウンド処理を自動調整します</string>
+    <string name="perf_mode_auto">自動</string>
+    <string name="perf_mode_auto_subtitle">性能の低いデバイスでは軽量に、高いデバイスではフル品質に</string>
+    <string name="perf_mode_full">フル</string>
+    <string name="perf_mode_full_subtitle">すべてのデバイスで常にフル品質</string>
+    <string name="perf_mode_lite">ライト</string>
+    <string name="perf_mode_lite_subtitle">軽い効果、小さな画像キャッシュ、少ないバックグラウンド処理</string>
 </resources>

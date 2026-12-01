@@ -38,6 +38,20 @@ object LyricsListPrefetch {
 
     suspend fun prefetch(songs: List<Song>) {
         if (!AppSettings.lyricsPrefetch.value || !AppSettings.syncedLyrics.value) return
+        // Deferrable background work: while music is playing or the
+        // listener is actively using the app, the foreground owns the
+        // device and this pass stands aside. Callers re-offer the same
+        // lists on the next screen visit or home load, so a deferred pass
+        // loses nothing but its timing.
+        if (
+            com.music.sonariq.data.settings.shouldDeferBackgroundWork(
+                isPlaying = com.music.sonariq.playback.PlaybackActivity.isPlaying,
+                userInteracting = com.music.sonariq.playback.PlaybackActivity.userInteracting(),
+            )
+        ) {
+            Log.d(TAG, "lyrics list prefetch deferred: foreground active")
+            return
+        }
         val sources = AppSettings.lyricsSources.value
         if (sources.isEmpty()) return
         val candidates = songs

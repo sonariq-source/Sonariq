@@ -374,7 +374,7 @@ fun MiniPlayer(
     durationMs: Long = 0L,
     modifier: Modifier = Modifier,
 ) {
-    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val reduceDynamicBlur by AppSettings.effectiveReduceDynamicBlur.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
     // A glass card in its own right, sitting directly above the docked
     // navigation bar: uniform 18 dp corners, the elevated glass surface and

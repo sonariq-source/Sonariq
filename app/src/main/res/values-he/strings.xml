@@ -1688,4 +1688,12 @@
     <string name="lyrics_background_solid_subtitle">A plain background behind the words</string>
     <string name="lyrics_reduced_motion">Lyrics reduced motion</string>
     <string name="lyrics_reduced_motion_subtitle">Still the lyrics panel’s movement and word rise</string>
+    <string name="performance_mode">מצב ביצועים</string>
+    <string name="performance_mode_subtitle">מתאים אוטומטית אפקטים ועבודת רקע למכשיר זה</string>
+    <string name="perf_mode_auto">אוטומטי</string>
+    <string name="perf_mode_auto_subtitle">מופחת במכשירים חלשים יותר, איכות מלאה בחזקים יותר</string>
+    <string name="perf_mode_full">מלא</string>
+    <string name="perf_mode_full_subtitle">תמיד איכות מלאה, בכל מכשיר</string>
+    <string name="perf_mode_lite">מופחת</string>
+    <string name="perf_mode_lite_subtitle">אפקטים קלים יותר, מטמוני תמונות קטנים יותר, פחות עבודת רקע</string>
 </resources>

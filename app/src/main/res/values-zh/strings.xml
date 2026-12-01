@@ -1661,4 +1661,12 @@
     <string name="lyrics_background_solid_subtitle">A plain background behind the words</string>
     <string name="lyrics_reduced_motion">Lyrics reduced motion</string>
     <string name="lyrics_reduced_motion_subtitle">Still the lyrics panel’s movement and word rise</string>
+    <string name="performance_mode">性能模式</string>
+    <string name="performance_mode_subtitle">根据此设备自动调整效果和后台工作</string>
+    <string name="perf_mode_auto">自动</string>
+    <string name="perf_mode_auto_subtitle">在较弱设备上精简，在较强设备上完整质量</string>
+    <string name="perf_mode_full">完整</string>
+    <string name="perf_mode_full_subtitle">在任何设备上始终完整质量</string>
+    <string name="perf_mode_lite">精简</string>
+    <string name="perf_mode_lite_subtitle">更轻的效果、更小的图片缓存、更少的后台工作</string>
 </resources>

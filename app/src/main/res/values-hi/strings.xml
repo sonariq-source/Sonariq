@@ -1684,4 +1684,12 @@
     <string name="lyrics_background_solid_subtitle">A plain background behind the words</string>
     <string name="lyrics_reduced_motion">Lyrics reduced motion</string>
     <string name="lyrics_reduced_motion_subtitle">Still the lyrics panel’s movement and word rise</string>
+    <string name="performance_mode">प्रदर्शन मोड</string>
+    <string name="performance_mode_subtitle">इस डिवाइस के अनुसार प्रभाव और पृष्ठभूमि कार्य को स्वतः अनुकूलित करता है</string>
+    <string name="perf_mode_auto">स्वचालित</string>
+    <string name="perf_mode_auto_subtitle">कमज़ोर डिवाइस पर हल्का, मज़बूत पर पूर्ण गुणवत्ता</string>
+    <string name="perf_mode_full">पूर्ण</string>
+    <string name="perf_mode_full_subtitle">हर डिवाइस पर हमेशा पूर्ण गुणवत्ता</string>
+    <string name="perf_mode_lite">हल्का</string>
+    <string name="perf_mode_lite_subtitle">हल्के प्रभाव, छोटे छवि कैश, कम पृष्ठभूमि कार्य</string>
 </resources>
