@@ -4911,6 +4911,7 @@ private fun LiveThemePills(
     }
 }
 
+@Composable
 private fun EnergyCurvePills(
     selected: Int,
     onSelect: (Int) -> Unit,
