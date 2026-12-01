@@ -324,6 +324,12 @@ fun DetailScreen(
      */
     onMore: ((List<Song>) -> Unit)? = null,
     /**
+     * Asks for the page's whole track list as a download — the header's
+     * download-all button. Null on pages with nothing to download (local
+     * pages, artists), which hides the button.
+     */
+    onDownloadAll: (() -> Unit)? = null,
+    /**
      * Saves this release to the account's library, or takes it out —
      * [DetailPage.library] says which way round. Null hides the control
      * entirely, which is the answer for a guest and for the pages YouTube never

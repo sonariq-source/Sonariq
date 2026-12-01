@@ -4850,7 +4850,6 @@ private fun StepperRow(
  * "Peak & Coast" past reading.
  */
 @Composable
-@Composable
 private fun LiveThemePills(
     selected: com.music.sonariq.data.settings.LiveTheme,
     onSelect: (com.music.sonariq.data.settings.LiveTheme) -> Unit,
