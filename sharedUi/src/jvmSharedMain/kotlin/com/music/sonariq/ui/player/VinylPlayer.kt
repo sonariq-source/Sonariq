@@ -2,6 +2,8 @@ package com.music.sonariq.ui.player
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
@@ -95,6 +97,7 @@ import com.music.sonariq.playback.PlaybackPosition
 import com.music.sonariq.playback.VinylMath
 import com.music.sonariq.sharedui.resources.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
@@ -749,7 +752,10 @@ private fun DrawScope.drawVinylTonearm(
  * stroke and playhead dot over a subtle track ring, starting at twelve
  * o'clock. A tap on the ring glides the drawn playhead to the touch over
  * a short tween before the seek lands; a drag follows the finger and
- * seeks on release. A working tonearm rides the groove: it swings in
+ * seeks on release. A tap on the disc body itself toggles play/pause —
+ * the tap targets are resolved by [VinylMath.tapTarget], the ring band
+ * winning where it overlaps the disc's rim — and flashes the new state's
+ * glyph over the label for a beat. A working tonearm rides the groove: it swings in
  * from its rest when playback runs, tracks the same fraction the ring
  * shows (seeks and drags included), and lifts back to its rest when
  * playback stops, a panel opens, or the track changes.
@@ -765,6 +771,7 @@ internal fun VinylRecord(
     title: String,
     artist: String,
     armParked: Boolean = false,
+    onTogglePlayPause: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
@@ -772,6 +779,19 @@ internal fun VinylRecord(
     val scope = rememberCoroutineScope()
     var glide by remember { mutableStateOf<Float?>(null) }
     var dragFraction by remember { mutableStateOf<Float?>(null) }
+    // The play/pause glyph flash over the label after a disc-body tap:
+    // true shows the play glyph (playback just started), false the pause
+    // glyph, null nothing. It clears itself well under a second later.
+    // The tap detector below is keyed on the duration alone, so it reads
+    // the play state through an updated-state handle, never a stale one.
+    val isPlayingNow = rememberUpdatedState(isPlaying)
+    var glyphFlash by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(glyphFlash) {
+        if (glyphFlash != null) {
+            delay(550)
+            glyphFlash = null
+        }
+    }
     var sizePx by remember { mutableStateOf(Size.Zero) }
     val liveFraction = VinylMath.fraction(position.positionMs, durationMs)
     val shownFraction = dragFraction ?: glide ?: liveFraction
@@ -805,21 +825,39 @@ internal fun VinylRecord(
                     val dy = offset.y - size.height / 2f
                     val radius = kotlin.math.sqrt(dx * dx + dy * dy)
                     val ringRadius = size.width / 2f - 7.dp.toPx()
-                    if (kotlin.math.abs(radius - ringRadius) > 30.dp.toPx()) return@detectTapGestures
-                    val target = VinylMath.fractionForPoint(dx, dy)
-                    if (reduceAnimation) {
-                        onSeekFraction(target)
-                    } else {
-                        scope.launch {
-                            val start = glide ?: VinylMath.fraction(position.positionMs, durationMs)
-                            val anim = androidx.compose.animation.core.Animatable(start)
-                            anim.animateTo(
-                                target,
-                                androidx.compose.animation.core.tween(260, easing = VinylSeekGlideEasing),
-                            ) { glide = value }
-                            glide = null
-                            onSeekFraction(target)
+                    // The disc body ends where the VinylDisc padding
+                    // (14.dp inside this box) puts its rim.
+                    val discRadius = size.width / 2f - 14.dp.toPx()
+                    when (
+                        VinylMath.tapTarget(radius, discRadius, ringRadius, 30.dp.toPx())
+                    ) {
+                        VinylMath.VinylTapTarget.DISC -> {
+                            // The disc body is the play/pause button.
+                            // This detector is the record's own, so the
+                            // tap is settled here: a surrounding scene's
+                            // double-tap seek never sees it, and seeking
+                            // stays on the ring and the times.
+                            glyphFlash = !isPlayingNow.value
+                            onTogglePlayPause()
                         }
+                        VinylMath.VinylTapTarget.RING -> {
+                            val target = VinylMath.fractionForPoint(dx, dy)
+                            if (reduceAnimation) {
+                                onSeekFraction(target)
+                            } else {
+                                scope.launch {
+                                    val start = glide ?: VinylMath.fraction(position.positionMs, durationMs)
+                                    val anim = androidx.compose.animation.core.Animatable(start)
+                                    anim.animateTo(
+                                        target,
+                                        androidx.compose.animation.core.tween(260, easing = VinylSeekGlideEasing),
+                                    ) { glide = value }
+                                    glide = null
+                                    onSeekFraction(target)
+                                }
+                            }
+                        }
+                        VinylMath.VinylTapTarget.NONE -> Unit
                     }
                 }
             }
@@ -917,6 +955,36 @@ internal fun VinylRecord(
                     centre = centre, pivot = pivot, tip = tip,
                     discRadius = discRadius, armAngle = armAngle,
                     offset = Offset.Zero, widthScale = 1f, shadow = false,
+                )
+            }
+        }
+        // The disc-tap feedback: the new state's glyph, flashed over
+        // the label on a soft dark disc and gone in well under a
+        // second. Touch-transparent (a plain overlay with no gestures).
+        AnimatedVisibility(
+            visible = glyphFlash != null,
+            enter = fadeIn(tween(120)),
+            exit = fadeOut(tween(280)),
+            modifier = Modifier.align(Alignment.Center),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.38f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(
+                        if (glyphFlash == true) {
+                            Res.drawable.ic_player_play
+                        } else {
+                            Res.drawable.ic_player_pause
+                        },
+                    ),
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(34.dp),
                 )
             }
         }
@@ -1199,9 +1267,12 @@ private fun VinylActionsRow(
 // artist, title, a glass pill (favourite | menu) and the transport row.
 // The side rails of the earlier layout fought the centred record, so the
 // lyrics, queue, shuffle and repeat actions now sit in one compact row
-// under the transport, beside a horizontal volume bar. Opening lyrics or
-// the queue simply shrinks the record toward the top and the panel takes
-// the middle; the bottom stack stays where it was.
+// under the transport, beside a horizontal volume bar. Opening the queue
+// simply shrinks the record toward the top and the panel takes the
+// middle; the bottom stack stays where it was. Opening lyrics is the
+// clean view instead: the record and the words are all that stay, the
+// bottom stack leaves, and a floating lyrics button over the record's
+// corner is the way back.
 // ---------------------------------------------------------------------------
 
 @Composable
@@ -1245,6 +1316,9 @@ internal fun VinylPlayerScreen(
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val panelOpen = lyricsOpen || queueOpen
+    // Lyrics open is the clean view: only the record and the words stay
+    // on screen. The queue keeps the full chrome, as before.
+    val lyricsOnly = lyricsOpen
 
     Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
         backdrop()
@@ -1287,25 +1361,47 @@ internal fun VinylPlayerScreen(
                     animationSpec = if (reduceAnimation) tween(120) else tween(420),
                     label = "vinylDiscSize",
                 )
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    VinylRecord(
-                        request = request,
-                        position = position,
-                        durationMs = durationMs,
-                        isPlaying = isPlaying && position.advancing,
-                        onSeekFraction = onSeekFraction,
-                        trackKey = trackKey,
-                        title = title,
-                        artist = artist,
-                        armParked = panelOpen,
-                        modifier = Modifier.size(discDp),
-                    )
-                    if (!panelOpen) {
-                        VinylTimes(
+                Box {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        VinylRecord(
+                            request = request,
                             position = position,
                             durationMs = durationMs,
-                            modifier = Modifier.width(discDp).padding(horizontal = 6.dp),
+                            isPlaying = isPlaying && position.advancing,
+                            onSeekFraction = onSeekFraction,
+                            trackKey = trackKey,
+                            title = title,
+                            artist = artist,
+                            armParked = panelOpen,
+                            onTogglePlayPause = onPlayPause,
+                            modifier = Modifier.size(discDp),
                         )
+                        if (!panelOpen) {
+                            VinylTimes(
+                                position = position,
+                                durationMs = durationMs,
+                                modifier = Modifier.width(discDp).padding(horizontal = 6.dp),
+                            )
+                        }
+                    }
+                    if (lyricsOnly) {
+                        // The way back in the clean view: with the
+                        // actions row gone, a floating lyrics button
+                        // rides the record's top corner and closes the
+                        // panel, restoring the full player.
+                        VinylRailButton(
+                            highlighted = true,
+                            contentDescription = stringResource(Res.string.close_lyrics),
+                            onClick = onToggleLyrics,
+                            modifier = Modifier.align(Alignment.TopEnd),
+                        ) {
+                            Icon(
+                                imageVector = com.music.sonariq.ui.icons.SonariqIcons.LyricsQuote,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -1318,6 +1414,9 @@ internal fun VinylPlayerScreen(
                 ) { panelContent() }
             }
             // Bottom stack: artist, title, glass pill, transport, actions.
+            // In the lyrics-only view the whole stack leaves the screen
+            // (collapsed, not dimmed) so the panel takes its room.
+            AnimatedVisibility(visible = !lyricsOnly) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -1357,6 +1456,7 @@ internal fun VinylPlayerScreen(
                     onVolumeChangeFinished = onVolumeChangeFinished,
                 )
             }
+            }
         }
         overlays()
     }
@@ -1369,9 +1469,9 @@ internal fun VinylPlayerScreen(
 // on offer; right, the shared vinyl chrome — header and glass pill, the
 // caller's middle content (queue / lyrics), then times, transport and
 // actions, always composed so play/pause is reachable without scrolling.
-// On a phone-height window the paddings and type shrink, and the header
-// folds away while the lyrics are open so the words get the room; the
-// bottom block never folds.
+// On a phone-height window the paddings and type shrink. In either
+// variant the header folds away while the lyrics are open so the words
+// get the room; the bottom block never folds.
 // ---------------------------------------------------------------------------
 
 @Composable
@@ -1482,6 +1582,7 @@ internal fun VinylLandscapePlayerScreen(
                             title = title,
                             artist = artist,
                             armParked = panelOpen,
+                            onTogglePlayPause = onPlayPause,
                             modifier = Modifier.size(diameterDp),
                         )
                     }
@@ -1495,7 +1596,11 @@ internal fun VinylLandscapePlayerScreen(
                         .fillMaxHeight(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    AnimatedVisibility(visible = !(compact && lyricsOpen)) {
+                    // The header folds away while lyrics are open in
+                    // both variants, so the words get the room; the
+                    // transport and actions below never fold in
+                    // landscape, where the width affords them.
+                    AnimatedVisibility(visible = !lyricsOpen) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             VinylHeaderBlock(artist = artist, title = title, compact = compact)
                             Spacer(Modifier.height(if (compact) 6.dp else 10.dp))
@@ -1556,10 +1661,11 @@ private fun VinylRailButton(
     highlighted: Boolean,
     contentDescription: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(48.dp)
             .clip(CircleShape)
             .background(

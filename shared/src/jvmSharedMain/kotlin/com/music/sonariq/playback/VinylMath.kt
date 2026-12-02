@@ -61,6 +61,32 @@ object VinylMath {
     /** The sweep angle the progress ring draws for a played fraction. */
     fun sweepDegrees(fraction: Float): Float = fraction.coerceIn(0f, 1f) * 360f
 
+    // ---- Tap targets on the record ----
+
+    /** What a tap on the record assembly means, by where it lands. */
+    enum class VinylTapTarget { DISC, RING, NONE }
+
+    /**
+     * Resolves a tap [radiusPx] from the centre of the record assembly
+     * to its target. The progress ring owns its band — [ringRadiusPx]
+     * plus or minus [ringBandHalfWidthPx] — and wins where the band
+     * overlaps the disc's outer grooves, so a seek tap near the rim
+     * never toggles playback. Inside the band, the disc body itself
+     * ([discRadiusPx] and in) is the play/pause target. Anything
+     * outside both is no target at all.
+     */
+    fun tapTarget(
+        radiusPx: Float,
+        discRadiusPx: Float,
+        ringRadiusPx: Float,
+        ringBandHalfWidthPx: Float,
+    ): VinylTapTarget = when {
+        radiusPx >= 0f && kotlin.math.abs(radiusPx - ringRadiusPx) <= ringBandHalfWidthPx ->
+            VinylTapTarget.RING
+        radiusPx >= 0f && radiusPx <= discRadiusPx -> VinylTapTarget.DISC
+        else -> VinylTapTarget.NONE
+    }
+
     /** Rotation after [elapsedMs] of playing at full speed. */
     fun rotationDegrees(elapsedMs: Long): Float =
         (elapsedMs.coerceAtLeast(0L) / 1000f * DEGREES_PER_SECOND) % 360f
