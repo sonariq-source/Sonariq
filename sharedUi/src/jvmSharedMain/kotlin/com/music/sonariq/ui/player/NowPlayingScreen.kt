@@ -1372,6 +1372,9 @@ fun NowPlayingScreen(
                             durationMs = durationMs,
                             isPlaying = isPlaying && position.advancing,
                             onSeekFraction = onSeekFraction,
+                            trackKey = song.videoId,
+                            title = song.title,
+                            artist = song.artist,
                             modifier = Modifier.fillMaxSize(),
                         )
                         if (visualizerShown && visualizerCanRun) {
@@ -1725,6 +1728,9 @@ fun NowPlayingScreen(
                                             durationMs = durationMs,
                                             isPlaying = isPlaying && position.advancing,
                                             onSeekFraction = onSeekFraction,
+                                            trackKey = song.videoId,
+                                            title = song.title,
+                                            artist = song.artist,
                                             modifier = Modifier
                                                 .align(Alignment.Center)
                                                 .fillMaxWidth()

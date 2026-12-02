@@ -1,10 +1,12 @@
 package com.music.sonariq.playback
 
 import kotlin.math.PI
+import kotlin.math.acos
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * The pure geometry of the vinyl player: how far through a track the ring
@@ -122,4 +124,90 @@ object VinylMath {
     /** A point on a circle: centre plus radius at [angleRad]. */
     fun pointOnCircle(cx: Float, cy: Float, radius: Float, angleRad: Float): Pair<Float, Float> =
         (cx + radius * cos(angleRad)) to (cy + radius * sin(angleRad))
+
+    // ---- The tonearm ----
+    //
+    // A pivoting arm whose cartridge tracks the groove as the track
+    // plays. All coordinates are relative to the disc centre, in the
+    // same units as [discRadius], with y growing downwards (screen
+    // space). The pivot sits up and to the right of the record, as on
+    // a real deck.
+
+    /** Radius of the outermost groove, as a fraction of the disc radius. */
+    const val OUTER_GROOVE_FRACTION: Float = 0.96f
+
+    /** Radius of the innermost groove, as a fraction of the disc radius. */
+    const val INNER_GROOVE_FRACTION: Float = 0.44f
+
+    /** Pivot offset from the disc centre, as fractions of the disc radius. */
+    const val PIVOT_X_FRACTION: Float = 0.94f
+    const val PIVOT_Y_FRACTION: Float = -0.80f
+
+    /** Arm length from pivot to cartridge tip, as a fraction of the disc radius. */
+    const val ARM_LENGTH_FRACTION: Float = 1.30f
+
+    /** How far the parked arm rests past its lead-in position, in degrees. */
+    private const val PARK_OFFSET_DEGREES: Float = 14f
+
+    /** The groove radius the stylus rides at [progress] through the track. */
+    fun grooveRadius(progress: Float, discRadius: Float): Float =
+        lerp(OUTER_GROOVE_FRACTION * discRadius, INNER_GROOVE_FRACTION * discRadius, progress)
+
+    /** The tonearm pivot, relative to the disc centre. */
+    fun tonearmPivot(discRadius: Float): Pair<Float, Float> =
+        (PIVOT_X_FRACTION * discRadius) to (PIVOT_Y_FRACTION * discRadius)
+
+    /**
+     * The cartridge tip at [progress], relative to the disc centre.
+     * The tip lies where the circle of arm length around the pivot meets
+     * the groove circle around the centre; of the two intersections the
+     * one with the larger x is the real deck's side. By construction the
+     * tip's distance from the centre is exactly the groove radius.
+     */
+    fun tonearmTip(progress: Float, discRadius: Float): Pair<Float, Float> {
+        val (px, py) = tonearmPivot(discRadius)
+        val r = grooveRadius(progress, discRadius)
+        val arm = ARM_LENGTH_FRACTION * discRadius
+        val d = sqrt(px * px + py * py)
+        // Direction from the pivot toward the centre (the disc centre is
+        // the origin), and the angle at the pivot of the pivot–centre–tip
+        // triangle, from the law of cosines.
+        val phi = atan2(-py.toDouble(), -px.toDouble())
+        val cosAlpha = ((d * d + arm * arm - r * r) / (2f * d * arm)).coerceIn(-1f, 1f)
+        val alpha = acos(cosAlpha.toDouble())
+        val plus = (px + arm * cos(phi + alpha)).toFloat() to (py + arm * sin(phi + alpha)).toFloat()
+        val minus = (px + arm * cos(phi - alpha)).toFloat() to (py + arm * sin(phi - alpha)).toFloat()
+        return if (plus.first >= minus.first) plus else minus
+    }
+
+    /** The arm's direction at [progress]: degrees from the pivot to the tip. */
+    fun tonearmAngleDegrees(progress: Float, discRadius: Float): Float {
+        val (px, py) = tonearmPivot(discRadius)
+        val (tx, ty) = tonearmTip(progress, discRadius)
+        return (atan2((ty - py).toDouble(), (tx - px).toDouble()) * 180.0 / PI).toFloat()
+    }
+
+    /** The tip for an explicit arm direction, relative to the disc centre. */
+    fun tonearmTipForAngle(angleDegrees: Float, discRadius: Float): Pair<Float, Float> {
+        val (px, py) = tonearmPivot(discRadius)
+        val arm = ARM_LENGTH_FRACTION * discRadius
+        val rad = angleDegrees.toDouble() * PI / 180.0
+        return (px + arm * cos(rad)).toFloat() to (py + arm * sin(rad)).toFloat()
+    }
+
+    /**
+     * The parked arm direction: the lead-in direction rotated by
+     * [PARK_OFFSET_DEGREES] whichever way swings the tip farther from
+     * the centre, so the parked cartridge rests clear of the record.
+     */
+    fun tonearmParkedAngleDegrees(discRadius: Float): Float {
+        val base = tonearmAngleDegrees(0f, discRadius)
+        fun tipDistance(angle: Float): Float {
+            val (tx, ty) = tonearmTipForAngle(angle, discRadius)
+            return sqrt(tx * tx + ty * ty)
+        }
+        val plus = base + PARK_OFFSET_DEGREES
+        val minus = base - PARK_OFFSET_DEGREES
+        return if (tipDistance(plus) >= tipDistance(minus)) plus else minus
+    }
 }
