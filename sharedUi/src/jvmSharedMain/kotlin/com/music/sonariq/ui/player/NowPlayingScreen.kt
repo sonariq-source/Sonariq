@@ -1342,6 +1342,54 @@ fun NowPlayingScreen(
             LandscapePlayerLayout(
                 background = { backgroundModifier -> backdrop(false, backgroundModifier) },
                 artwork = { artworkModifier ->
+                  if (playerStyle == com.music.sonariq.data.settings.PlayerStyle.VINYL) {
+                    // Vinyl in landscape: the left column's artwork card is
+                    // the real record instead, ring seek and all, sized to
+                    // the column by the same modifier the card would get.
+                    // The card's own gestures (swipe lockout, double-tap
+                    // seek, tap to close a panel) ride on the record too.
+                    Box(
+                        modifier = artworkModifier
+                            .then(skipSwipeGesture)
+                            .artworkDoubleTapSeek(
+                                enabled = artworkGesturesEnabled,
+                                onSeekBy = { deltaMs ->
+                                    onSeek((position.positionMs + deltaMs).coerceAtLeast(0L))
+                                },
+                            )
+                            .clickable(
+                                enabled = panelOpen,
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) {
+                                queueOpen = false
+                                closeLyrics()
+                            },
+                    ) {
+                        VinylRecord(
+                            request = art.request,
+                            position = position,
+                            durationMs = durationMs,
+                            isPlaying = isPlaying && position.advancing,
+                            onSeekFraction = onSeekFraction,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        if (visualizerShown && visualizerCanRun) {
+                            PlayerVisualizerFull(
+                                isPlaying = isPlaying,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                        if (!panelOpen) {
+                            SleeveNerdStats(
+                                song = song,
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                            )
+                        }
+                    }
+                  } else {
                     LandscapeArtwork(
                         artRequest = art.request,
                         artLoaded = art.loaded,
@@ -1383,6 +1431,7 @@ fun NowPlayingScreen(
                             )
                         }
                     }
+                  }
                 },
                 belowArtwork = landscapeBelowArtwork,
                 middle = {
