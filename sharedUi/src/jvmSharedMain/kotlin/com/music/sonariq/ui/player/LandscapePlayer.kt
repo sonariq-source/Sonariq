@@ -84,7 +84,7 @@ import com.music.sonariq.data.model.Song
  * across: past a certain measure the extra width is further for the eye to
  * travel back rather than more room for the words.
  */
-private val LANDSCAPE_PLAYER_MAX_WIDTH = 1100.dp
+internal val LANDSCAPE_PLAYER_MAX_WIDTH = 1100.dp
 
 /**
  * The two columns' shares of that width in the rebuilt landscape player:

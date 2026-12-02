@@ -1,5 +1,6 @@
 package com.music.sonariq.ui.player
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
@@ -8,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -18,14 +20,19 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -42,6 +49,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -53,14 +61,19 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas as GraphicsCanvas
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -81,7 +94,9 @@ import coil3.request.ImageRequest
 import com.music.sonariq.playback.PlaybackPosition
 import com.music.sonariq.playback.VinylMath
 import com.music.sonariq.sharedui.resources.*
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -103,7 +118,30 @@ private fun vinylFormatTime(ms: Long): String {
 private fun grooveTextureBucket(sizePx: Float): Int {
     if (sizePx <= 0f) return 512
     val rounded = ((kotlin.math.ceil(sizePx).toInt() + 255) / 256) * 256
-    return rounded.coerceIn(512, 1536)
+    return rounded.coerceIn(512, 2048)
+}
+
+/** Process-wide groove texture cache, keyed by bucket; textures are
+ * track-independent, so every disc of a size shares one. */
+private val grooveTextureCache = mutableMapOf<Int, ImageBitmap>()
+
+@Composable
+private fun rememberGrooveTexture(bucket: Int): ImageBitmap? {
+    val state by produceState<ImageBitmap?>(
+        initialValue = synchronized(grooveTextureCache) { grooveTextureCache[bucket] },
+        bucket,
+    ) {
+        if (value == null) {
+            val created = withContext(Dispatchers.Default) {
+                synchronized(grooveTextureCache) { grooveTextureCache[bucket] }
+                    ?: createGrooveTexture(bucket).also {
+                        synchronized(grooveTextureCache) { grooveTextureCache[bucket] = it }
+                    }
+            }
+            value = created
+        }
+    }
+    return state
 }
 
 /**
@@ -124,19 +162,114 @@ private fun createGrooveTexture(sizePx: Int): ImageBitmap {
     ) {
         val radius = size.minDimension / 2f
         drawCircle(color = Color(0xFF0A0A0D), radius = radius)
-        // The grooves: fine 1px-class concentric strokes across the
-        // groove band, each with its own seeded brightness so the band
-        // shimmers unevenly like a real pressing.
         val random = kotlin.random.Random(42)
-        val step = (sizePx / 768f).coerceAtLeast(1f)
-        var groove = 0.45f
-        while (groove <= 0.97f) {
+        // Much finer than before: at 2048 the band holds well over a
+        // thousand strokes, fine enough that individual grooves stop
+        // reading as rings and start reading as a surface.
+        val step = (sizePx / 4096f).coerceAtLeast(0.25f)
+        // Loudness banding: the band is split into seeded passages, each
+        // with its own sheen and groove spacing — loud, shiny passages
+        // sit slightly wider and catch more light; quiet, dull ones sit
+        // tighter and darker. Sheen blends across a few grooves at each
+        // boundary so the banding reads as passages, not stripes.
+        val segmentCount = 56
+        val sheens = FloatArray(segmentCount) { 0.45f + random.nextFloat() * 1.05f }
+        val spacings = FloatArray(segmentCount) { 0.85f + random.nextFloat() * 0.5f }
+        val bandOuter = 0.978f
+        val bandInner = 0.46f
+        val bandWidth = bandOuter - bandInner
+        var groove = bandOuter
+        while (groove > bandInner) {
+            val progress = (bandOuter - groove) / bandWidth
+            val segPos = (progress * segmentCount).coerceIn(0f, segmentCount - 0.001f)
+            val segIdx = segPos.toInt()
+            val fracInSeg = segPos - segIdx
+            val sheen = if (segIdx < segmentCount - 1 && fracInSeg > 0.8f) {
+                val t = (fracInSeg - 0.8f) / 0.2f
+                sheens[segIdx] + (sheens[segIdx + 1] - sheens[segIdx]) * t
+            } else {
+                sheens[segIdx]
+            }
+            val jitter = 0.9f + random.nextFloat() * 0.2f
             drawCircle(
-                color = Color.White.copy(alpha = 0.03f + random.nextFloat() * 0.07f),
+                color = Color.White.copy(alpha = (0.055f * sheen * jitter).coerceIn(0.01f, 0.11f)),
                 radius = radius * groove,
-                style = Stroke(width = step * 0.55f),
+                style = Stroke(width = step * 0.6f),
             )
-            groove += step / radius
+            groove -= (step / radius) * spacings[segIdx]
+        }
+        // Lead-in: sparse, slightly brighter, widely spaced rings in the
+        // quiet zone before the music starts.
+        for (lead in listOf(0.982f, 0.988f, 0.993f, 0.998f)) {
+            drawCircle(
+                color = Color.White.copy(alpha = 0.13f),
+                radius = radius * lead,
+                style = Stroke(width = step * 0.8f),
+            )
+        }
+        // Run-out / dead wax: a duller field between the groove band and
+        // the label, with two wide run-out rings.
+        var wax = 0.365f
+        while (wax < 0.455f) {
+            drawCircle(
+                color = Color.White.copy(alpha = 0.012f + random.nextFloat() * 0.014f),
+                radius = radius * wax,
+                style = Stroke(width = step * 0.6f),
+            )
+            wax += (step * 3f) / radius
+        }
+        for (ring in listOf(0.40f, 0.435f)) {
+            drawCircle(
+                color = Color.White.copy(alpha = 0.07f),
+                radius = radius * ring,
+                style = Stroke(width = radius * 0.010f),
+            )
+        }
+        // Surface truth, near-invisible: seeded dust specks inside the
+        // groove annulus only, a few hairline scratch arcs and two radial
+        // hairlines.
+        val speckScale = sizePx / 2048f
+        repeat(500) {
+            val angle = random.nextFloat() * 360f
+            val frac = bandInner + random.nextFloat() * bandWidth
+            val rad = angle.toDouble() * kotlin.math.PI / 180.0
+            drawCircle(
+                color = Color.White.copy(alpha = 0.02f + random.nextFloat() * 0.03f),
+                radius = (0.5f + random.nextFloat() * 1.0f) * speckScale.coerceAtLeast(0.25f),
+                center = Offset(
+                    center.x + (radius * frac * kotlin.math.cos(rad)).toFloat(),
+                    center.y + (radius * frac * kotlin.math.sin(rad)).toFloat(),
+                ),
+            )
+        }
+        repeat(8) {
+            val frac = bandInner + random.nextFloat() * bandWidth
+            drawArc(
+                color = Color.White.copy(alpha = 0.03f + random.nextFloat() * 0.02f),
+                startAngle = random.nextFloat() * 360f,
+                sweepAngle = 5f + random.nextFloat() * 20f,
+                useCenter = false,
+                topLeft = Offset(center.x - radius * frac, center.y - radius * frac),
+                size = Size(radius * frac * 2f, radius * frac * 2f),
+                style = Stroke(width = 0.7f * speckScale.coerceAtLeast(0.35f)),
+            )
+        }
+        repeat(2) {
+            val rad = (random.nextFloat() * 360f).toDouble() * kotlin.math.PI / 180.0
+            val inner = radius * (bandInner + random.nextFloat() * 0.1f)
+            val outer = inner + radius * (0.08f + random.nextFloat() * 0.12f)
+            drawLine(
+                color = Color.White.copy(alpha = 0.03f),
+                start = Offset(
+                    center.x + (inner * kotlin.math.cos(rad)).toFloat(),
+                    center.y + (inner * kotlin.math.sin(rad)).toFloat(),
+                ),
+                end = Offset(
+                    center.x + (outer * kotlin.math.cos(rad)).toFloat(),
+                    center.y + (outer * kotlin.math.sin(rad)).toFloat(),
+                ),
+                strokeWidth = 0.7f * speckScale.coerceAtLeast(0.35f),
+            )
         }
         // Track separations: a wider dark gap that swallows the grooves,
         // with one brighter lead-in ring at its outer edge.
@@ -175,6 +308,39 @@ private fun createGrooveTexture(sizePx: Int): ImageBitmap {
                 style = Stroke(width = step * 1.4f),
             )
             sheen += step / radius
+        }
+        // Spectral fringe: faint tinted companions offset a degree or so
+        // either side of the baked arcs — barely-visible diffraction
+        // shimmer, drawn coarser than the arcs themselves.
+        val fringeTints = listOf(
+            Color.Red.copy(alpha = 0.022f),
+            Color.Green.copy(alpha = 0.018f),
+            Color.Blue.copy(alpha = 0.022f),
+        )
+        var fringe = 0.46f
+        while (fringe <= 0.96f) {
+            for ((index, tint) in fringeTints.withIndex()) {
+                val shift = (index - 1) * 1.2f
+                drawArc(
+                    color = tint,
+                    startAngle = 168f + shift,
+                    sweepAngle = 58f,
+                    useCenter = false,
+                    topLeft = Offset(center.x - radius * fringe, center.y - radius * fringe),
+                    size = Size(radius * fringe * 2f, radius * fringe * 2f),
+                    style = Stroke(width = step * 1.4f),
+                )
+                drawArc(
+                    color = tint,
+                    startAngle = -8f + shift,
+                    sweepAngle = 46f,
+                    useCenter = false,
+                    topLeft = Offset(center.x - radius * fringe, center.y - radius * fringe),
+                    size = Size(radius * fringe * 2f, radius * fringe * 2f),
+                    style = Stroke(width = step * 1.4f),
+                )
+            }
+            fringe += (step * 4f) / radius
         }
     }
     return bitmap
@@ -250,6 +416,22 @@ private fun VinylFallbackLabel(
                     .offset(y = maxHeight * 0.15f)
                     .width(maxWidth * 0.78f),
             )
+            // Microprint along the label's bottom edge, like the small
+            // print on a real pressing. A straight centred line rather
+            // than arc-set type: arc placement is fragile in this shared
+            // code, and at this size the line reads the same.
+            Text(
+                text = "33 1/3 RPM · SIDE A",
+                color = Color.White.copy(alpha = 0.66f),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 7.sp),
+                letterSpacing = 1.sp,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .offset(y = -(maxHeight * 0.10f))
+                    .width(maxWidth * 0.78f),
+            )
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
@@ -301,7 +483,10 @@ internal fun VinylDisc(
 ) {
     var discSizePx by remember { mutableStateOf(0f) }
     val textureBucket = grooveTextureBucket(discSizePx)
-    val grooveTexture = remember(textureBucket) { createGrooveTexture(textureBucket) }
+    // Built off the composition path (see rememberGrooveTexture): until
+    // it lands, the plain near-black base disc below stands in, so the
+    // record is never blank and the first open never janks.
+    val grooveTexture = rememberGrooveTexture(textureBucket)
     Box(
         modifier = modifier
             .aspectRatio(1f)
@@ -320,12 +505,16 @@ internal fun VinylDisc(
                 .graphicsLayer { rotationZ = rotation },
             contentAlignment = Alignment.Center,
         ) {
+            // The plain base disc, always present under the texture.
+            Box(Modifier.fillMaxSize().background(Color(0xFF0A0A0D)))
             // The grooved surface, turning with the record.
-            Image(
-                bitmap = grooveTexture,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-            )
+            if (grooveTexture != null) {
+                Image(
+                    bitmap = grooveTexture,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
             // The centre label, crossfading on a track change.
             Box(
                 modifier = Modifier
@@ -371,34 +560,62 @@ internal fun VinylDisc(
                 .clip(CircleShape),
         ) {
             val radius = size.minDimension / 2f
-            withTransform({ rotate(-32f, center) }) {
-                drawRect(
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            Color.Transparent,
-                            Color.White.copy(alpha = 0.10f),
-                            Color.Transparent,
-                        ),
-                        start = Offset(size.width * 0.16f, 0f),
-                        end = Offset(size.width * 0.46f, 0f),
+            // The gloss is clipped to the groove annulus: the paper
+            // label stays matte, the way it does on a real record. The
+            // metal rim below is drawn outside this clip, as before.
+            val labelRadius = radius * VinylMath.LABEL_FRACTION
+            val labelPath = Path().apply {
+                addOval(
+                    Rect(
+                        left = center.x - labelRadius,
+                        top = center.y - labelRadius,
+                        right = center.x + labelRadius,
+                        bottom = center.y + labelRadius,
                     ),
-                    topLeft = Offset(size.width * 0.16f, -size.height * 0.1f),
-                    size = Size(size.width * 0.30f, size.height * 1.2f),
                 )
             }
-            withTransform({ rotate(21f, center) }) {
+            clipPath(labelPath, ClipOp.Difference) {
+                withTransform({ rotate(-32f, center) }) {
+                    drawRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color.White.copy(alpha = 0.14f),
+                                Color.Transparent,
+                            ),
+                            start = Offset(size.width * 0.13f, 0f),
+                            end = Offset(size.width * 0.49f, 0f),
+                        ),
+                        topLeft = Offset(size.width * 0.13f, -size.height * 0.1f),
+                        size = Size(size.width * 0.36f, size.height * 1.2f),
+                    )
+                }
+                withTransform({ rotate(21f, center) }) {
+                    drawRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color.White.copy(alpha = 0.10f),
+                                Color.Transparent,
+                            ),
+                            start = Offset(size.width * 0.56f, 0f),
+                            end = Offset(size.width * 0.78f, 0f),
+                        ),
+                        topLeft = Offset(size.width * 0.56f, -size.height * 0.1f),
+                        size = Size(size.width * 0.22f, size.height * 1.2f),
+                    )
+                }
+                // A soft top light over the grooves.
                 drawRect(
-                    brush = Brush.linearGradient(
+                    brush = Brush.verticalGradient(
                         colors = listOf(
-                            Color.Transparent,
-                            Color.White.copy(alpha = 0.07f),
+                            Color.White.copy(alpha = 0.05f),
                             Color.Transparent,
                         ),
-                        start = Offset(size.width * 0.58f, 0f),
-                        end = Offset(size.width * 0.76f, 0f),
+                        startY = 0f,
+                        endY = size.height * 0.4f,
                     ),
-                    topLeft = Offset(size.width * 0.58f, -size.height * 0.1f),
-                    size = Size(size.width * 0.18f, size.height * 1.2f),
+                    size = Size(size.width, size.height * 0.4f),
                 )
             }
             // The metal lip: a bright angular-gradient ring at the rim,
@@ -437,6 +654,95 @@ private fun lerpAngleDegrees(from: Float, to: Float, fraction: Float): Float {
 }
 
 private val VinylArmEasing = androidx.compose.animation.core.CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+
+/**
+ * One pass of the tonearm's shapes: counterweight stub, pivot base, tube
+ * with its highlight, angled headshell and stylus. Drawn twice by
+ * [VinylRecord] — a flat-black shadow pass (offset, widths widened) and
+ * the real pass on top — so the geometry lives in exactly one place.
+ */
+private fun DrawScope.drawVinylTonearm(
+    centre: Offset,
+    pivot: Offset,
+    tip: Offset,
+    discRadius: Float,
+    armAngle: Float,
+    offset: Offset,
+    widthScale: Float,
+    shadow: Boolean,
+) {
+    val r = discRadius * widthScale
+    val pivotO = pivot + offset
+    val tipO = tip + offset
+    val centreO = centre + offset
+    fun ink(color: Color): Color =
+        if (shadow) Color.Black.copy(alpha = 0.18f) else color
+    val armRad = armAngle.toDouble() * kotlin.math.PI / 180.0
+    val dirX = kotlin.math.cos(armRad).toFloat()
+    val dirY = kotlin.math.sin(armRad).toFloat()
+    // Counterweight stub, opposite the tip.
+    drawLine(
+        color = ink(Color(0xFF1B1B1F)),
+        start = pivotO,
+        end = Offset(pivotO.x - dirX * discRadius * 0.22f, pivotO.y - dirY * discRadius * 0.22f),
+        strokeWidth = r * 0.075f,
+        cap = StrokeCap.Round,
+    )
+    // Pivot base: a dark drum with a metallic ring and cap.
+    drawCircle(color = ink(Color(0xFF17171A)), radius = r * 0.11f, center = pivotO)
+    drawCircle(
+        color = ink(Color(0xFF8A8F98)),
+        radius = r * 0.11f,
+        center = pivotO,
+        style = Stroke(width = r * 0.012f),
+    )
+    drawCircle(color = ink(Color(0xFF3A3A40)), radius = r * 0.045f, center = pivotO)
+    // The tube, with a thin highlight along its upper edge.
+    drawLine(
+        color = ink(Color(0xFF2A2A2E)),
+        start = pivotO,
+        end = tipO,
+        strokeWidth = r * 0.045f,
+        cap = StrokeCap.Round,
+    )
+    drawLine(
+        color = if (shadow) ink(Color.White) else Color.White.copy(alpha = 0.18f),
+        start = Offset(pivotO.x - dirY * r * 0.014f, pivotO.y + dirX * r * 0.014f),
+        end = Offset(tipO.x - dirY * r * 0.014f, tipO.y + dirX * r * 0.014f),
+        strokeWidth = r * 0.013f,
+        cap = StrokeCap.Round,
+    )
+    // The headshell: angled toward the centre like a real offset
+    // headshell, with two silver screws, and the stylus nub resting on
+    // the groove point itself.
+    val toCentre = kotlin.math.atan2(
+        (centreO.y - tipO.y).toDouble(),
+        (centreO.x - tipO.x).toDouble(),
+    ) * 180.0 / kotlin.math.PI
+    var centreDelta = (toCentre - armAngle) % 360.0
+    if (centreDelta > 180.0) centreDelta -= 360.0
+    if (centreDelta < -180.0) centreDelta += 360.0
+    val shellAngle = armAngle + if (centreDelta >= 0.0) 18f else -18f
+    withTransform({ rotate(shellAngle, tipO) }) {
+        drawRoundRect(
+            color = ink(Color(0xFF1C1C20)),
+            topLeft = Offset(tipO.x - r * 0.04f, tipO.y - r * 0.0425f),
+            size = Size(r * 0.20f, r * 0.085f),
+            cornerRadius = CornerRadius(r * 0.02f, r * 0.02f),
+        )
+        drawCircle(
+            color = ink(Color(0xFFC0C4CC)),
+            radius = r * 0.009f,
+            center = Offset(tipO.x + r * 0.045f, tipO.y - r * 0.02f),
+        )
+        drawCircle(
+            color = ink(Color(0xFFC0C4CC)),
+            radius = r * 0.009f,
+            center = Offset(tipO.x + r * 0.045f, tipO.y + r * 0.02f),
+        )
+    }
+    drawCircle(color = ink(Color(0xFFC0C4CC)), radius = r * 0.014f, center = tipO)
+}
 
 /**
  * The record with its full circular progress ring: an emerald progress
@@ -598,72 +904,20 @@ internal fun VinylRecord(
                 val pivot = Offset(centre.x + pvx, centre.y + pvy)
                 val (tvx, tvy) = VinylMath.tonearmTipForAngle(armAngle, discRadius)
                 val tip = Offset(centre.x + tvx, centre.y + tvy)
-                val armRad = armAngle.toDouble() * kotlin.math.PI / 180.0
-                val dirX = kotlin.math.cos(armRad).toFloat()
-                val dirY = kotlin.math.sin(armRad).toFloat()
-                val tube = Color(0xFF2A2A2E)
-                // Counterweight stub, opposite the tip.
-                drawLine(
-                    color = Color(0xFF1B1B1F),
-                    start = pivot,
-                    end = Offset(pivot.x - dirX * discRadius * 0.22f, pivot.y - dirY * discRadius * 0.22f),
-                    strokeWidth = discRadius * 0.075f,
-                    cap = StrokeCap.Round,
+                // Shadow pass first: the same geometry in flat black,
+                // shifted down-left and slightly wider, then the real
+                // arm on top. No blur, no extra layers.
+                drawVinylTonearm(
+                    centre = centre, pivot = pivot, tip = tip,
+                    discRadius = discRadius, armAngle = armAngle,
+                    offset = Offset(-discRadius * 0.014f, discRadius * 0.022f),
+                    widthScale = 1.15f, shadow = true,
                 )
-                // Pivot base: a dark drum with a metallic ring and cap.
-                drawCircle(color = Color(0xFF17171A), radius = discRadius * 0.11f, center = pivot)
-                drawCircle(
-                    color = Color(0xFF8A8F98),
-                    radius = discRadius * 0.11f,
-                    center = pivot,
-                    style = Stroke(width = discRadius * 0.012f),
+                drawVinylTonearm(
+                    centre = centre, pivot = pivot, tip = tip,
+                    discRadius = discRadius, armAngle = armAngle,
+                    offset = Offset.Zero, widthScale = 1f, shadow = false,
                 )
-                drawCircle(color = Color(0xFF3A3A40), radius = discRadius * 0.045f, center = pivot)
-                // The tube, with a thin highlight along its upper edge.
-                drawLine(
-                    color = tube,
-                    start = pivot,
-                    end = tip,
-                    strokeWidth = discRadius * 0.045f,
-                    cap = StrokeCap.Round,
-                )
-                drawLine(
-                    color = Color.White.copy(alpha = 0.18f),
-                    start = Offset(pivot.x - dirY * discRadius * 0.014f, pivot.y + dirX * discRadius * 0.014f),
-                    end = Offset(tip.x - dirY * discRadius * 0.014f, tip.y + dirX * discRadius * 0.014f),
-                    strokeWidth = discRadius * 0.013f,
-                    cap = StrokeCap.Round,
-                )
-                // The headshell: angled toward the centre like a real
-                // offset headshell, with two silver screws, and the
-                // stylus nub resting on the groove point itself.
-                val toCentre = kotlin.math.atan2(
-                    (centre.y - tip.y).toDouble(),
-                    (centre.x - tip.x).toDouble(),
-                ) * 180.0 / kotlin.math.PI
-                var centreDelta = (toCentre - armAngle) % 360.0
-                if (centreDelta > 180.0) centreDelta -= 360.0
-                if (centreDelta < -180.0) centreDelta += 360.0
-                val shellAngle = armAngle + if (centreDelta >= 0.0) 18f else -18f
-                withTransform({ rotate(shellAngle, tip) }) {
-                    drawRoundRect(
-                        color = Color(0xFF1C1C20),
-                        topLeft = Offset(tip.x - discRadius * 0.04f, tip.y - discRadius * 0.0425f),
-                        size = Size(discRadius * 0.20f, discRadius * 0.085f),
-                        cornerRadius = CornerRadius(discRadius * 0.02f, discRadius * 0.02f),
-                    )
-                    drawCircle(
-                        color = Color(0xFFC0C4CC),
-                        radius = discRadius * 0.009f,
-                        center = Offset(tip.x + discRadius * 0.045f, tip.y - discRadius * 0.02f),
-                    )
-                    drawCircle(
-                        color = Color(0xFFC0C4CC),
-                        radius = discRadius * 0.009f,
-                        center = Offset(tip.x + discRadius * 0.045f, tip.y + discRadius * 0.02f),
-                    )
-                }
-                drawCircle(color = Color(0xFFC0C4CC), radius = discRadius * 0.014f, center = tip)
             }
         }
     }
@@ -683,6 +937,256 @@ private fun VinylTimes(position: PlaybackPosition, durationMs: Long, modifier: M
             style = MaterialTheme.typography.labelMedium,
             color = Color.White.copy(alpha = 0.68f),
         )
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Shared vinyl chrome: the header block, glass pill, transport and actions
+// rows, used by BOTH the portrait page and the dedicated landscape layout
+// so the two shapes never drift apart.
+// ---------------------------------------------------------------------------
+
+/** Artist over title, as the vinyl pages stack them. */
+@Composable
+private fun VinylHeaderBlock(
+    artist: String,
+    title: String,
+    compact: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = artist,
+            style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
+            color = Color.White.copy(alpha = 0.68f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = title,
+            style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = Color.White,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** The glass pill: favourite | menu. */
+@Composable
+private fun VinylGlassPill(
+    showLike: Boolean,
+    liked: Boolean,
+    onToggleLike: () -> Unit,
+    onOpenMenu: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(percent = 50))
+            .background(Color.White.copy(alpha = 0.10f))
+            .glassEdge(RoundedCornerShape(percent = 50))
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (showLike) {
+            IconButton(onClick = onToggleLike) {
+                Icon(
+                    imageVector = if (liked) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                    contentDescription = stringResource(
+                        if (liked) Res.string.remove_from_liked else Res.string.like,
+                    ),
+                    tint = if (liked) VinylEmerald else Color.White,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            Box(
+                Modifier
+                    .width(1.dp)
+                    .height(22.dp)
+                    .background(Color.White.copy(alpha = 0.25f)),
+            )
+        }
+        IconButton(onClick = onOpenMenu) {
+            Icon(
+                imageVector = Icons.Rounded.MoreHoriz,
+                contentDescription = stringResource(Res.string.more),
+                tint = Color.White,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+    }
+}
+
+/** Previous / emerald play-pause / next. */
+@Composable
+private fun VinylTransportRow(
+    isPlaying: Boolean,
+    isLoading: Boolean,
+    previousEnabled: Boolean,
+    nextEnabled: Boolean,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
+    compact: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onPrevious, enabled = previousEnabled) {
+            Icon(
+                painter = painterResource(Res.drawable.ic_player_previous),
+                contentDescription = stringResource(Res.string.widget_previous),
+                tint = if (previousEnabled) Color.White else Color.White.copy(alpha = 0.35f),
+                modifier = Modifier.size(34.dp),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(if (compact) 60.dp else 72.dp)
+                .clip(CircleShape)
+                .background(VinylEmerald),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (isLoading) {
+                CircularProgressIndicator(
+                    color = Color(0xFF04140B),
+                    strokeWidth = 3.dp,
+                    modifier = Modifier.size(30.dp),
+                )
+            } else {
+                IconButton(onClick = onPlayPause, modifier = Modifier.fillMaxSize()) {
+                    Icon(
+                        painter = painterResource(
+                            if (isPlaying) Res.drawable.ic_player_pause else Res.drawable.ic_player_play,
+                        ),
+                        contentDescription = stringResource(
+                            if (isPlaying) Res.string.pause else Res.string.play,
+                        ),
+                        tint = Color(0xFF04140B),
+                        modifier = Modifier.size(36.dp),
+                    )
+                }
+            }
+        }
+        IconButton(onClick = onNext, enabled = nextEnabled) {
+            Icon(
+                painter = painterResource(Res.drawable.ic_player_next),
+                contentDescription = stringResource(Res.string.widget_next),
+                tint = if (nextEnabled) Color.White else Color.White.copy(alpha = 0.35f),
+                modifier = Modifier.size(34.dp),
+            )
+        }
+    }
+}
+
+/** Lyrics, queue, shuffle, repeat (with badge) and the volume bar. */
+@Composable
+private fun VinylActionsRow(
+    lyricsOpen: Boolean,
+    queueOpen: Boolean,
+    shuffleEnabled: Boolean,
+    repeatMode: Int,
+    hideVolumeBar: Boolean,
+    volumeLevel: () -> Float,
+    onToggleLyrics: () -> Unit,
+    onToggleQueue: () -> Unit,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeat: () -> Unit,
+    onVolumeChange: (Float) -> Unit,
+    onVolumeChangeFinished: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        VinylRailButton(
+            highlighted = lyricsOpen,
+            contentDescription = stringResource(
+                if (lyricsOpen) Res.string.close_lyrics else Res.string.open_lyrics,
+            ),
+            onClick = onToggleLyrics,
+        ) {
+            Icon(
+                imageVector = com.music.sonariq.ui.icons.SonariqIcons.LyricsQuote,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        VinylRailButton(
+            highlighted = queueOpen,
+            contentDescription = stringResource(Res.string.up_next),
+            onClick = onToggleQueue,
+        ) {
+            Icon(
+                imageVector = com.music.sonariq.ui.icons.SonariqIcons.Queue,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        VinylRailButton(
+            highlighted = shuffleEnabled,
+            contentDescription = stringResource(
+                if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off,
+            ),
+            onClick = onToggleShuffle,
+        ) {
+            Icon(
+                imageVector = com.music.sonariq.ui.icons.SonariqIcons.Shuffle,
+                contentDescription = null,
+                tint = if (shuffleEnabled) VinylEmerald else Color.White,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        VinylRailButton(
+            highlighted = repeatMode != RepeatModes.OFF,
+            contentDescription = stringResource(
+                when (repeatMode) {
+                    RepeatModes.ONE -> Res.string.repeat_one
+                    RepeatModes.ALL -> Res.string.repeat_all
+                    else -> Res.string.repeat_off
+                },
+            ),
+            onClick = onCycleRepeat,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                if (repeatMode != RepeatModes.ONE) {
+                    Icon(
+                        imageVector = com.music.sonariq.ui.icons.SonariqIcons.Repeat,
+                        contentDescription = null,
+                        tint = if (repeatMode != RepeatModes.OFF) VinylEmerald else Color.White,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                if (repeatMode == RepeatModes.ONE) {
+                    Text(
+                        text = "1",
+                        color = VinylEmerald,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+        }
+        if (!hideVolumeBar) {
+            VinylVolumeBar(
+                level = volumeLevel,
+                onChange = onVolumeChange,
+                onChangeFinished = onVolumeChangeFinished,
+                modifier = Modifier.width(96.dp),
+            )
+        }
     }
 }
 
@@ -818,193 +1322,227 @@ internal fun VinylPlayerScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(
-                    text = artist,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Color.White.copy(alpha = 0.68f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                VinylHeaderBlock(artist = artist, title = title)
+                Spacer(Modifier.height(12.dp))
+                VinylGlassPill(
+                    showLike = showLike,
+                    liked = liked,
+                    onToggleLike = onToggleLike,
+                    onOpenMenu = onOpenMenu,
                 )
                 Spacer(Modifier.height(12.dp))
-                Row(
+                VinylTransportRow(
+                    isPlaying = isPlaying,
+                    isLoading = isLoading,
+                    previousEnabled = previousEnabled,
+                    nextEnabled = nextEnabled,
+                    onPlayPause = onPlayPause,
+                    onNext = onNext,
+                    onPrevious = onPrevious,
+                )
+                Spacer(Modifier.height(10.dp))
+                // The compact actions row that replaced the side rails.
+                VinylActionsRow(
+                    lyricsOpen = lyricsOpen,
+                    queueOpen = queueOpen,
+                    shuffleEnabled = shuffleEnabled,
+                    repeatMode = repeatMode,
+                    hideVolumeBar = hideVolumeBar,
+                    volumeLevel = volumeLevel,
+                    onToggleLyrics = onToggleLyrics,
+                    onToggleQueue = onToggleQueue,
+                    onToggleShuffle = onToggleShuffle,
+                    onCycleRepeat = onCycleRepeat,
+                    onVolumeChange = onVolumeChange,
+                    onVolumeChangeFinished = onVolumeChangeFinished,
+                )
+            }
+        }
+        overlays()
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The dedicated landscape vinyl layout: a purpose-built turntable scene,
+// not the standard landscape layout with a record swapped into its
+// artwork slot. Left, the record alone on its deck, sized by the height
+// on offer; right, the shared vinyl chrome — header and glass pill, the
+// caller's middle content (queue / lyrics), then times, transport and
+// actions, always composed so play/pause is reachable without scrolling.
+// On a phone-height window the paddings and type shrink, and the header
+// folds away while the lyrics are open so the words get the room; the
+// bottom block never folds.
+// ---------------------------------------------------------------------------
+
+@Composable
+internal fun VinylLandscapePlayerScreen(
+    request: ImageRequest,
+    trackKey: String,
+    title: String,
+    artist: String,
+    position: PlaybackPosition,
+    durationMs: Long,
+    isPlaying: Boolean,
+    isLoading: Boolean,
+    previousEnabled: Boolean,
+    nextEnabled: Boolean,
+    shuffleEnabled: Boolean,
+    repeatMode: Int,
+    lyricsOpen: Boolean,
+    queueOpen: Boolean,
+    showLike: Boolean,
+    liked: Boolean,
+    hideVolumeBar: Boolean,
+    volumeLevel: () -> Float,
+    paletteColors: List<Color>,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
+    onSeekFraction: (Float) -> Unit,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeat: () -> Unit,
+    onToggleLyrics: () -> Unit,
+    onToggleQueue: () -> Unit,
+    onToggleLike: () -> Unit,
+    onOpenMenu: () -> Unit,
+    onVolumeChange: (Float) -> Unit,
+    onVolumeChangeFinished: () -> Unit,
+    backdrop: @Composable () -> Unit,
+    middleContent: @Composable () -> Unit,
+    overlays: @Composable () -> Unit,
+    sceneModifier: Modifier = Modifier,
+    modifier: Modifier = Modifier,
+) {
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val panelOpen = lyricsOpen || queueOpen
+
+    Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
+        backdrop()
+        if (!reduceAnimation && !reduceDynamicBlur) {
+            VinylSmokeDrift(colors = paletteColors, modifier = Modifier.fillMaxSize())
+        }
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing),
+            contentAlignment = Alignment.Center,
+        ) {
+            val variant = VinylMath.vinylLandscapeVariant(maxWidth.value, maxHeight.value)
+            val compact = variant == VinylMath.VinylLandscapeVariant.PHONE_COMPACT
+            val pad = if (compact) 8.dp else 16.dp
+            Row(
+                modifier = Modifier
+                    .widthIn(max = LANDSCAPE_PLAYER_MAX_WIDTH)
+                    .fillMaxSize()
+                    .padding(horizontal = pad, vertical = pad),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // Left: the turntable scene, kept clean — no stats
+                // overlay, no visualizer over the record.
+                BoxWithConstraints(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(percent = 50))
-                        .background(Color.White.copy(alpha = 0.10f))
-                        .glassEdge(RoundedCornerShape(percent = 50))
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .weight(0.55f)
+                        .fillMaxHeight()
+                        .then(sceneModifier),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    if (showLike) {
-                        IconButton(onClick = onToggleLike) {
-                            Icon(
-                                imageVector = if (liked) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                                contentDescription = stringResource(
-                                    if (liked) Res.string.remove_from_liked else Res.string.like,
-                                ),
-                                tint = if (liked) VinylEmerald else Color.White,
-                                modifier = Modifier.size(24.dp),
-                            )
-                        }
+                    val density = androidx.compose.ui.platform.LocalDensity.current
+                    val scenePad = if (compact) 4.dp else 8.dp
+                    val diameterDp = with(density) {
+                        VinylMath.vinylLandscapeDiscDiameterPx(
+                            widthPx = maxWidth.toPx(),
+                            heightPx = maxHeight.toPx(),
+                            leftColumnWidthPx = maxWidth.toPx(),
+                            paddingPx = scenePad.toPx(),
+                        ).toDp()
+                    }
+                    if (variant == VinylMath.VinylLandscapeVariant.TABLET && diameterDp > 0.dp) {
+                        // A subtle deck plate under the record.
                         Box(
                             Modifier
-                                .width(1.dp)
-                                .height(22.dp)
-                                .background(Color.White.copy(alpha = 0.25f)),
+                                .size(diameterDp + 28.dp)
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(Color.Black.copy(alpha = 0.18f))
+                                .border(
+                                    width = 1.dp,
+                                    color = Color.White.copy(alpha = 0.04f),
+                                    shape = RoundedCornerShape(24.dp),
+                                ),
                         )
                     }
-                    IconButton(onClick = onOpenMenu) {
-                        Icon(
-                            imageVector = Icons.Rounded.MoreHoriz,
-                            contentDescription = stringResource(Res.string.more),
-                            tint = Color.White,
-                            modifier = Modifier.size(24.dp),
+                    if (diameterDp > 0.dp) {
+                        VinylRecord(
+                            request = request,
+                            position = position,
+                            durationMs = durationMs,
+                            isPlaying = isPlaying && position.advancing,
+                            onSeekFraction = onSeekFraction,
+                            trackKey = trackKey,
+                            title = title,
+                            artist = artist,
+                            armParked = panelOpen,
+                            modifier = Modifier.size(diameterDp),
                         )
                     }
                 }
-                Spacer(Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically,
+                Spacer(Modifier.width(pad))
+                // Right: header, the caller's middle, then the bottom
+                // block — always composed, whatever is open.
+                Column(
+                    modifier = Modifier
+                        .weight(0.45f)
+                        .fillMaxHeight(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    IconButton(onClick = onPrevious, enabled = previousEnabled) {
-                        Icon(
-                            painter = painterResource(Res.drawable.ic_player_previous),
-                            contentDescription = stringResource(Res.string.widget_previous),
-                            tint = if (previousEnabled) Color.White else Color.White.copy(alpha = 0.35f),
-                            modifier = Modifier.size(34.dp),
-                        )
+                    AnimatedVisibility(visible = !(compact && lyricsOpen)) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            VinylHeaderBlock(artist = artist, title = title, compact = compact)
+                            Spacer(Modifier.height(if (compact) 6.dp else 10.dp))
+                            VinylGlassPill(
+                                showLike = showLike,
+                                liked = liked,
+                                onToggleLike = onToggleLike,
+                                onOpenMenu = onOpenMenu,
+                            )
+                        }
                     }
                     Box(
                         modifier = Modifier
-                            .size(72.dp)
-                            .clip(CircleShape)
-                            .background(VinylEmerald),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (isLoading) {
-                            CircularProgressIndicator(
-                                color = Color(0xFF04140B),
-                                strokeWidth = 3.dp,
-                                modifier = Modifier.size(30.dp),
-                            )
-                        } else {
-                            IconButton(onClick = onPlayPause, modifier = Modifier.fillMaxSize()) {
-                                Icon(
-                                    painter = painterResource(
-                                        if (isPlaying) Res.drawable.ic_player_pause else Res.drawable.ic_player_play,
-                                    ),
-                                    contentDescription = stringResource(
-                                        if (isPlaying) Res.string.pause else Res.string.play,
-                                    ),
-                                    tint = Color(0xFF04140B),
-                                    modifier = Modifier.size(36.dp),
-                                )
-                            }
-                        }
-                    }
-                    IconButton(onClick = onNext, enabled = nextEnabled) {
-                        Icon(
-                            painter = painterResource(Res.drawable.ic_player_next),
-                            contentDescription = stringResource(Res.string.widget_next),
-                            tint = if (nextEnabled) Color.White else Color.White.copy(alpha = 0.35f),
-                            modifier = Modifier.size(34.dp),
-                        )
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                // The compact actions row that replaced the side rails.
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    VinylRailButton(
-                        highlighted = lyricsOpen,
-                        contentDescription = stringResource(
-                            if (lyricsOpen) Res.string.close_lyrics else Res.string.open_lyrics,
-                        ),
-                        onClick = onToggleLyrics,
-                    ) {
-                        Icon(
-                            imageVector = com.music.sonariq.ui.icons.SonariqIcons.LyricsQuote,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                    VinylRailButton(
-                        highlighted = queueOpen,
-                        contentDescription = stringResource(Res.string.up_next),
-                        onClick = onToggleQueue,
-                    ) {
-                        Icon(
-                            imageVector = com.music.sonariq.ui.icons.SonariqIcons.Queue,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                    VinylRailButton(
-                        highlighted = shuffleEnabled,
-                        contentDescription = stringResource(
-                            if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off,
-                        ),
-                        onClick = onToggleShuffle,
-                    ) {
-                        Icon(
-                            imageVector = com.music.sonariq.ui.icons.SonariqIcons.Shuffle,
-                            contentDescription = null,
-                            tint = if (shuffleEnabled) VinylEmerald else Color.White,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                    VinylRailButton(
-                        highlighted = repeatMode != RepeatModes.OFF,
-                        contentDescription = stringResource(
-                            when (repeatMode) {
-                                RepeatModes.ONE -> Res.string.repeat_one
-                                RepeatModes.ALL -> Res.string.repeat_all
-                                else -> Res.string.repeat_off
-                            },
-                        ),
-                        onClick = onCycleRepeat,
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            if (repeatMode != RepeatModes.ONE) {
-                                Icon(
-                                    imageVector = com.music.sonariq.ui.icons.SonariqIcons.Repeat,
-                                    contentDescription = null,
-                                    tint = if (repeatMode != RepeatModes.OFF) VinylEmerald else Color.White,
-                                    modifier = Modifier.size(22.dp),
-                                )
-                            }
-                            if (repeatMode == RepeatModes.ONE) {
-                                Text(
-                                    text = "1",
-                                    color = VinylEmerald,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            }
-                        }
-                    }
-                    if (!hideVolumeBar) {
-                        VinylVolumeBar(
-                            level = volumeLevel,
-                            onChange = onVolumeChange,
-                            onChangeFinished = onVolumeChangeFinished,
-                            modifier = Modifier.width(96.dp),
-                        )
-                    }
+                            .weight(1f)
+                            .fillMaxWidth(),
+                    ) { middleContent() }
+                    VinylTimes(
+                        position = position,
+                        durationMs = durationMs,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                    )
+                    Spacer(Modifier.height(if (compact) 4.dp else 8.dp))
+                    VinylTransportRow(
+                        isPlaying = isPlaying,
+                        isLoading = isLoading,
+                        previousEnabled = previousEnabled,
+                        nextEnabled = nextEnabled,
+                        onPlayPause = onPlayPause,
+                        onNext = onNext,
+                        onPrevious = onPrevious,
+                        compact = compact,
+                    )
+                    Spacer(Modifier.height(if (compact) 4.dp else 8.dp))
+                    VinylActionsRow(
+                        lyricsOpen = lyricsOpen,
+                        queueOpen = queueOpen,
+                        shuffleEnabled = shuffleEnabled,
+                        repeatMode = repeatMode,
+                        hideVolumeBar = hideVolumeBar,
+                        volumeLevel = volumeLevel,
+                        onToggleLyrics = onToggleLyrics,
+                        onToggleQueue = onToggleQueue,
+                        onToggleShuffle = onToggleShuffle,
+                        onCycleRepeat = onCycleRepeat,
+                        onVolumeChange = onVolumeChange,
+                        onVolumeChangeFinished = onVolumeChangeFinished,
+                    )
                 }
             }
         }

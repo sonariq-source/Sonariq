@@ -1330,6 +1330,60 @@ fun NowPlayingScreen(
                 },
             )
         }
+        val landscapeMiddleContent: @Composable () -> Unit = {
+                // The right column's two occupants trade places on the
+                // shared page travel: the queue slides over the words
+                // and back, on the same spring as the portrait pages,
+                // instead of cutting between them.
+                AnimatedContent(
+                    targetState = if (queueOpen) PlayerPage.QUEUE else PlayerPage.LYRICS,
+                    transitionSpec = { playerPageTransition(initialState, targetState) },
+                    label = "landscapePlayerPages",
+                    modifier = Modifier.fillMaxSize(),
+                ) { page ->
+                    when (page) {
+                        PlayerPage.QUEUE -> queueContent(false)
+                        else -> {
+                            if (lyricsOpen) {
+                                landscapeLyricsPane()
+                            } else {
+                                Box(Modifier.fillMaxSize()) {
+                                    if (visualizerShown && visualizerCanRun) {
+                                        PlayerVisualizerFull(
+                                            isPlaying = isPlaying,
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
+                                    } else {
+                                        // The whole sheet, not a preview of
+                                        // its first lines: every word is on
+                                        // the column from the first frame.
+                                        landscapeLyricsPane()
+                                    }
+                                    if (swipeHintShown) {
+                                        Icon(
+                                            imageVector = if (swipeHintNext) {
+                                                Icons.Rounded.FastForward
+                                            } else {
+                                                Icons.Rounded.FastRewind
+                                            },
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier
+                                                .align(Alignment.Center)
+                                                .size(20.dp)
+                                                .graphicsLayer {
+                                                    alpha = (abs(swipeSettle.value) / swipeThreshold)
+                                                        .coerceIn(0f, 1f) * 0.85f
+                                                },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            
+        }
         Box(
             modifier = modifier
                 .fillMaxSize()
@@ -1339,6 +1393,57 @@ fun NowPlayingScreen(
               LocalArtworkGlassTint provides glassTint,
               LocalTrackSlideDirection provides slideDirection,
           ) {
+          if (playerStyle == com.music.sonariq.data.settings.PlayerStyle.VINYL) {
+            // Vinyl in landscape gets its own purpose-built turntable
+            // layout: the record alone on the left, the shared vinyl
+            // chrome and this same middle content on the right. The
+            // standard layout's below-artwork fold does not apply here.
+            val vinylPalette = rememberArtworkColors(remoteArt, canvasFrame)
+            VinylLandscapePlayerScreen(
+                request = art.request,
+                trackKey = song.videoId,
+                title = song.title,
+                artist = song.artist,
+                position = position,
+                durationMs = durationMs,
+                isPlaying = isPlaying,
+                isLoading = isLoading || audioVersionSwitching,
+                previousEnabled = !controlsLocked && (hasPrevious || pastRestartPoint),
+                nextEnabled = !controlsLocked && hasNext,
+                shuffleEnabled = shuffleEnabled,
+                repeatMode = repeatMode,
+                lyricsOpen = lyricsOpen,
+                queueOpen = queueOpen,
+                showLike = signedIn && song.localUri == null,
+                liked = likeStatus == LikeStatus.LIKE,
+                hideVolumeBar = hideVolumeBar,
+                volumeLevel = { volume.level.value },
+                paletteColors = vinylPalette.colors,
+                onPlayPause = onPlayPause,
+                onNext = onNext,
+                onPrevious = onPrevious,
+                onSeekFraction = onSeekFraction,
+                onToggleShuffle = onToggleShuffle,
+                onCycleRepeat = onCycleRepeat,
+                onToggleLyrics = toggleLyrics,
+                onToggleQueue = toggleQueue,
+                onToggleLike = onToggleLike,
+                onOpenMenu = onOpenMenu,
+                onVolumeChange = onVolumeChange,
+                onVolumeChangeFinished = onVolumeChangeFinished,
+                backdrop = { backdrop(false, Modifier.fillMaxSize()) },
+                middleContent = landscapeMiddleContent,
+                overlays = playerOverlays,
+                sceneModifier = Modifier
+                    .then(skipSwipeGesture)
+                    .artworkDoubleTapSeek(
+                        enabled = artworkGesturesEnabled,
+                        onSeekBy = { deltaMs ->
+                            onSeek((position.positionMs + deltaMs).coerceAtLeast(0L))
+                        },
+                    ),
+            )
+          } else {
             LandscapePlayerLayout(
                 background = { backgroundModifier -> backdrop(false, backgroundModifier) },
                 artwork = { artworkModifier ->
@@ -1437,59 +1542,7 @@ fun NowPlayingScreen(
                   }
                 },
                 belowArtwork = landscapeBelowArtwork,
-                middle = {
-                    // The right column's two occupants trade places on the
-                    // shared page travel: the queue slides over the words
-                    // and back, on the same spring as the portrait pages,
-                    // instead of cutting between them.
-                    AnimatedContent(
-                        targetState = if (queueOpen) PlayerPage.QUEUE else PlayerPage.LYRICS,
-                        transitionSpec = { playerPageTransition(initialState, targetState) },
-                        label = "landscapePlayerPages",
-                        modifier = Modifier.fillMaxSize(),
-                    ) { page ->
-                        when (page) {
-                            PlayerPage.QUEUE -> queueContent(false)
-                            else -> {
-                                if (lyricsOpen) {
-                                    landscapeLyricsPane()
-                                } else {
-                                    Box(Modifier.fillMaxSize()) {
-                                        if (visualizerShown && visualizerCanRun) {
-                                            PlayerVisualizerFull(
-                                                isPlaying = isPlaying,
-                                                modifier = Modifier.fillMaxSize(),
-                                            )
-                                        } else {
-                                            // The whole sheet, not a preview of
-                                            // its first lines: every word is on
-                                            // the column from the first frame.
-                                            landscapeLyricsPane()
-                                        }
-                                        if (swipeHintShown) {
-                                            Icon(
-                                                imageVector = if (swipeHintNext) {
-                                                    Icons.Rounded.FastForward
-                                                } else {
-                                                    Icons.Rounded.FastRewind
-                                                },
-                                                contentDescription = null,
-                                                tint = Color.White,
-                                                modifier = Modifier
-                                                    .align(Alignment.Center)
-                                                    .size(20.dp)
-                                                    .graphicsLayer {
-                                                        alpha = (abs(swipeSettle.value) / swipeThreshold)
-                                                            .coerceIn(0f, 1f) * 0.85f
-                                                    },
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
+                middle = landscapeMiddleContent,
                 // Lyrics open in landscape is the owner's composition:
                 // the artwork card and the words, nothing else — the
                 // name block and the whole control cluster step aside
@@ -1498,6 +1551,7 @@ fun NowPlayingScreen(
                 // way back to the player.
                 showBelowArtwork = !lyricsOpen,
             )
+          }
             playerOverlays()
           }
         }

@@ -115,6 +115,45 @@ object VinylMath {
         )
     }
 
+    // ---- The dedicated landscape vinyl layout ----
+
+    /** Which shape the dedicated landscape vinyl layout takes. */
+    enum class VinylLandscapeVariant { PHONE_COMPACT, TABLET }
+
+    /**
+     * Height in dp below which the landscape vinyl layout compacts.
+     * Mirrors the standard landscape player's compact threshold
+     * (LANDSCAPE_COMPACT_HEIGHT, 440.dp in LandscapePlayer.kt); duplicated
+     * here so this pure-geometry object stays free of UI dependencies.
+     */
+    const val LANDSCAPE_COMPACT_HEIGHT_DP: Float = 440f
+
+    /** The landscape vinyl variant for a window of [widthDp] by [heightDp]. */
+    fun vinylLandscapeVariant(widthDp: Float, heightDp: Float): VinylLandscapeVariant =
+        if (heightDp < LANDSCAPE_COMPACT_HEIGHT_DP) {
+            VinylLandscapeVariant.PHONE_COMPACT
+        } else {
+            VinylLandscapeVariant.TABLET
+        }
+
+    /**
+     * The landscape turntable's disc diameter in pixels (record plus its
+     * progress ring): sized by the height on offer — the full height less
+     * [paddingPx] on both sides — and never wider than the left column
+     * ([leftColumnWidthPx]). Sane inputs always yield a positive diameter.
+     */
+    fun vinylLandscapeDiscDiameterPx(
+        widthPx: Float,
+        heightPx: Float,
+        leftColumnWidthPx: Float,
+        paddingPx: Float,
+    ): Float {
+        val byHeight = (heightPx - 2f * paddingPx).coerceAtLeast(0f)
+        val byWidth = leftColumnWidthPx.coerceAtLeast(0f)
+        val raw = min(byHeight, byWidth)
+        return if (raw > 0f) raw.coerceAtLeast(1f) else 0f
+    }
+
     /** Linear interpolation between two values; [t] clamped to 0..1. */
     fun lerp(a: Float, b: Float, t: Float): Float {
         val k = t.coerceIn(0f, 1f)
