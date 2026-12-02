@@ -31,6 +31,17 @@ object VinylMath {
         return (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
     }
 
+    /**
+     * The played fraction a point on a straight progress line names:
+     * [xPx] along a line [widthPx] wide, clamped to 0..1; 0 when the
+     * width is unknown. The landscape player's seek line maps touches
+     * through this, the way the ring maps them through [fractionForPoint].
+     */
+    fun fractionForLinearPoint(xPx: Float, widthPx: Float): Float {
+        if (widthPx <= 0f) return 0f
+        return (xPx / widthPx).coerceIn(0f, 1f)
+    }
+
     /** The position a played fraction names, in milliseconds. */
     fun positionForFraction(fraction: Float, durationMs: Long): Long {
         if (durationMs <= 0L) return 0L

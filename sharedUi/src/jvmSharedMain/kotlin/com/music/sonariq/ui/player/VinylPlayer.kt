@@ -772,6 +772,7 @@ internal fun VinylRecord(
     artist: String,
     armParked: Boolean = false,
     onTogglePlayPause: () -> Unit = {},
+    showProgressRing: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
@@ -826,11 +827,22 @@ internal fun VinylRecord(
                     val radius = kotlin.math.sqrt(dx * dx + dy * dy)
                     val ringRadius = size.width / 2f - 7.dp.toPx()
                     // The disc body ends where the VinylDisc padding
-                    // (14.dp inside this box) puts its rim.
-                    val discRadius = size.width / 2f - 14.dp.toPx()
-                    when (
+                    // (14.dp inside this box) puts its rim. With no ring
+                    // drawn (the landscape scene), the whole disc is the
+                    // play/pause target and seeking lives on the line.
+                    val discRadius = if (showProgressRing) {
+                        size.width / 2f - 14.dp.toPx()
+                    } else {
+                        size.width / 2f
+                    }
+                    val target = if (showProgressRing) {
                         VinylMath.tapTarget(radius, discRadius, ringRadius, 30.dp.toPx())
-                    ) {
+                    } else if (radius <= discRadius) {
+                        VinylMath.VinylTapTarget.DISC
+                    } else {
+                        VinylMath.VinylTapTarget.NONE
+                    }
+                    when (target) {
                         VinylMath.VinylTapTarget.DISC -> {
                             // The disc body is the play/pause button.
                             // This detector is the record's own, so the
@@ -841,19 +853,19 @@ internal fun VinylRecord(
                             onTogglePlayPause()
                         }
                         VinylMath.VinylTapTarget.RING -> {
-                            val target = VinylMath.fractionForPoint(dx, dy)
+                            val seekTarget = VinylMath.fractionForPoint(dx, dy)
                             if (reduceAnimation) {
-                                onSeekFraction(target)
+                                onSeekFraction(seekTarget)
                             } else {
                                 scope.launch {
                                     val start = glide ?: VinylMath.fraction(position.positionMs, durationMs)
                                     val anim = androidx.compose.animation.core.Animatable(start)
                                     anim.animateTo(
-                                        target,
+                                        seekTarget,
                                         androidx.compose.animation.core.tween(260, easing = VinylSeekGlideEasing),
                                     ) { glide = value }
                                     glide = null
-                                    onSeekFraction(target)
+                                    onSeekFraction(seekTarget)
                                 }
                             }
                         }
@@ -861,14 +873,16 @@ internal fun VinylRecord(
                     }
                 }
             }
-            .pointerInput(durationMs) {
+            .pointerInput(durationMs, showProgressRing) {
                 detectDragGestures(
                     onDragStart = { offset ->
                         val dx = offset.x - size.width / 2f
                         val dy = offset.y - size.height / 2f
                         val radius = kotlin.math.sqrt(dx * dx + dy * dy)
                         val ringRadius = size.width / 2f - 7.dp.toPx()
-                        if (kotlin.math.abs(radius - ringRadius) <= 30.dp.toPx()) {
+                        if (showProgressRing &&
+                            kotlin.math.abs(radius - ringRadius) <= 30.dp.toPx()
+                        ) {
                             dragFraction = VinylMath.fractionForPoint(dx, dy)
                         }
                     },
@@ -896,6 +910,7 @@ internal fun VinylRecord(
             artist = artist,
             modifier = Modifier.fillMaxSize().padding(14.dp),
         )
+        if (showProgressRing) {
         Canvas(Modifier.fillMaxSize()) {
             val stroke = 4.dp.toPx()
             val inset = stroke / 2f + 5.dp.toPx()
@@ -926,6 +941,7 @@ internal fun VinylRecord(
                 radius = 6.dp.toPx(),
                 center = Offset(size.width / 2f + px, size.height / 2f + py),
             )
+        }
         }
         // The tonearm, drawn last and touch-transparent (a plain Canvas
         // takes no gestures): pivot base and counterweight at the
@@ -987,6 +1003,80 @@ internal fun VinylRecord(
                     modifier = Modifier.size(34.dp),
                 )
             }
+        }
+    }
+}
+
+/**
+ * The landscape player's progress line: a straight emerald progress bar
+ * with a playhead dot, in place of the ring the portrait record wears.
+ * A tap jumps straight to the touched fraction; a drag scrubs the drawn
+ * playhead and seeks on release — both through the same seek path the
+ * ring uses.
+ */
+@Composable
+private fun VinylSeekLine(
+    position: PlaybackPosition,
+    durationMs: Long,
+    onSeekFraction: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var dragFraction by remember { mutableStateOf<Float?>(null) }
+    val shownFraction = dragFraction ?: VinylMath.fraction(position.positionMs, durationMs)
+    Box(
+        modifier = modifier
+            .height(28.dp)
+            .pointerInput(durationMs) {
+                detectTapGestures { offset ->
+                    onSeekFraction(VinylMath.fractionForLinearPoint(offset.x, size.width.toFloat()))
+                }
+            }
+            .pointerInput(durationMs) {
+                detectDragGestures(
+                    onDragStart = { offset ->
+                        dragFraction = VinylMath.fractionForLinearPoint(offset.x, size.width.toFloat())
+                    },
+                    onDragEnd = {
+                        dragFraction?.let { onSeekFraction(it) }
+                        dragFraction = null
+                    },
+                    onDragCancel = { dragFraction = null },
+                ) { change, _ ->
+                    if (dragFraction != null) {
+                        dragFraction = VinylMath.fractionForLinearPoint(
+                            change.position.x,
+                            size.width.toFloat(),
+                        )
+                        change.consume()
+                    }
+                }
+            },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val lineY = size.height / 2f
+            val stroke = 4.dp.toPx()
+            drawLine(
+                color = Color.White.copy(alpha = 0.22f),
+                start = Offset(0f, lineY),
+                end = Offset(size.width, lineY),
+                strokeWidth = stroke,
+                cap = StrokeCap.Round,
+            )
+            if (shownFraction > 0f) {
+                drawLine(
+                    color = VinylEmerald,
+                    start = Offset(0f, lineY),
+                    end = Offset(size.width * shownFraction, lineY),
+                    strokeWidth = stroke,
+                    cap = StrokeCap.Round,
+                )
+            }
+            drawCircle(
+                color = VinylEmerald,
+                radius = 6.dp.toPx(),
+                center = Offset(size.width * shownFraction, lineY),
+            )
         }
     }
 }
@@ -1466,9 +1556,11 @@ internal fun VinylPlayerScreen(
 // The dedicated landscape vinyl layout: a purpose-built turntable scene,
 // not the standard landscape layout with a record swapped into its
 // artwork slot. Left, the record alone on its deck, sized by the height
-// on offer; right, the shared vinyl chrome — header and glass pill, the
-// caller's middle content (queue / lyrics), then times, transport and
-// actions, always composed so play/pause is reachable without scrolling.
+// on offer — no progress ring around it here; progress is a straight
+// line in the bottom block instead. Right, the shared vinyl chrome —
+// header and glass pill, the caller's middle content (queue / lyrics),
+// then the progress line, times, transport and actions, always composed
+// so play/pause is reachable without scrolling.
 // On a phone-height window the paddings and type shrink. In either
 // variant the header folds away while the lyrics are open so the words
 // get the room; the bottom block never folds.
@@ -1583,6 +1675,9 @@ internal fun VinylLandscapePlayerScreen(
                             artist = artist,
                             armParked = panelOpen,
                             onTogglePlayPause = onPlayPause,
+                            // No ring in landscape: progress is the
+                            // line in the right column's bottom block.
+                            showProgressRing = false,
                             modifier = Modifier.size(diameterDp),
                         )
                     }
@@ -1617,6 +1712,12 @@ internal fun VinylLandscapePlayerScreen(
                             .weight(1f)
                             .fillMaxWidth(),
                     ) { middleContent() }
+                    VinylSeekLine(
+                        position = position,
+                        durationMs = durationMs,
+                        onSeekFraction = onSeekFraction,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                    )
                     VinylTimes(
                         position = position,
                         durationMs = durationMs,
