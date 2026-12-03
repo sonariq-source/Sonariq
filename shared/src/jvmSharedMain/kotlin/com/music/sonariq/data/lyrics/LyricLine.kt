@@ -47,6 +47,32 @@ data class LyricWord(
     }
 
     /**
+     * How far through this word the singing has got, 0..1.
+     *
+     * [charsSungAt] stated as a share of the word rather than a count of its
+     * letters: the same pacing — linear over the word's own span where nobody
+     * split it, syllable by syllable where they did, resting on a syllable
+     * boundary through a pause between two — divided by the word's length, so
+     * the fill rule lives in exactly one place and this does not recount it.
+     *
+     * Two cases that count cannot speak for, settled here instead. A word
+     * with no honest duration ([endMs] at or before [startMs]) has no span to
+     * fill across, so it is discrete: unsung before its stamp, sung from it —
+     * no fraction is manufactured for a span that is not there. And an empty
+     * word has no letters to divide by, so its fraction is read straight off
+     * its span; [charsSungAt] stays 0 for it either way, there being nothing
+     * to count.
+     */
+    fun fillFractionAt(positionMs: Long): Float {
+        if (endMs <= startMs) return if (positionMs < startMs) 0f else 1f
+        if (text.isEmpty()) {
+            val span = (endMs - startMs).toFloat()
+            return ((positionMs - startMs) / span).coerceIn(0f, 1f)
+        }
+        return (charsSungAt(positionMs) / text.length).coerceIn(0f, 1f)
+    }
+
+    /**
      * This word with every character [drop] matches taken out of its text, and
      * the syllables moved to keep covering the same letters. Null if nothing
      * is left.
