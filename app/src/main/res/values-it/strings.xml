@@ -1631,7 +1631,7 @@
     <string name="ai_dj_title">AI DJ</string>
     <string name="ai_dj_subtitle">Lascia che l\'AI scelga una transizione in stile DJ per ogni coppia di brani</string>
     <string name="player_style">Stile del player</string>
-    <string name="player_style_subtitle">Come In riproduzione presenta il brano</string>
+    <string name="player_style_subtitle">Giradischi in vinile in orizzontale · In verticale mostra sempre la copertina quadrata</string>
     <string name="player_style_ambient">Ambientale</string>
     <string name="player_style_vinyl">Disco in vinile</string>
     <string name="live_theme">Tema animato</string>

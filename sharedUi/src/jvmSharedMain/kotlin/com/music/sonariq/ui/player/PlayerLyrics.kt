@@ -262,15 +262,15 @@ private const val LYRICS_DIMMED_SCRIM_ALPHA = 0.45f
  * search highlights. SonariqLime's value, mirrored here because sharedUi
  * cannot see the app module's theme.
  */
-private val LyricLime = Color(0xFF1DB954)
+private val LyricLime = Color(0xFFFFFFFF)
 
 /**
  * The two voices of duet karaoke mode, from the Prism palette — coral for the
  * lead half, orchid for the harmony half. Same hexes as the app's theme and
  * the TV ambient glow; mirrored here because sharedUi cannot see them.
  */
-private val DuetLeadTint = Color(0xFF8EF5BD)
-private val DuetHarmonyTint = Color(0xFF35E887)
+private val DuetLeadTint = Color(0xFFE8E8E8)
+private val DuetHarmonyTint = Color(0xFFFFFFFF)
 
 /**
  * How far the bloom spreads off a letter. Tight, because it is a letter's worth

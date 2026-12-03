@@ -16,20 +16,20 @@ enum class AccentColor(
 ) {
     // Identifiers retained for preference compatibility; the actual palette
     // is the emerald family, from deep emerald to pale mint.
-    LIME(0xFF1DB954, 0xFF147A3D),
-    EMERALD(0xFF35E887, 0xFF0E7A44),
-    TEAL(0xFF3ECF8E, 0xFF177A52),
-    GREEN(0xFF8EF5BD, 0xFF2E7D46),
-    YELLOW(0xFFB9E769, 0xFF5F7A12),
-    AMBER(0xFF7ED491, 0xFF3E7A34),
+    LIME(0xFFFFFFFF, 0xFF111111),
+    EMERALD(0xFFE5E5E5, 0xFF1A1A1A),
+    TEAL(0xFFCCCCCC, 0xFF242424),
+    GREEN(0xFFBFBFBF, 0xFF2E2E2E),
+    YELLOW(0xFFA6A6A6, 0xFF383838),
+    AMBER(0xFF8C8C8C, 0xFF424242),
 
     // The holiday set: offered by the picker only while the winter theme is
     // in force, and handed out by the Advent calendar. They stay applied once
     // chosen — a colour the listener picked is never taken back when the
     // season ends.
-    PINE(0xFF3FA46A, 0xFF1E6B3C, holiday = true),
-    CRANBERRY(0xFFE2546B, 0xFFB91F3D, holiday = true),
-    GOLD(0xFFF2C14E, 0xFF9A7200, holiday = true),
+    PINE(0xFFD9D9D9, 0xFF1E1E1E, holiday = true),
+    CRANBERRY(0xFFF2F2F2, 0xFF141414, holiday = true),
+    GOLD(0xFFEDEDED, 0xFF292929, holiday = true),
 }
 /**
  * Stored name back to an accent. Anything unknown — a fresh install, a

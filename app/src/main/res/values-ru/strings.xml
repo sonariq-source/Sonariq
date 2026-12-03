@@ -1724,7 +1724,7 @@
     <string name="ai_dj_title">AI DJ</string>
     <string name="ai_dj_subtitle">Позвольте ИИ выбирать переход в стиле DJ для каждой пары песен</string>
     <string name="player_style">Стиль плеера</string>
-    <string name="player_style_subtitle">Как экран воспроизведения показывает трек</string>
+    <string name="player_style_subtitle">Виниловый проигрыватель в альбомной ориентации · В портретной всегда квадратная обложка</string>
     <string name="player_style_ambient">Атмосферный</string>
     <string name="player_style_vinyl">Виниловая пластинка</string>
     <string name="live_theme">Живая тема</string>

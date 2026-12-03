@@ -1692,7 +1692,7 @@
     <string name="ai_dj_title">AI DJ</string>
     <string name="ai_dj_subtitle">AI को गानों की हर जोड़ी के लिए DJ-शैली का ट्रांज़िशन चुनने दें</string>
     <string name="player_style">प्लेयर शैली</string>
-    <string name="player_style_subtitle">Now Playing गाना कैसे दिखाता है</string>
+    <string name="player_style_subtitle">लैंडस्केप में विनाइल टर्नटेबल · पोर्ट्रेट में हमेशा वर्गाकार आर्टवर्क दिखता है</string>
     <string name="player_style_ambient">एम्बिएंट</string>
     <string name="player_style_vinyl">विनाइल रिकॉर्ड</string>
     <string name="live_theme">लाइव थीम</string>

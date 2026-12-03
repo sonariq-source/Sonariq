@@ -103,7 +103,8 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-private val VinylEmerald = Color(0xFF1DB954)
+// Monochrome structure: the record's progress accents are white.
+private val VinylEmerald = Color(0xFFFFFFFF)
 private val VinylSeekGlideEasing = androidx.compose.animation.core.CubicBezierEasing(0.23f, 1f, 0.32f, 1f)
 
 private fun vinylFormatTime(ms: Long): String {
@@ -378,7 +379,7 @@ private fun rememberVinylRotation(isPlaying: Boolean): Float {
 /**
  * The designed label that stands in whenever a track has no usable
  * artwork: a printed record label like a real pressing — solid deep
- * emerald, the brand name in small caps near the top, and the track's
+ * charcoal, the brand name in small caps near the top, and the track's
  * title and artist printed below the spindle hole. The record is never
  * blank.
  */
@@ -391,7 +392,7 @@ private fun VinylFallbackLabel(
     Box(
         modifier = modifier
             .clip(CircleShape)
-            .background(Color(0xFF0E3B24)),
+            .background(Color(0xFF161616)),
     ) {
         Canvas(Modifier.fillMaxSize()) {
             drawCircle(
@@ -780,6 +781,7 @@ internal fun VinylRecord(
     val scope = rememberCoroutineScope()
     var glide by remember { mutableStateOf<Float?>(null) }
     var dragFraction by remember { mutableStateOf<Float?>(null) }
+    var glideJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     // The play/pause glyph flash over the label after a disc-body tap:
     // true shows the play glyph (playback just started), false the pause
     // glyph, null nothing. It clears itself well under a second later.
@@ -792,6 +794,16 @@ internal fun VinylRecord(
             delay(550)
             glyphFlash = null
         }
+    }
+    // A track change retires every in-flight gesture: a glide launched
+    // against the old track must never land its seek on the new one, and a
+    // half-finished drag must not carry its fraction across the change.
+    LaunchedEffect(trackKey) {
+        glideJob?.cancel()
+        glideJob = null
+        glide = null
+        dragFraction = null
+        glyphFlash = null
     }
     var sizePx by remember { mutableStateOf(Size.Zero) }
     val liveFraction = VinylMath.fraction(position.positionMs, durationMs)
@@ -854,10 +866,12 @@ internal fun VinylRecord(
                         }
                         VinylMath.VinylTapTarget.RING -> {
                             val seekTarget = VinylMath.fractionForPoint(dx, dy)
-                            if (reduceAnimation) {
+                            if (!VinylMath.canSeek(durationMs)) {
+                                // Unknown duration: a fraction names nothing.
+                            } else if (reduceAnimation) {
                                 onSeekFraction(seekTarget)
                             } else {
-                                scope.launch {
+                                glideJob = scope.launch {
                                     val start = glide ?: VinylMath.fraction(position.positionMs, durationMs)
                                     val anim = androidx.compose.animation.core.Animatable(start)
                                     anim.animateTo(
@@ -887,7 +901,7 @@ internal fun VinylRecord(
                         }
                     },
                     onDragEnd = {
-                        dragFraction?.let { onSeekFraction(it) }
+                        dragFraction?.let { if (VinylMath.canSeek(durationMs)) onSeekFraction(it) }
                         dragFraction = null
                     },
                     onDragCancel = { dragFraction = null },
@@ -1028,7 +1042,9 @@ private fun VinylSeekLine(
             .height(28.dp)
             .pointerInput(durationMs) {
                 detectTapGestures { offset ->
-                    onSeekFraction(VinylMath.fractionForLinearPoint(offset.x, size.width.toFloat()))
+                    if (VinylMath.canSeek(durationMs)) {
+                        onSeekFraction(VinylMath.fractionForLinearPoint(offset.x, size.width.toFloat()))
+                    }
                 }
             }
             .pointerInput(durationMs) {
@@ -1037,7 +1053,7 @@ private fun VinylSeekLine(
                         dragFraction = VinylMath.fractionForLinearPoint(offset.x, size.width.toFloat())
                     },
                     onDragEnd = {
-                        dragFraction?.let { onSeekFraction(it) }
+                        dragFraction?.let { if (VinylMath.canSeek(durationMs)) onSeekFraction(it) }
                         dragFraction = null
                     },
                     onDragCancel = { dragFraction = null },
@@ -1215,7 +1231,7 @@ private fun VinylTransportRow(
         ) {
             if (isLoading) {
                 CircularProgressIndicator(
-                    color = Color(0xFF04140B),
+                    color = Color(0xFF000000),
                     strokeWidth = 3.dp,
                     modifier = Modifier.size(30.dp),
                 )
@@ -1228,7 +1244,7 @@ private fun VinylTransportRow(
                         contentDescription = stringResource(
                             if (isPlaying) Res.string.pause else Res.string.play,
                         ),
-                        tint = Color(0xFF04140B),
+                        tint = Color(0xFF000000),
                         modifier = Modifier.size(36.dp),
                     )
                 }
@@ -1363,230 +1379,6 @@ private fun VinylActionsRow(
 // clean view instead: the square artwork and the words are all that
 // stay, the bottom stack leaves, and a floating lyrics button over the
 // artwork's corner is the way back.
-// ---------------------------------------------------------------------------
-
-@Composable
-internal fun VinylPlayerScreen(
-    request: ImageRequest,
-    trackKey: String,
-    title: String,
-    artist: String,
-    position: PlaybackPosition,
-    durationMs: Long,
-    isPlaying: Boolean,
-    isLoading: Boolean,
-    previousEnabled: Boolean,
-    nextEnabled: Boolean,
-    shuffleEnabled: Boolean,
-    repeatMode: Int,
-    lyricsOpen: Boolean,
-    queueOpen: Boolean,
-    showLike: Boolean,
-    liked: Boolean,
-    hideVolumeBar: Boolean,
-    volumeLevel: () -> Float,
-    paletteColors: List<Color>,
-    onPlayPause: () -> Unit,
-    onNext: () -> Unit,
-    onPrevious: () -> Unit,
-    onSeekFraction: (Float) -> Unit,
-    onToggleShuffle: () -> Unit,
-    onCycleRepeat: () -> Unit,
-    onToggleLyrics: () -> Unit,
-    onToggleQueue: () -> Unit,
-    onToggleLike: () -> Unit,
-    onOpenMenu: () -> Unit,
-    onVolumeChange: (Float) -> Unit,
-    onVolumeChangeFinished: () -> Unit,
-    backdrop: @Composable () -> Unit,
-    panelContent: @Composable () -> Unit,
-    overlays: @Composable () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
-    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val panelOpen = lyricsOpen || queueOpen
-    // Lyrics open is the clean view: only the square artwork and the
-    // words stay on screen. The queue keeps the full chrome, as before.
-    val lyricsOnly = lyricsOpen
-    val topVisual = VinylMath.lyricsTopVisual(
-        landscape = false,
-        lyricsOpen = lyricsOpen,
-        queueOpen = queueOpen,
-    )
-
-    Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
-        backdrop()
-        if (!reduceAnimation && !reduceDynamicBlur) {
-            VinylSmokeDrift(colors = paletteColors, modifier = Modifier.fillMaxSize())
-        }
-        Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .pointerInput(panelOpen) {
-                        var total = 0f
-                        detectVerticalDragGestures(
-                            onDragStart = { total = 0f },
-                            onDragEnd = {
-                                if (!panelOpen && total < -48.dp.toPx()) onToggleLyrics()
-                                if (panelOpen && total > 48.dp.toPx()) {
-                                    if (lyricsOpen) onToggleLyrics() else onToggleQueue()
-                                }
-                            },
-                        ) { _, dragAmount -> total += dragAmount }
-                    },
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                val density = androidx.compose.ui.platform.LocalDensity.current
-                val fullDiscDp = with(density) {
-                    VinylMath.centredDiscGeometry(
-                        widthPx = maxWidth.toPx(),
-                        heightPx = maxHeight.toPx(),
-                        verticalReservePx = with(density) { 30.dp.toPx() },
-                        ringGapPx = with(density) { 7.dp.toPx() },
-                    ).ringDiameter.toDp()
-                }
-                val discDp by animateDpAsState(
-                    targetValue = if (panelOpen) minOf(fullDiscDp, 132.dp) else fullDiscDp,
-                    animationSpec = if (reduceAnimation) tween(120) else tween(420),
-                    label = "vinylDiscSize",
-                )
-                Box {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        when (topVisual) {
-                            VinylMath.LyricsTopVisual.SQUARE_ARTWORK -> {
-                                // The clean lyrics view borrows the
-                                // standard player's square artwork: the
-                                // track's cover as a plain rounded square
-                                // in the record's shrunken footprint,
-                                // inert like the header thumbnail. The
-                                // progress ring belongs to the record, so
-                                // it does not follow the square — no ring,
-                                // no tonearm, no mini record here.
-                                SlidingArtworkImage(
-                                    request = request,
-                                    modifier = Modifier
-                                        .size(discDp)
-                                        .clip(RoundedCornerShape(12.dp)),
-                                )
-                            }
-                            VinylMath.LyricsTopVisual.RECORD -> VinylRecord(
-                                request = request,
-                                position = position,
-                                durationMs = durationMs,
-                                isPlaying = isPlaying && position.advancing,
-                                onSeekFraction = onSeekFraction,
-                                trackKey = trackKey,
-                                title = title,
-                                artist = artist,
-                                armParked = panelOpen,
-                                onTogglePlayPause = onPlayPause,
-                                modifier = Modifier.size(discDp),
-                            )
-                        }
-                        if (!panelOpen) {
-                            VinylTimes(
-                                position = position,
-                                durationMs = durationMs,
-                                modifier = Modifier.width(discDp).padding(horizontal = 6.dp),
-                            )
-                        }
-                    }
-                    if (lyricsOnly) {
-                        // The way back in the clean view: with the
-                        // actions row gone, a floating lyrics button
-                        // rides the record's top corner and closes the
-                        // panel, restoring the full player.
-                        VinylRailButton(
-                            highlighted = true,
-                            contentDescription = stringResource(Res.string.close_lyrics),
-                            onClick = onToggleLyrics,
-                            modifier = Modifier.align(Alignment.TopEnd),
-                        ) {
-                            Icon(
-                                imageVector = com.music.sonariq.ui.icons.SonariqIcons.LyricsQuote,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
-                    }
-                }
-            }
-            if (panelOpen) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .weight(1.4f)
-                        .padding(vertical = 8.dp),
-                ) { panelContent() }
-            }
-            // Bottom stack: artist, title, glass pill, transport, actions.
-            // In the lyrics-only view the whole stack leaves the screen
-            // (collapsed, not dimmed) so the panel takes its room.
-            AnimatedVisibility(visible = !lyricsOnly) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                VinylHeaderBlock(artist = artist, title = title)
-                Spacer(Modifier.height(12.dp))
-                VinylGlassPill(
-                    showLike = showLike,
-                    liked = liked,
-                    onToggleLike = onToggleLike,
-                    onOpenMenu = onOpenMenu,
-                )
-                Spacer(Modifier.height(12.dp))
-                VinylTransportRow(
-                    isPlaying = isPlaying,
-                    isLoading = isLoading,
-                    previousEnabled = previousEnabled,
-                    nextEnabled = nextEnabled,
-                    onPlayPause = onPlayPause,
-                    onNext = onNext,
-                    onPrevious = onPrevious,
-                )
-                Spacer(Modifier.height(10.dp))
-                // The compact actions row that replaced the side rails.
-                VinylActionsRow(
-                    lyricsOpen = lyricsOpen,
-                    queueOpen = queueOpen,
-                    shuffleEnabled = shuffleEnabled,
-                    repeatMode = repeatMode,
-                    hideVolumeBar = hideVolumeBar,
-                    volumeLevel = volumeLevel,
-                    onToggleLyrics = onToggleLyrics,
-                    onToggleQueue = onToggleQueue,
-                    onToggleShuffle = onToggleShuffle,
-                    onCycleRepeat = onCycleRepeat,
-                    onVolumeChange = onVolumeChange,
-                    onVolumeChangeFinished = onVolumeChangeFinished,
-                )
-            }
-            }
-        }
-        overlays()
-    }
-}
-
-// ---------------------------------------------------------------------------
-// The dedicated landscape vinyl layout: a purpose-built turntable scene,
-// not the standard landscape layout with a record swapped into its
-// artwork slot. Left, the record alone on its deck, sized by the height
-// on offer — no progress ring around it here; progress is a straight
-// line in the bottom block instead. Right, the shared vinyl chrome —
-// header and glass pill, the caller's middle content (queue / lyrics),
-// then the progress line, times, transport and actions, always composed
-// so play/pause is reachable without scrolling.
-// On a phone-height window the paddings and type shrink. In either
-// variant the header folds away while the lyrics are open so the words
-// get the room; the bottom block never folds.
 // ---------------------------------------------------------------------------
 
 @Composable
@@ -1819,8 +1611,8 @@ private fun VinylSmokeDrift(colors: List<Color>, modifier: Modifier = Modifier) 
         ),
         label = "vinylSmokeDrift",
     )
-    val first = colors.getOrNull(1) ?: Color(0xFF1DB954)
-    val second = colors.getOrNull(2) ?: Color(0xFF0E3B24)
+    val first = colors.getOrNull(1) ?: Color(0xFFFFFFFF)
+    val second = colors.getOrNull(2) ?: Color(0xFF161616)
     Box(
         modifier = modifier.graphicsLayer {
             translationX = (drift - 0.5f) * 60.dp.toPx()

@@ -201,7 +201,7 @@ fun Modifier.liquidGlass(shape: CornerBasedShape, tint: Color? = null): Modifier
     val surfaceTintColor = tint ?: if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
         Color(0xFFFAFAFA)
     } else {
-        Color(0xFF17251D)
+        Color(0xFF1C1C1C)
     }
 
     return drawBackdrop(

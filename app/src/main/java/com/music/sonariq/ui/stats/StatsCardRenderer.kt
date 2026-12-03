@@ -212,13 +212,13 @@ private data class SongRow(
 )
 
 /** The emerald share-card palette, matching the app's glass tone and accents. */
-private val DeepBase = Color(0xFF0D1511)
-private val GlassTone = Color(0xFF17251D)
-private val Emerald = Color(0xFF1DB954)
-private val Bright = Color(0xFF35E887)
-private val Mint = Color(0xFF8EF5BD)
+private val DeepBase = Color(0xFF0A0A0A)
+private val GlassTone = Color(0xFF1C1C1C)
+private val Emerald = Color(0xFFFFFFFF)
+private val Bright = Color(0xFFFFFFFF)
+private val Mint = Color(0xFFE8E8E8)
 private val Ink = Color.White
-private val InkDim = Color(0xFFA1B0A6)
+private val InkDim = Color(0xFF9E9E9E)
 private val InkFaint = Color(0xFF68766D)
 
 @Composable
@@ -228,7 +228,7 @@ private fun StatsCard(data: StatsCardData) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color(0xFF080D0B)),
+            .background(Color(0xFF000000)),
     ) {
         // Sonariq green wash: lime light from the top, deep green pooling at
         // the foot. Linear gradients need no measurement, so the backdrop is
@@ -239,7 +239,7 @@ private fun StatsCard(data: StatsCardData) {
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            Color(0xFF1DB954).copy(alpha = 0.22f),
+                            Color(0xFFFFFFFF).copy(alpha = 0.22f),
                             Color.Transparent,
                             Color(0xFF1A2E05).copy(alpha = 0.60f),
                         ),
@@ -252,9 +252,9 @@ private fun StatsCard(data: StatsCardData) {
                 .background(
                     Brush.horizontalGradient(
                         listOf(
-                            Color(0xFF1DB954).copy(alpha = 0.06f),
+                            Color(0xFFFFFFFF).copy(alpha = 0.06f),
                             Color.Transparent,
-                            Color(0xFF0E7A44).copy(alpha = 0.10f),
+                            Color(0xFFBFBFBF).copy(alpha = 0.10f),
                         ),
                     ),
                 ),
@@ -264,7 +264,7 @@ private fun StatsCard(data: StatsCardData) {
             Modifier
                 .fillMaxWidth()
                 .height(6.dp)
-                .background(Brush.horizontalGradient(listOf(Color(0xFF1DB954), Color(0xFF0E7A44)))),
+                .background(Brush.horizontalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFBFBFBF)))),
         )
 
         // The content sits in one glass panel with uniform 28dp corners

@@ -1675,7 +1675,7 @@
     <string name="ai_dj_title">AI DJ</string>
     <string name="ai_dj_subtitle">ให้ AI เลือกการเปลี่ยนเพลงสไตล์ DJ สำหรับเพลงแต่ละคู่</string>
     <string name="player_style">สไตล์เครื่องเล่น</string>
-    <string name="player_style_subtitle">หน้ากำลังเล่นแสดงเพลงอย่างไร</string>
+    <string name="player_style_subtitle">เครื่องเล่นไวนิลในแนวนอน · แนวตั้งจะแสดงภาพสี่เหลี่ยมเสมอ</string>
     <string name="player_style_ambient">แอมเบียนต์</string>
     <string name="player_style_vinyl">แผ่นเสียงไวนิล</string>
     <string name="live_theme">ธีมเคลื่อนไหว</string>

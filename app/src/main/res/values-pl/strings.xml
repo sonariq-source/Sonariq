@@ -1731,7 +1731,7 @@
     <string name="ai_dj_title">AI DJ</string>
     <string name="ai_dj_subtitle">Pozwól AI wybrać przejście w stylu DJ dla każdej pary utworów</string>
     <string name="player_style">Styl odtwarzacza</string>
-    <string name="player_style_subtitle">Jak ekran odtwarzania prezentuje utwór</string>
+    <string name="player_style_subtitle">Gramofon winylowy w poziomie · W pionie zawsze pokazuje kwadratową okładkę</string>
     <string name="player_style_ambient">Otoczenie</string>
     <string name="player_style_vinyl">Płyta winylowa</string>
     <string name="live_theme">Motyw na żywo</string>

@@ -139,7 +139,7 @@ private const val BLOB_RADIUS_FRACTION = 0.55f
 private const val BLOB_ALPHA = 0.9f
 private const val PALETTE_FADE_MS = 900
 
-private val CanvasBase = Color(0xFF080D0B)
+private val CanvasBase = Color(0xFF000000)
 
 private val FallbackCanvasColours = listOf(
     Color(0xFF1D5C4D),

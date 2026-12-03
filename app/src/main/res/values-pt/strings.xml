@@ -1696,7 +1696,7 @@
     <string name="ai_dj_title">AI DJ</string>
     <string name="ai_dj_subtitle">Deixe a IA escolher uma transição em estilo DJ para cada par de músicas</string>
     <string name="player_style">Estilo do player</string>
-    <string name="player_style_subtitle">Como o ecrã de reprodução apresenta a música</string>
+    <string name="player_style_subtitle">Toca-discos de vinil na horizontal · No retrato mostra sempre a capa quadrada</string>
     <string name="player_style_ambient">Ambiente</string>
     <string name="player_style_vinyl">Disco de vinil</string>
     <string name="live_theme">Tema animado</string>

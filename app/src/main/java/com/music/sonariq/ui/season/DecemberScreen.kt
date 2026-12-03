@@ -744,7 +744,7 @@ fun DecemberHomeCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
                     Icon(
                         Icons.Rounded.CardGiftcard,
                         contentDescription = null,
-                        tint = Color(0xFFF2C14E),
+                        tint = Color(0xFFEDEDED),
                         modifier = Modifier.size(19.dp),
                     )
                 }
@@ -766,7 +766,7 @@ fun DecemberHomeCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 text = "Open December",
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.W700,
-                color = Color(0xFFF2C14E),
+                color = Color(0xFFEDEDED),
                 modifier = Modifier.padding(top = 10.dp),
             )
         }

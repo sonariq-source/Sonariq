@@ -39,8 +39,8 @@ import kotlin.math.sin
  */
 
 /** Sonariq's lime and green — the same stops the app theme uses (SonariqLime / SonariqGreen). */
-private val VisualizerLime = Color(0xFF1DB954)
-private val VisualizerGreen = Color(0xFF35E887)
+private val VisualizerLime = Color(0xFFFFFFFF)
+private val VisualizerGreen = Color(0xFFFFFFFF)
 
 /** Bars drawn by the spectrum and circular styles. */
 private const val VISUALIZER_BARS = 48

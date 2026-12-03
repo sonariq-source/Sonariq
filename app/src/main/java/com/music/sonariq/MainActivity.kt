@@ -72,6 +72,7 @@ import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.History
@@ -1216,17 +1217,22 @@ private fun SonariqApp(
     val exploreLabel = stringResource(R.string.explore)
     val libraryLabel = stringResource(R.string.library)
     val searchLabel = stringResource(R.string.search)
+    val settingsLabel = stringResource(R.string.settings)
     val historyLabel = stringResource(R.string.history)
     val replayLabel = stringResource(R.string.replay)
     val insightsLabel = stringResource(R.string.discovery_insights_title)
     val queueLabel = stringResource(R.string.queue)
     val sharedLinkLabel = stringResource(R.string.shared_link)
-    val tabs = remember(homeLabel, exploreLabel, libraryLabel, searchLabel) {
+    // The beta18 dock: exactly three destinations — Home, Library and
+    // Settings. Explore and Search are no longer tabs; their pages still
+    // exist and stay reachable from inside the app. Settings is a
+    // destination, not a pager page: the tab handler below opens the
+    // same Settings page the account button opens.
+    val tabs = remember(homeLabel, libraryLabel, settingsLabel) {
         listOf(
             BottomTab(homeLabel, SonariqIcons.Home),
-            BottomTab(exploreLabel, SonariqIcons.TabExplore),
             BottomTab(libraryLabel, SonariqIcons.TabLibrary),
-            BottomTab(searchLabel, SonariqIcons.TabSearch),
+            BottomTab(settingsLabel, Icons.Rounded.Settings),
         )
     }
 
@@ -1236,11 +1242,15 @@ private fun SonariqApp(
     // The list keeps the TAB_* index of each entry so the rest of the file —
     // which reasons in those constants — never has to change.
     val offlineMode by AppSettings.offlineMode.collectAsStateWithLifecycle()
-    val visibleTabs = remember(tabs, offlineMode) {
-        tabs.mapIndexedNotNull { index, tab ->
-            if (offlineMode && (index == TAB_EXPLORE || index == TAB_SEARCH)) null
-            else index to tab
-        }
+    // The dock's entries, mapped to the constants the rest of the file
+    // reasons in. Home and Library are pager tabs; Settings carries the
+    // TAB_SETTINGS sentinel the tab handler intercepts.
+    val visibleTabs = remember(tabs) {
+        listOf(
+            TAB_HOME to tabs[0],
+            TAB_LIBRARY to tabs[1],
+            TAB_SETTINGS to tabs[2],
+        )
     }
     // Toggling the mode on while sitting on a hidden tab must not strand the
     // page on content that no longer exists.
@@ -3907,8 +3917,11 @@ private fun SonariqApp(
                         detail != null && detailActiveShelf != null -> detailActiveShelf?.title.orEmpty()
                         detail != null -> detail.title
                         selectedMoodGenre != null -> selectedMoodGenre?.title.orEmpty()
-                        else -> tabs[selectedTab].let {
-                            if (it.label == "Play") stringResource(R.string.listen_now) else it.label
+                        else -> when (selectedTab) {
+                            TAB_HOME -> homeLabel
+                            TAB_LIBRARY -> libraryLabel
+                            TAB_EXPLORE -> exploreLabel
+                            else -> searchLabel
                         }
                     },
                     // Every page, in either material, uses separated floating
@@ -4230,6 +4243,13 @@ private fun SonariqApp(
                     val index = visibleTabs.getOrNull(visibleIndex)?.first ?: return@onTabSelected
                     viewModel.clearDetail()
                     viewModel.closeMoodGenre()
+                    if (index == TAB_SETTINGS) {
+                        // Settings is a dock destination: it opens the
+                        // same Settings page as the account button, over
+                        // whichever tab is showing.
+                        showSettings = true
+                        return@onTabSelected
+                    }
                     showSettings = false
                     showAccountScrobbling = false
                     showSources = false
@@ -4257,7 +4277,11 @@ private fun SonariqApp(
                 // the offline-mode filter above.
                 val barTabs = visibleTabs.map { it.second }
                 val barSelectedIndex =
-                    visibleTabs.indexOfFirst { it.first == selectedTab }.coerceAtLeast(0)
+                    if (showSettings) {
+                        visibleTabs.indexOfFirst { it.first == TAB_SETTINGS }.coerceAtLeast(0)
+                    } else {
+                        visibleTabs.indexOfFirst { it.first == selectedTab }.coerceAtLeast(0)
+                    }
 
                 // The bottom stack's glass tint: the playing track's artwork
                 // colour, handed to the mini player and the navigation bar
@@ -5996,6 +6020,9 @@ private const val TAB_HOME = 0
 private const val TAB_EXPLORE = 1
 private const val TAB_LIBRARY = 2
 private const val TAB_SEARCH = 3
+
+/** Dock-only sentinel for the Settings destination; never a pager tab. */
+private const val TAB_SETTINGS = 4
 
 /**
  * What a tab's key is prefixed with in the content switcher above.

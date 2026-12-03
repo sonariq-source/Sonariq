@@ -1590,67 +1590,10 @@ fun NowPlayingScreen(
         else -> true
     }
 
-    // ---- Portrait vinyl: the dedicated full-screen vinyl page ----
-    // Landscape has already returned above, so reaching here with the
-    // vinyl style means the portrait vinyl composition replaces the
-    // standard page body wholesale, on the same state and callbacks.
-    if (playerStyle == com.music.sonariq.data.settings.PlayerStyle.VINYL) {
-        val vinylPalette = rememberArtworkColors(remoteArt, canvasFrame)
-        Box(
-            modifier = modifier
-                .fillMaxSize()
-                .background(Color.Black),
-        ) {
-          CompositionLocalProvider(
-              LocalArtworkGlassTint provides glassTint,
-              LocalTrackSlideDirection provides slideDirection,
-          ) {
-            VinylPlayerScreen(
-                request = art.request,
-                trackKey = song.videoId,
-                title = song.title,
-                artist = song.artist,
-                position = position,
-                durationMs = durationMs,
-                isPlaying = isPlaying,
-                isLoading = isLoading || audioVersionSwitching,
-                previousEnabled = !controlsLocked && (hasPrevious || pastRestartPoint),
-                nextEnabled = !controlsLocked && hasNext,
-                shuffleEnabled = shuffleEnabled,
-                repeatMode = repeatMode,
-                lyricsOpen = lyricsOpen,
-                queueOpen = queueOpen,
-                showLike = signedIn && song.localUri == null,
-                liked = likeStatus == LikeStatus.LIKE,
-                hideVolumeBar = hideVolumeBar,
-                volumeLevel = { volume.level.value },
-                paletteColors = vinylPalette.colors,
-                onPlayPause = onPlayPause,
-                onNext = onNext,
-                onPrevious = onPrevious,
-                onSeekFraction = onSeekFraction,
-                onToggleShuffle = onToggleShuffle,
-                onCycleRepeat = onCycleRepeat,
-                onToggleLyrics = toggleLyrics,
-                onToggleQueue = toggleQueue,
-                onToggleLike = onToggleLike,
-                onOpenMenu = onOpenMenu,
-                onVolumeChange = onVolumeChange,
-                onVolumeChangeFinished = onVolumeChangeFinished,
-                backdrop = { backdrop(true, Modifier.fillMaxSize()) },
-                panelContent = {
-                    if (lyricsOpen) lyricsContent() else queueContent(true)
-                },
-                overlays = playerOverlays,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding(),
-            )
-          }
-        }
-        return
-    }
+    // ---- Portrait: the standard square-artwork page ----
+    // In this structure the vinyl style is a landscape-only presentation:
+    // portrait always takes the standard page below, whatever the player
+    // style says. The landscape branch above keeps the turntable.
 
     Box(
         modifier = modifier
@@ -1774,21 +1717,6 @@ fun NowPlayingScreen(
                                         PlayerVisualizerFull(
                                             isPlaying = isPlaying,
                                             modifier = Modifier.fillMaxSize(),
-                                        )
-                                    } else if (playerStyle == com.music.sonariq.data.settings.PlayerStyle.VINYL) {
-                                        VinylRecord(
-                                            request = art.request,
-                                            position = position,
-                                            durationMs = durationMs,
-                                            isPlaying = isPlaying && position.advancing,
-                                            onSeekFraction = onSeekFraction,
-                                            trackKey = song.videoId,
-                                            title = song.title,
-                                            artist = song.artist,
-                                            modifier = Modifier
-                                                .align(Alignment.Center)
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 26.dp),
                                         )
                                     } else {
                                         AmbientLyricLines(

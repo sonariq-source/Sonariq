@@ -1649,7 +1649,7 @@
     <string name="ai_dj_title">AI DJ</string>
     <string name="ai_dj_subtitle">AI\'nın her şarkı çifti için DJ tarzı bir geçiş seçmesine izin verin</string>
     <string name="player_style">Oynatıcı stili</string>
-    <string name="player_style_subtitle">Şimdi Çalınan ekranının parçayı nasıl sunduğu</string>
+    <string name="player_style_subtitle">Yatay modda vinil pikap · Dikey modda her zaman kare kapak görünür</string>
     <string name="player_style_ambient">Ortam</string>
     <string name="player_style_vinyl">Plak</string>
     <string name="live_theme">Canlı tema</string>

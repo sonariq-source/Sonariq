@@ -536,7 +536,7 @@ internal fun TransportRow(
                 CircularProgressIndicator(
                     // SonariqLime, mirrored here because sharedUi cannot see
                     // the app module's theme.
-                    color = Color(0xFF1DB954),
+                    color = Color(0xFFFFFFFF),
                     strokeWidth = 3.dp,
                     modifier = Modifier.size(if (compact) 30.dp else 38.dp),
                 )
@@ -549,7 +549,7 @@ internal fun TransportRow(
                     modifier = Modifier
                         .size(80.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF1DB954)),
+                        .background(Color(0xFFFFFFFF)),
                     contentAlignment = Alignment.Center,
                 ) {
                     TransportGlyph(
@@ -559,7 +559,7 @@ internal fun TransportRow(
                         touchSize = 80.dp,
                         onClick = onPlayPause,
                         haptic = if (isPlaying) Haptic.Pause else Haptic.Resume,
-                        tint = Color(0xFF04140B),
+                        tint = Color(0xFF000000),
                     )
                 }
             }
@@ -653,7 +653,7 @@ internal fun AppleTransportRow(
                 CircularProgressIndicator(
                     // SonariqLime, mirrored here because sharedUi cannot see
                     // the app module's theme.
-                    color = Color(0xFF1DB954),
+                    color = Color(0xFFFFFFFF),
                     strokeWidth = 3.dp,
                     modifier = Modifier.size(if (compact) 30.dp else 38.dp),
                 )
@@ -666,7 +666,7 @@ internal fun AppleTransportRow(
                     modifier = Modifier
                         .size(playDisc)
                         .clip(CircleShape)
-                        .background(Color(0xFF1DB954)),
+                        .background(Color(0xFFFFFFFF)),
                     contentAlignment = Alignment.Center,
                 ) {
                     TransportGlyph(
@@ -676,7 +676,7 @@ internal fun AppleTransportRow(
                         touchSize = playDisc,
                         onClick = onPlayPause,
                         haptic = if (isPlaying) Haptic.Pause else Haptic.Resume,
-                        tint = Color(0xFF04140B),
+                        tint = Color(0xFF000000),
                     )
                 }
             }
@@ -745,7 +745,7 @@ private fun TransportVectorGlyph(
     val lastTap = remember { mutableLongStateOf(-tapWindowMs) }
     // SonariqLime, mirrored here because sharedUi cannot see the app module's
     // theme — the same stop the old pill's highlight used.
-    val tint = if (highlighted) Color(0xFF1DB954) else Color.White.copy(alpha = 0.92f)
+    val tint = if (highlighted) Color(0xFFFFFFFF) else Color.White.copy(alpha = 0.92f)
     Box(
         modifier = Modifier
             .size(touchSize)

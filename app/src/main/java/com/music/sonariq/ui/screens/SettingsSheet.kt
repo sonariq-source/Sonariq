@@ -1619,16 +1619,8 @@ fun SettingsScreen(
         }
 
         if (settingsCategoryVisible("appearance")) SearchableSettingsGroup(search, header = stringResource(R.string.appearance), headerIcon = Icons.Rounded.Palette) {
-            val themeTitle = stringResource(R.string.theme)
-            row(themeTitle, "dark mode", "light mode") {
-                SettingsRow(icon = Icons.Rounded.Brightness4, title = themeTitle)
-                SegmentedControl(
-                    options = ThemeMode.entries.map { it.localizedLabel() },
-                    selectedIndex = ThemeMode.entries.indexOf(theme),
-                    onSelect = { AppSettings.setThemeMode(ThemeMode.entries[it]) },
-                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
-                )
-            }
+            // Monochrome structure: no theme or colour pickers — the one
+            // black-and-white theme is not selectable or replaceable here.
             val playerStyleTitle = stringResource(R.string.player_style)
             row(playerStyleTitle, "player", "vinyl", "record", "now playing") {
                 SettingsRow(
@@ -1648,39 +1640,6 @@ fun SettingsScreen(
                         )
                     },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
-                )
-            }
-            val liveThemeTitle = stringResource(R.string.live_theme)
-            row(liveThemeTitle, "live theme", "animated", "background", "smoke", "snow", "sakura", "aurora", "rain", "neon", "starry") {
-                SettingsRow(
-                    icon = Icons.Rounded.AutoAwesome,
-                    title = liveThemeTitle,
-                    subtitle = stringResource(R.string.live_theme_subtitle),
-                )
-                LiveThemePills(
-                    selected = liveTheme,
-                    onSelect = AppSettings::setLiveTheme,
-                )
-            }
-            val accentColorTitle = stringResource(R.string.accent_color)
-            row(accentColorTitle, "accent", "color", "colour", "tint") {
-                SettingsRow(
-                    icon = Icons.Rounded.Palette,
-                    title = accentColorTitle,
-                    subtitle = customAccentArgb?.let {
-                        stringResource(R.string.custom) + " · #" + "%06X".format(0xFFFFFF and it)
-                    } ?: accent.localizedLabel(),
-                )
-                AccentPicker(
-                    selected = accent,
-                    onSelect = AppSettings::setAccentColor,
-                    darkTheme = when (theme) {
-                        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-                        ThemeMode.LIGHT -> false
-                        ThemeMode.DARK -> true
-                    },
-                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
-                    showHoliday = winterActive,
                 )
             }
             val winterThemeTitle = "Winter theme"
@@ -1740,70 +1699,7 @@ fun SettingsScreen(
                     )
                 }
             }
-            row(stringResource(R.string.custom_color), "custom", "picker", "hex", "any color") {
-                val darkForPicker = when (theme) {
-                    ThemeMode.SYSTEM -> isSystemInDarkTheme()
-                    ThemeMode.LIGHT -> false
-                    ThemeMode.DARK -> true
-                }
-                SettingsRow(
-                    icon = Icons.Rounded.Palette,
-                    title = stringResource(R.string.custom_color),
-                    subtitle = customAccentArgb?.let {
-                        "#" + "%06X".format(0xFFFFFF and it)
-                    } ?: stringResource(R.string.custom_color_subtitle),
-                    trailing = {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    customAccentArgb?.let { Color(it) }
-                                        ?: Color(
-                                            if (darkForPicker) accent.darkArgb else accent.lightArgb,
-                                        ),
-                                )
-                                .border(
-                                    1.dp,
-                                    MaterialTheme.colorScheme.outlineVariant,
-                                    CircleShape,
-                                ),
-                        )
-                    },
-                    onClick = { showColorPicker = true },
-                )
-            }
-            if (showColorPicker) {
-                val darkForPicker = when (theme) {
-                    ThemeMode.SYSTEM -> isSystemInDarkTheme()
-                    ThemeMode.LIGHT -> false
-                    ThemeMode.DARK -> true
-                }
-                ColorPickerDialog(
-                    initialArgb = customAccentArgb
-                        ?: if (darkForPicker) accent.darkArgb.toInt() else accent.lightArgb.toInt(),
-                    onDismiss = { showColorPicker = false },
-                )
-            }
-            val dynamicThemeTitle = stringResource(R.string.dynamic_theme)
-            row(dynamicThemeTitle, "dynamic", "artwork", "adaptive") {
-                SettingsRow(
-                    icon = Icons.Rounded.Gradient,
-                    title = dynamicThemeTitle,
-                    subtitle = stringResource(R.string.dynamic_theme_subtitle),
-                    trailing = {
-                        Switch(
-                            checked = dynamicTheme,
-                            onCheckedChange = AppSettings::setDynamicTheme,
-                            colors = SwitchDefaults.colors(
-                                checkedTrackColor = MaterialTheme.colorScheme.primary,
-                                checkedBorderColor = MaterialTheme.colorScheme.primary,
-                            ),
-                        )
-                    },
-                    onClick = { AppSettings.setDynamicTheme(!dynamicTheme) },
-                )
-            }
+
             val reduceAnimationTitle = stringResource(R.string.reduce_animation)
             row(reduceAnimationTitle, "motion") {
                 SettingsRow(
@@ -4189,13 +4085,13 @@ internal fun SettingsGroup(
                     modifier = Modifier
                         .size(34.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                        .background(MaterialTheme.colorScheme.onBackground),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = headerIcon,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.background,
                         modifier = Modifier.size(19.dp),
                     )
                 }
@@ -4270,7 +4166,7 @@ internal fun SettingsRow(
             .fillMaxWidth()
             .then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier)
             .alpha(if (enabled) 1f else 0.45f)
-            .heightIn(min = 52.dp)
+            .heightIn(min = 58.dp)
             .padding(horizontal = ROW_INSET, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

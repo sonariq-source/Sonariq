@@ -42,6 +42,9 @@ object VinylMath {
         return (xPx / widthPx).coerceIn(0f, 1f)
     }
 
+    /** Whether a fraction seek can mean anything: only with a known duration. */
+    fun canSeek(durationMs: Long): Boolean = durationMs > 0L
+
     /** The position a played fraction names, in milliseconds. */
     fun positionForFraction(fraction: Float, durationMs: Long): Long {
         if (durationMs <= 0L) return 0L
@@ -97,28 +100,6 @@ object VinylMath {
         radiusPx >= 0f && radiusPx <= discRadiusPx -> VinylTapTarget.DISC
         else -> VinylTapTarget.NONE
     }
-
-    // ---- What sits at the top of the portrait player ----
-
-    /** What the portrait player's top slot shows. */
-    enum class LyricsTopVisual { RECORD, SQUARE_ARTWORK }
-
-    /**
-     * The top slot's visual: the clean lyrics view (portrait, lyrics
-     * open, queue closed) shows the track's square artwork instead of
-     * the record; every other shape — the full player, the queue view,
-     * and landscape in any state — keeps the record.
-     */
-    fun lyricsTopVisual(
-        landscape: Boolean,
-        lyricsOpen: Boolean,
-        queueOpen: Boolean,
-    ): LyricsTopVisual =
-        if (!landscape && lyricsOpen && !queueOpen) {
-            LyricsTopVisual.SQUARE_ARTWORK
-        } else {
-            LyricsTopVisual.RECORD
-        }
 
     /** Rotation after [elapsedMs] of playing at full speed. */
     fun rotationDegrees(elapsedMs: Long): Float =
@@ -263,6 +244,9 @@ object VinylMath {
      * tip's distance from the centre is exactly the groove radius.
      */
     fun tonearmTip(progress: Float, discRadius: Float): Pair<Float, Float> {
+        // A zero-size disc has no geometry: the pivot distance is zero and
+        // the law of cosines below would divide by it, yielding NaN.
+        if (discRadius <= 0f) return 0f to 0f
         val (px, py) = tonearmPivot(discRadius)
         val r = grooveRadius(progress, discRadius)
         val arm = ARM_LENGTH_FRACTION * discRadius
@@ -280,6 +264,7 @@ object VinylMath {
 
     /** The arm's direction at [progress]: degrees from the pivot to the tip. */
     fun tonearmAngleDegrees(progress: Float, discRadius: Float): Float {
+        if (discRadius <= 0f) return 0f
         val (px, py) = tonearmPivot(discRadius)
         val (tx, ty) = tonearmTip(progress, discRadius)
         return (atan2((ty - py).toDouble(), (tx - px).toDouble()) * 180.0 / PI).toFloat()

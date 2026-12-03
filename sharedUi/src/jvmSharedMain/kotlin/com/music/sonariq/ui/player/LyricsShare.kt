@@ -335,7 +335,7 @@ internal fun LyricsPickBar(
             .background(
                 artworkTintedSurface(
                     tint = LocalArtworkGlassTint.current,
-                    fallback = Color(0xFF121D17).copy(alpha = 0.92f),
+                    fallback = Color(0xFF141414).copy(alpha = 0.92f),
                     alpha = 0.92f,
                 ),
             )
@@ -407,7 +407,7 @@ private fun RowScope.PickAction(
     // The drawer's own base colour, so the label on the solid button reads as
     // cut out of it rather than as black paint laid over white.
     val foreground = if (accent) {
-        Color(0xFF17251D).copy(alpha = if (enabled) 1f else 0.4f)
+        Color(0xFF1C1C1C).copy(alpha = if (enabled) 1f else 0.4f)
     } else {
         Color.White.copy(alpha = if (enabled) 0.85f else 0.4f)
     }

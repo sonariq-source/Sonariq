@@ -1669,7 +1669,7 @@
     <string name="ai_dj_title">AI DJ</string>
     <string name="ai_dj_subtitle">让 AI 为每一对歌曲选择 DJ 风格的过渡</string>
     <string name="player_style">播放器样式</string>
-    <string name="player_style_subtitle">正在播放如何呈现歌曲</string>
+    <string name="player_style_subtitle">横屏时为黑胶唱机 · 竖屏始终显示方形封面</string>
     <string name="player_style_ambient">氛围</string>
     <string name="player_style_vinyl">黑胶唱片</string>
     <string name="live_theme">动态主题</string>

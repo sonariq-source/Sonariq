@@ -32,6 +32,11 @@ import kotlinx.coroutines.delay
  */
 @Composable
 fun LiveThemeBackground(theme: LiveTheme, modifier: Modifier = Modifier) {
+    // Monochrome structure (beta18): coloured live themes are inactive —
+    // only the white Snow theme may still render. Every other stored
+    // choice draws nothing until a future structure restores them. The
+    // picker is hidden in Settings; the themes themselves are kept.
+    if (theme != LiveTheme.SNOW) return
     if (theme == LiveTheme.OFF) return
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val particles = remember(theme) {

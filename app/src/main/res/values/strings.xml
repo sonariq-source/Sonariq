@@ -1511,7 +1511,7 @@
     <string name="ai_dj_title">AI DJ</string>
     <string name="ai_dj_subtitle">Let AI choose a DJ-style transition for each pair of songs</string>
     <string name="player_style">Player style</string>
-    <string name="player_style_subtitle">How Now Playing presents the track</string>
+    <string name="player_style_subtitle">Vinyl turntable in landscape · Portrait always shows the square artwork</string>
     <string name="player_style_ambient">Ambient</string>
     <string name="player_style_vinyl">Vinyl record</string>
     <string name="live_theme">Live theme</string>

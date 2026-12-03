@@ -329,13 +329,13 @@ private data class RecapCardData(
 
 // ── Card styling ──────────────────────────────────────────────────────────────
 
-private val DeepBase = Color(0xFF0D1511)
-private val Emerald = Color(0xFF1DB954)
-private val Bright = Color(0xFF35E887)
-private val Mint = Color(0xFF8EF5BD)
-private val EmeraldAccent = Color(0xFF1DB954)
+private val DeepBase = Color(0xFF0A0A0A)
+private val Emerald = Color(0xFFFFFFFF)
+private val Bright = Color(0xFFFFFFFF)
+private val Mint = Color(0xFFE8E8E8)
+private val EmeraldAccent = Color(0xFFFFFFFF)
 private val Ink = Color.White
-private val InkDim = Color(0xFFA1B0A6)
+private val InkDim = Color(0xFF9E9E9E)
 private val InkFaint = Color(0xFF68766D)
 
 @Composable
@@ -514,7 +514,7 @@ private fun GenreCard(data: GenreCardData) {
 
 @Composable
 private fun ChartCard(data: ChartCardData) {
-    CardFrame(accent = listOf(EmeraldAccent, Color(0xFF0E7A44))) {
+    CardFrame(accent = listOf(EmeraldAccent, Color(0xFFBFBFBF))) {
         CardEyebrow(data.title)
         Text(
             text = data.periodLabel,

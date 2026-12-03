@@ -21,52 +21,59 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.core.view.WindowCompat
 import com.music.sonariq.R
 
-// Sonariq identity: the emerald system. Legacy symbol names remain so the
-// player and detail screens keep compiling; their values are emerald-family.
-val AccentRed = Color(0xFF35E887)
-val SonariqLime = Color(0xFF1DB954)
-val SonariqGreen = Color(0xFF35E887)
+// Monochrome structure (beta18): the one theme is black and white.
+// Legacy symbol names remain so the player and detail screens keep
+// compiling; their values are neutral now.
+val AccentRed = Color(0xFFFFFFFF)
+val SonariqLime = Color(0xFFE5E5E5)
+val SonariqGreen = Color(0xFFFFFFFF)
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFF1DB954),
-    onPrimary = Color(0xFF04140B),
-    primaryContainer = Color(0xFF0E2E1B),
-    onPrimaryContainer = Color(0xFFB9F5D2),
-    secondary = Color(0xFF35E887),
-    onSecondary = Color(0xFF00201A),
-    tertiary = Color(0xFF8EF5BD),
-    onTertiary = Color(0xFF0E2417),
-    background = Color(0xFF080D0B),
-    onBackground = Color(0xFFF5FAF6),
-    surface = Color(0xFF0D1511),
-    onSurface = Color(0xFFF5FAF6),
-    surfaceVariant = Color(0xFF121D17),
-    surfaceContainer = Color(0xFF121D17),
-    surfaceContainerHigh = Color(0xFF17251D),
-    onSurfaceVariant = Color(0xFFA1B0A6),
-    outline = Color(0xFF26362B),
-    outlineVariant = Color(0xFF121D17),
-    error = Color(0xFFFF6B5E),
+    primary = Color(0xFFFFFFFF),
+    onPrimary = Color(0xFF000000),
+    primaryContainer = Color(0xFF1A1A1A),
+    onPrimaryContainer = Color(0xFFF5F5F5),
+    secondary = Color(0xFFE5E5E5),
+    onSecondary = Color(0xFF000000),
+    tertiary = Color(0xFFBFBFBF),
+    onTertiary = Color(0xFF000000),
+    background = Color(0xFF000000),
+    onBackground = Color(0xFFF5F5F5),
+    surface = Color(0xFF0A0A0A),
+    onSurface = Color(0xFFF5F5F5),
+    surfaceVariant = Color(0xFF141414),
+    surfaceContainer = Color(0xFF101010),
+    surfaceContainerHigh = Color(0xFF1C1C1C),
+    onSurfaceVariant = Color(0xFF9E9E9E),
+    outline = Color(0xFF2A2A2A),
+    outlineVariant = Color(0xFF161616),
+    error = Color(0xFFF5F5F5),
+    onError = Color(0xFF000000),
 )
 
+// One theme only in this structure: the light scheme carries the same
+// monochrome values, so every path renders the black-and-white design.
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF147A3D),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFC9F2D8),
-    onPrimaryContainer = Color(0xFF0A2415),
-    secondary = Color(0xFF0E7A44),
-    onSecondary = Color.White,
-    tertiary = Color(0xFF1F5C3D),
-    onTertiary = Color.White,
-    background = Color(0xFFEFF7F1),
-    onBackground = Color(0xFF0E2417),
-    surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF0E2417),
-    surfaceVariant = Color(0xFFDCEEE2),
-    onSurfaceVariant = Color(0xFF4E6355),
-    outline = Color(0xFFBFD6C7),
-    outlineVariant = Color(0xFFD5E8DB),
-    error = Color(0xFFB3261E),
+    primary = Color(0xFFFFFFFF),
+    onPrimary = Color(0xFF000000),
+    primaryContainer = Color(0xFF1A1A1A),
+    onPrimaryContainer = Color(0xFFF5F5F5),
+    secondary = Color(0xFFE5E5E5),
+    onSecondary = Color(0xFF000000),
+    tertiary = Color(0xFFBFBFBF),
+    onTertiary = Color(0xFF000000),
+    background = Color(0xFF000000),
+    onBackground = Color(0xFFF5F5F5),
+    surface = Color(0xFF0A0A0A),
+    onSurface = Color(0xFFF5F5F5),
+    surfaceVariant = Color(0xFF141414),
+    surfaceContainer = Color(0xFF101010),
+    surfaceContainerHigh = Color(0xFF1C1C1C),
+    onSurfaceVariant = Color(0xFF9E9E9E),
+    outline = Color(0xFF2A2A2A),
+    outlineVariant = Color(0xFF161616),
+    error = Color(0xFFF5F5F5),
+    onError = Color(0xFF000000),
 )
 
 // Smooth, glass-like corners shared by every surface in the emerald system.
@@ -138,17 +145,11 @@ fun SonariqTheme(
     dynamicAccentArgb: Int? = null,
     content: @Composable () -> Unit,
 ) {
-    val scheme = if (darkTheme) {
-        val primary = dynamicAccentArgb?.let { Color(accentForDark(it)) }
-            ?: customAccentArgb?.let { Color(accentForDark(it)) }
-            ?: Color(accent.darkArgb)
-        DarkColors.copy(primary = primary, onPrimary = Color(0xFF04140B))
-    } else {
-        val primary = dynamicAccentArgb?.let { Color(accentForLight(it)) }
-            ?: customAccentArgb?.let { Color(accentForLight(it)) }
-            ?: Color(accent.lightArgb)
-        LightColors.copy(primary = primary, onPrimary = Color.White)
-    }
+    // Monochrome structure: the accent parameters stay for call-site
+    // compatibility but no longer move the scheme — the primary is
+    // white in both modes, and neither a picked accent nor the artwork
+    // accent can tint the chrome.
+    val scheme = if (darkTheme) DarkColors else LightColors
     MaterialTheme(colorScheme = scheme, typography = SonariqTypography, shapes = SonariqShapes, content = content)
 }
 

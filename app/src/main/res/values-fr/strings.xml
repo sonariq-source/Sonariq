@@ -1693,7 +1693,7 @@
     <string name="ai_dj_title">AI DJ</string>
     <string name="ai_dj_subtitle">Laissez l\'IA choisir une transition de style DJ pour chaque paire de chansons</string>
     <string name="player_style">Style du lecteur</string>
-    <string name="player_style_subtitle">Comment la lecture présente le titre</string>
+    <string name="player_style_subtitle">Platine vinyle en paysage · Le portrait affiche toujours la pochette carrée</string>
     <string name="player_style_ambient">Ambiant</string>
     <string name="player_style_vinyl">Disque vinyle</string>
     <string name="live_theme">Thème animé</string>

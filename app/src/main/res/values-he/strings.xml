@@ -1696,7 +1696,7 @@
     <string name="ai_dj_title">AI DJ</string>
     <string name="ai_dj_subtitle">אפשר ל-AI לבחור מעבר בסגנון DJ לכל זוג שירים</string>
     <string name="player_style">סגנון הנגן</string>
-    <string name="player_style_subtitle">איך מסך הניגון מציג את השיר</string>
+    <string name="player_style_subtitle">פטיפון ויניל במצב אופקי · במצב אנכי תמיד מוצגת העטיפה המרובעת</string>
     <string name="player_style_ambient">אווירה</string>
     <string name="player_style_vinyl">תקליט ויניל</string>
     <string name="live_theme">ערכת רקע חיה</string>

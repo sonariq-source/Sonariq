@@ -484,7 +484,13 @@ fun rememberArtworkGlassTint(
     val seed = rememberArtworkSeed(imageUrl, artPx)
     val reduceAnimation by PlayerPlatform.host.settings.reduceAnimation.collectAsStateWithLifecycle()
     var held by remember { mutableStateOf<Color?>(null) }
-    val target = seed?.let { glassTintColor(it.dominant, dark) }
+    // Monochrome structure: the glass tint keeps the artwork's brightness
+    // but none of its hue — chrome stays black and white.
+    val target = seed?.let {
+        val c = glassTintColor(it.dominant, dark)
+        val l = c.luminance()
+        Color(l, l, l, c.alpha)
+    }
     LaunchedEffect(imageUrl) {
         if (imageUrl == null) held = null
     }
