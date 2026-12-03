@@ -12,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The generated December lists and the Wrapped discovery: pure selections
+ * The generated December lists and the year discovery: pure selections
  * over listening history, pinned so "cozy", "throwback" and "discovery"
  * keep meaning what their labels say — and keep saying nothing at all when
  * the history has nothing behind the label.

@@ -337,7 +337,7 @@ object ListeningStats {
      * The Replay for one named [year], or null when that year has nothing.
      *
      * [summary] can only ask about the current year, because its periods are
-     * relative to today; Wrapped asks about a finished year by number, often
+     * relative to today; a caller asks about a finished year by number, often
      * the one that has just ended. Merging that year's months through
      * [ReplayPeriod.THIS_YEAR] read at its own last day gives exactly the
      * whole-month merge [summary] does — the period's window is null for a
@@ -459,7 +459,7 @@ object ListeningStats {
      * The longest run of consecutive listening days on record.
      *
      * [streakOf] counts the streak still running today; this is the best
-     * there has ever been, which is the number Wrapped celebrates. The merge
+     * there has ever been. The merge
      * is the same one [milestones] does — every bucket's days into one
      * date-to-milliseconds map — and the counting itself is the pure
      * [longestStreakOf].
@@ -1264,7 +1264,7 @@ data class ReplaySummary(
  * this year, so the artist was genuinely found this year.
  *
  * Null when no artist qualifies. A listener whose whole year is old
- * favourites has no discovery to claim, and the Wrapped leaves the page
+ * favourites has no discovery to claim, and the caller leaves the page
  * out rather than dressing a familiar name up as a find.
  */
 fun biggestDiscovery(year: ReplaySummary, allTime: ReplaySummary): RankedEntry? =

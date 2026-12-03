@@ -1169,7 +1169,6 @@ object AppSettings {
         this.authStore = authStore
         com.music.sonariq.data.spotify.LocalPlaylistStore.init(context)
         com.music.sonariq.data.season.DecemberStore.init(context)
-        com.music.sonariq.data.season.WrappedPartyStore.init(context)
         com.music.sonariq.data.season.DecemberStore.loadForYear(java.time.LocalDate.now().year)
         readAll()
         watchConnection(context)

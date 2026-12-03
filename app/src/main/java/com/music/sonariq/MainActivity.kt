@@ -332,7 +332,6 @@ import com.music.sonariq.ui.discovery.MonthlyRecapScreen
 import com.music.sonariq.ui.discovery.RadarScreen
 import com.music.sonariq.ui.discovery.Stats2Screen
 import com.music.sonariq.ui.replay.ReplayScreen
-import com.music.sonariq.ui.replay.WrappedScreen
 import com.music.sonariq.ui.replay.cards
 import com.music.sonariq.ui.replay.ReplayShareSheet
 import com.music.sonariq.ui.replay.ReplayStories
@@ -646,8 +645,6 @@ private fun SonariqApp(
     var songShareLyrics by remember { mutableStateOf<List<String>?>(null) }
     /** Every lyric line of the shared track, in order — for the line picker. */
     var songShareAllLyrics by remember { mutableStateOf<List<String>?>(null) }
-    /** The Annual Wrapped story overlay. */
-    var showWrapped by rememberSaveable { mutableStateOf(false) }
     /** The December room overlay (Advent, gifts, countdown). */
     var showDecember by remember { mutableStateOf(false) }
     /** The wave-code scanner overlay, opened from the Search tab's top bar. */
@@ -790,7 +787,7 @@ private fun SonariqApp(
     // The modal player owns light status glyphs and its own contrast scrim.
     // Every other surface follows the theme; Replay's page and stories remain
     // dark artwork either way.
-    SystemBarIcons(dark = !darkTheme && !showNowPlaying && !showReplay && replayStory == null && !showWrapped)
+    SystemBarIcons(dark = !darkTheme && !showNowPlaying && !showReplay && replayStory == null)
 
     val homeState by viewModel.home.collectAsStateWithLifecycle()
     // Friend-activity feed: what party members are playing, from the Listen
@@ -853,7 +850,6 @@ private fun SonariqApp(
         showReplay = false
         replayStory = null
         showReplayShare = false
-        showWrapped = false
         showAccountScrobbling = false
         showSources = false
         showEqualizer = false
@@ -2275,7 +2271,7 @@ private fun SonariqApp(
     // picture, so they cannot disagree. Read while any of them is on screen —
     // which includes the Library tab, since the cards live at the top of it.
     // See [rememberReplayState].
-    val replayOpen = showReplay || replayStory != null || showReplayShare || showWrapped ||
+    val replayOpen = showReplay || replayStory != null || showReplayShare ||
         (selectedTab == TAB_LIBRARY && detail == null && !showSettings)
     val (replay, setReplayPeriod) = rememberReplayState(replayOpen)
     val replayCards = remember(replay.summary) {
@@ -2638,7 +2634,6 @@ private fun SonariqApp(
         // every other handler because they are drawn over everything else.
         BackHandler(enabled = showReplayShare) { showReplayShare = false }
         BackHandler(enabled = replayStory != null && !showReplayShare) { replayStory = null }
-        BackHandler(enabled = showWrapped && replayStory == null && !showReplayShare) { showWrapped = false }
         BackHandler(enabled = showDecember) { showDecember = false }
         BackHandler(
             enabled = showReplay && replayStory == null && !showReplayShare,
@@ -2955,7 +2950,6 @@ private fun SonariqApp(
                                 replaySharePage = null
                                 showReplayShare = true
                             },
-                            onOpenWrapped = { showWrapped = true },
                             contentPadding = listPadding,
                             listState = replayListState,
                             landingPage = replayLandingPage,
@@ -3845,7 +3839,6 @@ private fun SonariqApp(
                                         replaySharePage = null
                                         showReplayShare = true
                                     },
-                                    onOpenWrapped = { showWrapped = true },
                                     contentPadding = listPadding,
                                     listState = replayListState,
                                     landingPage = replayLandingPage,
@@ -4500,21 +4493,10 @@ private fun SonariqApp(
             }
         }
 
-        // ---- Annual Wrapped ----
-        // Mounted out here with the Replay stories: a story covers the window,
-        // so it lives above the panes rather than inside one.
-        if (showWrapped) {
-            WrappedScreen(onClose = { showWrapped = false })
-        }
-
         // ---- December room ----
         if (showDecember) {
             com.music.sonariq.ui.season.DecemberScreen(
                 onClose = { showDecember = false },
-                onOpenWrapped = {
-                    showDecember = false
-                    showWrapped = true
-                },
                 onPlayCountdownSong = { song, fromMs ->
                     // The countdown's moment: replace the queue with the one
                     // song and start it at the planned position (0 when the

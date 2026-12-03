@@ -28,7 +28,6 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -78,8 +77,7 @@ import kotlinx.coroutines.launch
  * The December room: everything the season adds that is not a shelf or a
  * surface treatment, gathered on one page the Home card opens.
  *
- * Advent surprises, gift-a-playlist, the door into the Year-End Wrapped,
- * and the New Year countdown. Every section works from real state — the
+ * Advent surprises, gift-a-playlist, and the New Year countdown. Every section works from real state — the
  * Advent calendar from the season helper and the local claim store, gifts
  * from the listener's own playlists, the countdown from the pure plan
  * arithmetic — and says so plainly where a thing cannot be done (a closed
@@ -89,7 +87,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun DecemberScreen(
     onClose: () -> Unit,
-    onOpenWrapped: () -> Unit,
     onPlayCountdownSong: (Song, Long) -> Unit,
 ) {
     val today = remember { LocalDate.now() }
@@ -130,25 +127,6 @@ fun DecemberScreen(
         ) {
             item { AdventSection(today) }
             item { GiftSection() }
-            item {
-                Column {
-                    SectionTitle("Year-End Wrapped")
-                    Text(
-                        text = "Your ${today.year} in music — top songs, top artists, " +
-                            "minutes listened and your biggest discovery.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Button(
-                        onClick = onOpenWrapped,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                        ),
-                    ) { Text("Open your Wrapped") }
-                }
-            }
             item { CountdownSection(today, onPlayCountdownSong) }
             item { Spacer(Modifier.height(12.dp)) }
         }
