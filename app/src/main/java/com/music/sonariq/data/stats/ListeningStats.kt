@@ -333,6 +333,49 @@ object ListeningStats {
         }
     }
 
+    /**
+     * The Replay for one named [year], or null when that year has nothing.
+     *
+     * [summary] can only ask about the current year, because its periods are
+     * relative to today; Wrapped asks about a finished year by number, often
+     * the one that has just ended. Merging that year's months through
+     * [ReplayPeriod.THIS_YEAR] read at its own last day gives exactly the
+     * whole-month merge [summary] does — the period's window is null for a
+     * year, and its label at that date is the year itself.
+     *
+     * Null rather than an empty summary when no bucket exists for the year or
+     * the merge holds nothing, so the caller can leave the page out instead
+     * of drawing a year of zeroes.
+     */
+    suspend fun summaryForYear(year: Int): ReplaySummary? = withContext(Dispatchers.IO) {
+        flushAndAwait()
+        val merged = MergedBucket()
+        var found = false
+        months().filter { it.year == year }
+            .forEach { month ->
+                read(month.toString())?.let {
+                    merged.add(it, null)
+                    found = true
+                }
+            }
+        if (!found) return@withContext null
+        val summary = merged.toSummary(ReplayPeriod.THIS_YEAR, LocalDate.of(year, 12, 31))
+        if (summary.isEmpty) null else summary
+    }
+
+    /**
+     * How [year] began listening, from its earliest month bucket.
+     *
+     * Only the first month is read: the year's first listening day is in it
+     * by definition, and the reduction to that day is [yearStartFrom]'s,
+     * which is pure so the day-picking can be tested without a disk.
+     */
+    suspend fun yearStart(year: Int): YearStart? = withContext(Dispatchers.IO) {
+        flushAndAwait()
+        val earliest = months().firstOrNull { it.year == year } ?: return@withContext null
+        read(earliest.toString())?.let { yearStartFrom(it) }
+    }
+
     /** Every month with a file, oldest first. */
     fun months(): List<YearMonth> {
         if (!ready) return emptyList()
@@ -410,6 +453,48 @@ object ListeningStats {
             totalMs = merged.tracks.values.sumOf { it.ms },
             streakDays = streakOf(merged.days, LocalDate.now()),
         )
+    }
+
+    /**
+     * The longest run of consecutive listening days on record.
+     *
+     * [streakOf] counts the streak still running today; this is the best
+     * there has ever been, which is the number Wrapped celebrates. The merge
+     * is the same one [milestones] does — every bucket's days into one
+     * date-to-milliseconds map — and the counting itself is the pure
+     * [longestStreakOf].
+     */
+    suspend fun longestStreak(): Int = withContext(Dispatchers.IO) {
+        flushAndAwait()
+        val merged = MergedBucket()
+        months().forEach { month -> read(month.toString())?.let { merged.add(it, null) } }
+        longestStreakOf(merged.days)
+    }
+
+    /**
+     * When each artist was last played, keyed by the lead artist's name
+     * folded to lower case.
+     *
+     * Built from [allTracks] rather than the artist aggregates, because the
+     * aggregates keep no timestamps — a track's last-played instant is the
+     * only recency the buckets hold. Credited the way [record] credits: the
+     * lead artist only, so a collaboration answers for its headline name.
+     * Artists never actually played (no timestamp) are left out rather than
+     * reported as played at the epoch.
+     */
+    suspend fun artistLastPlayed(): Map<String, Long> {
+        val latest = LinkedHashMap<String, Long>()
+        allTracks().forEach { track ->
+            if (track.lastPlayedMs == 0L) return@forEach
+            val name = primaryArtist(track.artist)?.takeIf { it.isNotBlank() }
+                ?: return@forEach
+            val key = name.lowercase(Locale.ROOT)
+            val known = latest[key]
+            if (known == null || track.lastPlayedMs > known) {
+                latest[key] = track.lastPlayedMs
+            }
+        }
+        return latest
     }
 
     private fun read(key: String): StoredBucket? {

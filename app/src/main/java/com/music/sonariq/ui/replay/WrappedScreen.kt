@@ -22,6 +22,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -69,15 +74,32 @@ import com.music.sonariq.R
 import com.music.sonariq.ui.components.Eyebrow
 import com.music.sonariq.data.model.ROW_ART_PX
 import com.music.sonariq.data.model.artworkAt
+import com.music.sonariq.data.spotify.LocalPlaylistStore
 import com.music.sonariq.data.stats.ListeningStats
+import com.music.sonariq.data.stats.PlaylistRank
 import com.music.sonariq.data.stats.ReplayPeriod
 import com.music.sonariq.data.stats.ReplaySummary
+import com.music.sonariq.data.stats.SoundStatus
+import com.music.sonariq.data.stats.SoundStatusResult
+import com.music.sonariq.data.stats.StatusMetric
+import com.music.sonariq.data.stats.WrappedPlace
+import com.music.sonariq.data.stats.YearHighlight
+import com.music.sonariq.data.stats.YearStart
+import com.music.sonariq.data.stats.listeningPlaceFor
+import com.music.sonariq.data.stats.rankPlaylists
+import com.music.sonariq.data.stats.soundStatusFor
+import com.music.sonariq.data.stats.yearHighlightOf
 import com.music.sonariq.ui.player.MeshGradientBackground
 import com.music.sonariq.ui.player.rememberArtworkColors
 import com.music.sonariq.ui.stats.renderWrappedCard
 import com.music.sonariq.ui.stats.shareStatsCard
 import com.music.sonariq.ui.theme.AccentRed
+import com.music.sonariq.ui.theme.SonariqGreen
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -104,6 +126,36 @@ fun WrappedScreen(onClose: () -> Unit) {
     }
     var loading by remember { mutableStateOf(true) }
     var sharing by remember { mutableStateOf(false) }
+    var showParty by remember { mutableStateOf(false) }
+    // The newer cards' material, all read from the same year summary.
+    var status by remember { mutableStateOf<SoundStatusResult?>(null) }
+    var place by remember { mutableStateOf<WrappedPlace?>(null) }
+    var playlistRanks by remember { mutableStateOf<List<PlaylistRank>>(emptyList()) }
+    var yearStart by remember { mutableStateOf<YearStart?>(null) }
+    var streak by remember { mutableStateOf(0) }
+    var artistLastPlayed by remember { mutableStateOf<Map<String, Long>>(emptyMap()) }
+    var pastYears by remember { mutableStateOf<List<YearHighlight>>(emptyList()) }
+
+    // Everything beyond the original cards, loaded off the year summary in
+    // one pass so the story never waits on a second spinner.
+    val loadExtras: suspend (ReplaySummary) -> Unit = { yearSummary ->
+        status = soundStatusFor(yearSummary)
+        place = listeningPlaceFor(yearSummary.genres, yearSummary.peakHour)
+        playlistRanks = rankPlaylists(
+            LocalPlaylistStore.playlists.value.map { playlist ->
+                playlist.title to playlist.songs.map { song -> song.videoId }
+            },
+            yearSummary.songs.associate { ranked -> ranked.song.videoId to ranked.plays },
+        )
+        yearStart = ListeningStats.yearStart(year)
+        streak = ListeningStats.longestStreak()
+        artistLastPlayed = ListeningStats.artistLastPlayed()
+        val earlier = ListeningStats.months().map { it.year }.distinct()
+            .filter { it < year }.sortedDescending().take(3)
+        pastYears = earlier.mapNotNull { past ->
+            ListeningStats.summaryForYear(past)?.let { yearHighlightOf(past, it) }
+        }
+    }
 
     LaunchedEffect(Unit) {
         summary = withContext(Dispatchers.IO) { ListeningStats.summary(ReplayPeriod.THIS_YEAR) }
@@ -114,6 +166,9 @@ fun WrappedScreen(onClose: () -> Unit) {
             val allTime = ListeningStats.summary(ReplayPeriod.ALL_TIME)
             com.music.sonariq.data.stats.biggestDiscovery(yearSummary, allTime)
         }
+        summary?.takeIf { !it.isEmpty }?.let { current ->
+            withContext(Dispatchers.IO) { loadExtras(current) }
+        }
         loading = false
         // The history can be wiped while the story is open — reload rather
         // than keep showing numbers that no longer exist.
@@ -123,6 +178,9 @@ fun WrappedScreen(onClose: () -> Unit) {
                 val yearSummary = ListeningStats.summary(ReplayPeriod.THIS_YEAR)
                 val allTime = ListeningStats.summary(ReplayPeriod.ALL_TIME)
                 com.music.sonariq.data.stats.biggestDiscovery(yearSummary, allTime)
+            }
+            summary?.takeIf { !it.isEmpty }?.let { current ->
+                withContext(Dispatchers.IO) { loadExtras(current) }
             }
         }
     }
@@ -145,6 +203,9 @@ fun WrappedScreen(onClose: () -> Unit) {
             .background(Color(0xFF0D1511)),
     ) {
         when {
+            // The party is its own screen, not a story card: while it is up
+            // the story (and its auto-advance) simply is not composed.
+            showParty -> WrappedPartyScreen(onClose = { showParty = false })
             loading -> Box(Modifier.fillMaxSize(), Alignment.Center) {
                 CircularProgressIndicator(color = Color.White.copy(alpha = 0.6f))
             }
@@ -154,8 +215,16 @@ fun WrappedScreen(onClose: () -> Unit) {
                 year = year,
                 sharing = sharing,
                 discovery = discovery,
+                status = status,
+                place = place,
+                playlistRanks = playlistRanks,
+                yearStart = yearStart,
+                streak = streak,
+                artistLastPlayed = artistLastPlayed,
+                pastYears = pastYears,
                 onClose = onClose,
                 onShare = ::share,
+                onOpenParty = { showParty = true },
             )
         }
     }
@@ -210,7 +279,10 @@ private fun WrappedEmpty(year: Int, onClose: () -> Unit) {
     }
 }
 
-private enum class WrappedPage { INTRO, MINUTES, SONGS, ARTISTS, GENRES, DISCOVERY, SHARE }
+private enum class WrappedPage {
+    INTRO, MINUTES, SONGS, ARTISTS, TRADING_CARDS, GENRES, ALBUM_CRATE, PLAYLISTS,
+    SOUND_STATUS, LISTENING_PLACE, RECEIPTS, INTRO_TRACK, TIME_MACHINE, DISCOVERY, SHARE,
+}
 
 @Composable
 private fun WrappedStory(
@@ -218,13 +290,28 @@ private fun WrappedStory(
     year: Int,
     sharing: Boolean,
     discovery: com.music.sonariq.data.stats.RankedEntry?,
+    status: SoundStatusResult?,
+    place: WrappedPlace?,
+    playlistRanks: List<PlaylistRank>,
+    yearStart: YearStart?,
+    streak: Int,
+    artistLastPlayed: Map<String, Long>,
+    pastYears: List<YearHighlight>,
     onClose: () -> Unit,
     onShare: () -> Unit,
+    onOpenParty: () -> Unit,
 ) {
-    val pages = remember(summary, discovery) {
+    val pages = remember(summary, discovery, status, place, playlistRanks, yearStart, pastYears) {
         WrappedPage.entries.filter { page ->
             when (page) {
+                WrappedPage.TRADING_CARDS -> summary.artists.isNotEmpty()
                 WrappedPage.GENRES -> summary.genres.isNotEmpty()
+                WrappedPage.ALBUM_CRATE -> summary.albums.isNotEmpty()
+                WrappedPage.PLAYLISTS -> playlistRanks.isNotEmpty()
+                WrappedPage.SOUND_STATUS -> status != null
+                WrappedPage.LISTENING_PLACE -> place != null
+                WrappedPage.INTRO_TRACK -> yearStart != null
+                WrappedPage.TIME_MACHINE -> pastYears.isNotEmpty()
                 WrappedPage.DISCOVERY -> discovery != null
                 else -> true
             }
@@ -313,7 +400,15 @@ private fun WrappedStory(
                 year = year,
                 sharing = sharing,
                 discovery = discovery,
+                status = status,
+                place = place,
+                playlistRanks = playlistRanks,
+                yearStart = yearStart,
+                streak = streak,
+                artistLastPlayed = artistLastPlayed,
+                pastYears = pastYears,
                 onShare = onShare,
+                onOpenParty = onOpenParty,
             )
         }
 
@@ -414,7 +509,15 @@ private fun WrappedStoryPage(
     year: Int,
     sharing: Boolean,
     discovery: com.music.sonariq.data.stats.RankedEntry?,
+    status: SoundStatusResult?,
+    place: WrappedPlace?,
+    playlistRanks: List<PlaylistRank>,
+    yearStart: YearStart?,
+    streak: Int,
+    artistLastPlayed: Map<String, Long>,
+    pastYears: List<YearHighlight>,
     onShare: () -> Unit,
+    onOpenParty: () -> Unit,
 ) {
     Column(
         Modifier
@@ -429,9 +532,17 @@ private fun WrappedStoryPage(
                     WrappedPage.MINUTES -> WrappedMinutes(summary)
                     WrappedPage.SONGS -> WrappedSongs(summary, year)
                     WrappedPage.ARTISTS -> WrappedArtists(summary, year)
+                    WrappedPage.TRADING_CARDS -> WrappedTradingCards(summary, artistLastPlayed)
                     WrappedPage.GENRES -> WrappedGenres(summary, year)
+                    WrappedPage.ALBUM_CRATE -> WrappedAlbumCrate(summary)
+                    WrappedPage.PLAYLISTS -> WrappedPlaylists(playlistRanks)
+                    WrappedPage.SOUND_STATUS -> status?.let { WrappedSoundStatus(summary, it) }
+                    WrappedPage.LISTENING_PLACE -> place?.let { WrappedListeningPlace(summary, it) }
+                    WrappedPage.RECEIPTS -> WrappedReceipts(summary, streak)
+                    WrappedPage.INTRO_TRACK -> yearStart?.let { WrappedIntroTrack(it) }
+                    WrappedPage.TIME_MACHINE -> WrappedTimeMachine(summary, pastYears)
                     WrappedPage.DISCOVERY -> discovery?.let { WrappedDiscovery(it) }
-                    WrappedPage.SHARE -> WrappedShareCard(summary, sharing, onShare)
+                    WrappedPage.SHARE -> WrappedShareCard(summary, sharing, onShare, onOpenParty)
                 }
             }
         }
@@ -751,6 +862,7 @@ private fun ColumnScope.WrappedShareCard(
     summary: ReplaySummary,
     sharing: Boolean,
     onShare: () -> Unit,
+    onOpenParty: () -> Unit,
 ) {
     val context = LocalContext.current
     WrappedHeadline(
@@ -801,6 +913,20 @@ private fun ColumnScope.WrappedShareCard(
             )
         }
     }
+    Spacer(Modifier.height(12.dp))
+    // The quieter second door: comparing years with friends, in the same
+    // story rather than off in a settings page.
+    OutlinedButton(
+        onClick = onOpenParty,
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+        modifier = Modifier.fillMaxWidth().height(50.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.wrapped_party_button),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.W600,
+        )
+    }
 }
 
 @Composable
@@ -824,6 +950,821 @@ private fun WrappedRecapLine(label: String, value: String) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
+    }
+}
+
+// ── The newer cards ─────────────────────────────────────────────────────────
+
+/** A short date for a last-played stamp: "14 Aug". */
+private fun formatShortDate(epochMs: Long): String =
+    Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).toLocalDate()
+        .format(DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()))
+
+/** A [LocalDate] said in full: "14 August". */
+private fun formatFullDate(date: LocalDate): String =
+    date.format(DateTimeFormatter.ofPattern("d MMMM", Locale.getDefault()))
+
+/**
+ * The trading cards: the year's top artist dealt as a collectible — artwork
+ * full-bleed, an emerald foil edge, the numbers that make it rare — with the
+ * next two artists as smaller cards in the same hand.
+ */
+@Composable
+private fun ColumnScope.WrappedTradingCards(
+    summary: ReplaySummary,
+    artistLastPlayed: Map<String, Long>,
+) {
+    val context = LocalContext.current
+    val artists = summary.artistRows(3)
+    val hero = artists.firstOrNull() ?: return
+    WrappedHeadline(
+        headline(
+            context.getString(R.string.wrapped_cards_start) to false,
+            context.getString(R.string.wrapped_cards_mid) to true,
+            context.getString(R.string.wrapped_cards_end) to false,
+        ),
+    )
+    Spacer(Modifier.height(18.dp))
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(300.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(Color.White.copy(alpha = 0.08f)),
+    ) {
+        if (hero.artworkUrl != null) {
+            AsyncImage(
+                model = hero.artworkUrl.artworkAt(ROW_ART_PX),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    0.35f to Color.Transparent,
+                    1.0f to Color.Black.copy(alpha = 0.82f),
+                ),
+            ),
+        )
+        // The foil edge: a single emerald line across the top of the card.
+        Box(
+            Modifier.fillMaxWidth().height(3.dp)
+                .background(SonariqGreen),
+        )
+        Column(
+            Modifier.align(Alignment.BottomStart).padding(18.dp),
+        ) {
+            Text(
+                text = hero.title,
+                style = MaterialTheme.typography.displayLarge,
+                fontSize = 38.sp,
+                lineHeight = 40.sp,
+                fontWeight = FontWeight.W800,
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(8.dp))
+            val sharePct = if (summary.totalMs > 0) {
+                (hero.ms * 100 / summary.totalMs).toInt()
+            } else {
+                0
+            }
+            Text(
+                text = listOf(
+                    context.resources.getQuantityString(
+                        R.plurals.replay_play_count,
+                        hero.plays,
+                        grouped(hero.plays.toLong()),
+                    ),
+                    formatListening(context, hero.ms),
+                    context.getString(R.string.wrapped_share_of_listening, sharePct),
+                ).joinToString(" · "),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.W600,
+                color = SonariqGreen,
+            )
+            artistLastPlayed[hero.title.lowercase(Locale.ROOT)]?.let { last ->
+                Text(
+                    text = context.getString(R.string.wrapped_last_played, formatShortDate(last)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White.copy(alpha = 0.65f),
+                )
+            }
+        }
+    }
+    Spacer(Modifier.height(14.dp))
+    artists.drop(1).forEach { artist ->
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color.White.copy(alpha = 0.08f))
+                .border(1.dp, SonariqGreen.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            WrappedCover(artist.artworkUrl, 52.dp, CircleShape)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = artist.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.W700,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "${formatListening(context, artist.ms)} · " +
+                        context.resources.getQuantityString(
+                            R.plurals.replay_play_count,
+                            artist.plays,
+                            grouped(artist.plays.toLong()),
+                        ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.6f),
+                )
+            }
+            artistLastPlayed[artist.title.lowercase(Locale.ROOT)]?.let { last ->
+                Text(
+                    text = formatShortDate(last),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = SonariqGreen,
+                )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+    }
+    Spacer(Modifier.weight(1f))
+}
+
+/**
+ * The album crate: sleeves in a row, each with its record peeking out from
+ * behind the top edge — the way a crate actually looks when you flip through.
+ */
+@Composable
+private fun ColumnScope.WrappedAlbumCrate(summary: ReplaySummary) {
+    val context = LocalContext.current
+    WrappedHeadline(
+        headline(
+            context.getString(R.string.wrapped_crate_start) to false,
+            context.getString(R.string.wrapped_crate_mid) to true,
+            context.getString(R.string.wrapped_crate_end) to false,
+        ),
+    )
+    Spacer(Modifier.weight(1f))
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        items(summary.albumRows(10)) { album ->
+            Column(Modifier.width(150.dp)) {
+                Box(Modifier.width(150.dp).height(176.dp)) {
+                    // The disc, peeking about a fifth of itself above the sleeve.
+                    Box(
+                        Modifier
+                            .size(126.dp)
+                            .align(Alignment.TopCenter)
+                            .clip(CircleShape)
+                            .background(Color(0xFF101010))
+                            .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            Modifier.size(38.dp).clip(CircleShape)
+                                .background(SonariqGreen.copy(alpha = 0.85f)),
+                        )
+                    }
+                    Box(Modifier.align(Alignment.BottomCenter)) {
+                        WrappedCover(album.artworkUrl, 150.dp, RoundedCornerShape(8.dp))
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = album.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.W700,
+                    color = Color.White,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                album.subtitle?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.6f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Text(
+                    text = "${formatListening(context, album.ms)} · " +
+                        context.resources.getQuantityString(
+                            R.plurals.replay_play_count,
+                            album.plays,
+                            grouped(album.plays.toLong()),
+                        ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.5f),
+                )
+            }
+        }
+    }
+    Spacer(Modifier.weight(1f))
+}
+
+/**
+ * The playlist chart. The figure is plays of the playlist's own songs this
+ * year — the headline says so, because a playlist itself is never played.
+ */
+@Composable
+private fun ColumnScope.WrappedPlaylists(ranks: List<PlaylistRank>) {
+    val context = LocalContext.current
+    WrappedHeadline(
+        headline(
+            context.getString(R.string.wrapped_playlists_start) to false,
+            context.getString(R.string.wrapped_playlists_mid) to true,
+            context.getString(R.string.wrapped_playlists_end) to false,
+        ),
+    )
+    Spacer(Modifier.height(22.dp))
+    ranks.forEachIndexed { index, rank ->
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            WrappedRankBadge(index + 1)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = rank.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.W700,
+                    color = Color.White.copy(alpha = 0.95f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = context.getString(
+                        R.string.wrapped_playlist_songs_heard,
+                        rank.songsHeard,
+                        rank.songCount,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.55f),
+                )
+            }
+            Text(
+                text = grouped(rank.plays.toLong()),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.W800,
+                color = Color.White,
+            )
+        }
+    }
+    Spacer(Modifier.weight(1f))
+}
+
+/** The status name's string, by status. */
+private fun statusNameRes(status: SoundStatus): Int = when (status) {
+    SoundStatus.DEVOTED -> R.string.wrapped_status_devoted
+    SoundStatus.ON_REPEAT -> R.string.wrapped_status_on_repeat
+    SoundStatus.WANDERER -> R.string.wrapped_status_wanderer
+    SoundStatus.EXPLORER -> R.string.wrapped_status_explorer
+    SoundStatus.DEEP_DIVER -> R.string.wrapped_status_deep_diver
+    SoundStatus.ALL_ROUNDER -> R.string.wrapped_status_all_rounder
+}
+
+/** The one line that says what the status means, by status. */
+private fun statusExplainerRes(status: SoundStatus): Int = when (status) {
+    SoundStatus.DEVOTED -> R.string.wrapped_status_devoted_explainer
+    SoundStatus.ON_REPEAT -> R.string.wrapped_status_on_repeat_explainer
+    SoundStatus.WANDERER -> R.string.wrapped_status_wanderer_explainer
+    SoundStatus.EXPLORER -> R.string.wrapped_status_explorer_explainer
+    SoundStatus.DEEP_DIVER -> R.string.wrapped_status_deep_diver_explainer
+    SoundStatus.ALL_ROUNDER -> R.string.wrapped_status_all_rounder_explainer
+}
+
+/** The earned sentence for a status, and the part of it that is the number. */
+private fun statusMetricSentence(
+    context: android.content.Context,
+    summary: ReplaySummary,
+    result: SoundStatusResult,
+): Pair<String, String> = when (result.metric) {
+    StatusMetric.TOP_ARTIST_SHARE_PCT -> {
+        val pct = result.metricValue.toInt()
+        val artist = summary.artists.firstOrNull()?.title.orEmpty()
+        context.getString(R.string.wrapped_status_metric_top_artist_share, pct, artist) to
+            context.getString(R.string.wrapped_party_value_pct, pct)
+    }
+    StatusMetric.AVG_PLAYS_PER_SONG_X10 -> {
+        val whole = result.metricValue % 10L == 0L
+        val times = if (whole) {
+            (result.metricValue / 10).toString()
+        } else {
+            String.format(Locale.US, "%.1f", result.metricValue / 10.0)
+        }
+        context.getString(R.string.wrapped_status_metric_avg_plays, times) to times
+    }
+    StatusMetric.DISTINCT_ARTISTS ->
+        context.getString(R.string.wrapped_status_metric_distinct_artists, grouped(result.metricValue)) to
+            grouped(result.metricValue)
+    StatusMetric.DISTINCT_GENRES ->
+        context.getString(R.string.wrapped_status_metric_distinct_genres, grouped(result.metricValue)) to
+            grouped(result.metricValue)
+    StatusMetric.PLAYS_PER_ARTIST ->
+        context.getString(R.string.wrapped_status_metric_plays_per_artist, grouped(result.metricValue)) to
+            grouped(result.metricValue)
+    StatusMetric.TOTAL_PLAYS ->
+        context.getString(R.string.wrapped_status_metric_total_plays, grouped(result.metricValue)) to
+            grouped(result.metricValue)
+}
+
+/** A headline whose bold run is [bold] wherever it lands inside [sentence]. */
+private fun boldInside(sentence: String, bold: String): List<HeadlineRun> {
+    val at = sentence.indexOf(bold)
+    if (at < 0 || bold.isEmpty()) return headline(sentence to false)
+    return buildList {
+        if (at > 0) add(HeadlineRun(sentence.substring(0, at), false))
+        add(HeadlineRun(bold, true))
+        val rest = sentence.substring(at + bold.length)
+        if (rest.isNotEmpty()) add(HeadlineRun(rest, false))
+    }
+}
+
+/**
+ * The sound status: the year's listening habit given a name, worn large,
+ * with the number that earned it underneath.
+ */
+@Composable
+private fun ColumnScope.WrappedSoundStatus(summary: ReplaySummary, result: SoundStatusResult) {
+    val context = LocalContext.current
+    Text(
+        text = stringResource(R.string.wrapped_status_intro),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.W600,
+        color = Color.White.copy(alpha = 0.6f),
+    )
+    Spacer(Modifier.weight(1f))
+    Box(
+        Modifier
+            .size(132.dp)
+            .clip(CircleShape)
+            .border(3.dp, SonariqGreen, CircleShape)
+            .background(SonariqGreen.copy(alpha = 0.12f))
+            .align(Alignment.CenterHorizontally),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(96.dp).clip(CircleShape)
+                .border(1.5.dp, SonariqGreen.copy(alpha = 0.5f), CircleShape),
+        )
+    }
+    Spacer(Modifier.height(26.dp))
+    Text(
+        text = stringResource(statusNameRes(result.status)),
+        style = MaterialTheme.typography.displayLarge,
+        fontSize = 52.sp,
+        lineHeight = 54.sp,
+        fontWeight = FontWeight.W800,
+        color = Color.White,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Spacer(Modifier.height(20.dp))
+    val (sentence, number) = statusMetricSentence(context, summary, result)
+    WrappedHeadline(boldInside(sentence, number))
+    Spacer(Modifier.height(14.dp))
+    Text(
+        text = stringResource(statusExplainerRes(result.status)),
+        style = MaterialTheme.typography.bodyLarge,
+        color = Color.White.copy(alpha = 0.6f),
+    )
+    Spacer(Modifier.weight(1f))
+}
+
+/** The place's name string, by place. */
+private fun placeNameRes(place: WrappedPlace): Int = when (place) {
+    WrappedPlace.GARAGE_STUDIO -> R.string.wrapped_place_garage_studio_name
+    WrappedPlace.ROOFTOP_PARTY -> R.string.wrapped_place_rooftop_party_name
+    WrappedPlace.NEON_CORNER -> R.string.wrapped_place_neon_corner_name
+    WrappedPlace.WAREHOUSE_FLOOR -> R.string.wrapped_place_warehouse_floor_name
+    WrappedPlace.BASEMENT_CLUB -> R.string.wrapped_place_basement_club_name
+    WrappedPlace.CONCERT_HALL -> R.string.wrapped_place_concert_hall_name
+    WrappedPlace.PORCH_FIELD -> R.string.wrapped_place_porch_field_name
+    WrappedPlace.DINER_BOOTH -> R.string.wrapped_place_diner_booth_name
+    WrappedPlace.STORM_HIGHWAY -> R.string.wrapped_place_storm_highway_name
+    WrappedPlace.TRAIN_WINDOW -> R.string.wrapped_place_train_window_name
+    WrappedPlace.STREET_FESTIVAL -> R.string.wrapped_place_street_festival_name
+    WrappedPlace.ARCADE -> R.string.wrapped_place_arcade_name
+    WrappedPlace.CHAPEL_DAWN -> R.string.wrapped_place_chapel_dawn_name
+    WrappedPlace.NIGHT_BUS -> R.string.wrapped_place_night_bus_name
+    WrappedPlace.SUNRISE_KITCHEN -> R.string.wrapped_place_sunrise_kitchen_name
+    WrappedPlace.PARK_BENCH -> R.string.wrapped_place_park_bench_name
+    WrappedPlace.BALCONY_STREET -> R.string.wrapped_place_balcony_street_name
+}
+
+/** The place's one-line description, by place. */
+private fun placeDescRes(place: WrappedPlace): Int = when (place) {
+    WrappedPlace.GARAGE_STUDIO -> R.string.wrapped_place_garage_studio_desc
+    WrappedPlace.ROOFTOP_PARTY -> R.string.wrapped_place_rooftop_party_desc
+    WrappedPlace.NEON_CORNER -> R.string.wrapped_place_neon_corner_desc
+    WrappedPlace.WAREHOUSE_FLOOR -> R.string.wrapped_place_warehouse_floor_desc
+    WrappedPlace.BASEMENT_CLUB -> R.string.wrapped_place_basement_club_desc
+    WrappedPlace.CONCERT_HALL -> R.string.wrapped_place_concert_hall_desc
+    WrappedPlace.PORCH_FIELD -> R.string.wrapped_place_porch_field_desc
+    WrappedPlace.DINER_BOOTH -> R.string.wrapped_place_diner_booth_desc
+    WrappedPlace.STORM_HIGHWAY -> R.string.wrapped_place_storm_highway_desc
+    WrappedPlace.TRAIN_WINDOW -> R.string.wrapped_place_train_window_desc
+    WrappedPlace.STREET_FESTIVAL -> R.string.wrapped_place_street_festival_desc
+    WrappedPlace.ARCADE -> R.string.wrapped_place_arcade_desc
+    WrappedPlace.CHAPEL_DAWN -> R.string.wrapped_place_chapel_dawn_desc
+    WrappedPlace.NIGHT_BUS -> R.string.wrapped_place_night_bus_desc
+    WrappedPlace.SUNRISE_KITCHEN -> R.string.wrapped_place_sunrise_kitchen_desc
+    WrappedPlace.PARK_BENCH -> R.string.wrapped_place_park_bench_desc
+    WrappedPlace.BALCONY_STREET -> R.string.wrapped_place_balcony_street_desc
+}
+
+/**
+ * The listening place: where this year's music would live if it had an
+ * address — named from the genres that ran it and the hour it keeps.
+ */
+@Composable
+private fun ColumnScope.WrappedListeningPlace(summary: ReplaySummary, place: WrappedPlace) {
+    val context = LocalContext.current
+    Text(
+        text = stringResource(R.string.wrapped_place_intro),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.W600,
+        color = Color.White.copy(alpha = 0.6f),
+    )
+    Spacer(Modifier.weight(1f))
+    Text(
+        text = stringResource(placeNameRes(place)),
+        style = MaterialTheme.typography.displayLarge,
+        fontSize = 50.sp,
+        lineHeight = 54.sp,
+        fontWeight = FontWeight.W800,
+        color = Color.White,
+    )
+    Spacer(Modifier.height(16.dp))
+    Text(
+        text = stringResource(placeDescRes(place)),
+        style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.W600,
+        color = SonariqGreen,
+    )
+    Spacer(Modifier.height(22.dp))
+    val topGenre = summary.genres.firstOrNull()?.title
+    val because = when {
+        topGenre != null -> context.getString(R.string.wrapped_place_because_genre, topGenre)
+        summary.peakHour != null ->
+            context.getString(R.string.wrapped_place_because_hour, formatHour(context, summary.peakHour!!))
+        else -> null
+    }
+    because?.let {
+        Text(
+            text = it,
+            style = MaterialTheme.typography.bodyLarge,
+            color = Color.White.copy(alpha = 0.6f),
+        )
+    }
+    Spacer(Modifier.weight(1f))
+}
+
+/** One dashed rule across the receipt, drawn rather than typed. */
+@Composable
+private fun ReceiptDivider() {
+    Canvas(Modifier.fillMaxWidth().height(1.5.dp)) {
+        drawLine(
+            color = Color(0xFF9A938A),
+            start = androidx.compose.ui.geometry.Offset(0f, 0f),
+            end = androidx.compose.ui.geometry.Offset(size.width, 0f),
+            strokeWidth = 1.5.dp.toPx(),
+            pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(
+                floatArrayOf(8f, 6f),
+            ),
+        )
+    }
+}
+
+@Composable
+private fun ReceiptRow(label: String, value: String) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color(0xFF5A554E),
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.W700,
+            color = Color(0xFF1C1A17),
+        )
+    }
+}
+
+/**
+ * The receipts: the whole year itemised on one paper card, the way a till
+ * would print it — cream stock, dark ink, dashed rules.
+ */
+@Composable
+private fun ColumnScope.WrappedReceipts(summary: ReplaySummary, streak: Int) {
+    val context = LocalContext.current
+    Spacer(Modifier.weight(1f))
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(6.dp))
+            .background(Color(0xFFFFFBF1))
+            .padding(horizontal = 22.dp, vertical = 24.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.wrapped_receipt_title),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.W800,
+            color = Color(0xFF1C1A17),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(14.dp))
+        ReceiptDivider()
+        Spacer(Modifier.height(10.dp))
+        ReceiptRow(
+            stringResource(R.string.wrapped_receipt_total_minutes),
+            grouped(summary.minutes),
+        )
+        ReceiptRow(
+            stringResource(R.string.wrapped_receipt_total_plays),
+            grouped(summary.totalPlays.toLong()),
+        )
+        ReceiptRow(
+            stringResource(R.string.wrapped_receipt_songs_heard),
+            grouped(summary.distinctSongs.toLong()),
+        )
+        ReceiptRow(
+            stringResource(R.string.wrapped_receipt_artists),
+            grouped(summary.distinctArtists.toLong()),
+        )
+        ReceiptRow(
+            stringResource(R.string.wrapped_receipt_albums),
+            grouped(summary.distinctAlbums.toLong()),
+        )
+        summary.busiestDay?.let { day ->
+            ReceiptRow(
+                stringResource(R.string.wrapped_receipt_busiest_day),
+                context.getString(
+                    R.string.wrapped_receipt_day_value,
+                    formatDay(context, day),
+                    formatListening(context, summary.busiestDayMs),
+                ),
+            )
+        }
+        summary.peakHour?.let { hour ->
+            ReceiptRow(
+                stringResource(R.string.wrapped_receipt_peak_hour),
+                formatHour(context, hour),
+            )
+        }
+        if (streak > 1) {
+            ReceiptRow(
+                stringResource(R.string.wrapped_receipt_longest_streak),
+                context.getString(R.string.wrapped_receipt_days, grouped(streak.toLong())),
+            )
+        }
+        summary.since?.let { since ->
+            val month = runCatching { java.time.YearMonth.parse(since) }.getOrNull()
+            if (month != null) {
+                ReceiptRow(
+                    stringResource(R.string.wrapped_receipt_since),
+                    month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())),
+                )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        ReceiptDivider()
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = stringResource(R.string.wrapped_receipt_thanks),
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color(0xFF5A554E),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+    Spacer(Modifier.weight(1f))
+}
+
+/**
+ * The first thing the year sounded like. One track gets the hero treatment;
+ * a busy first day gets its shortlist — and when the recording itself only
+ * starts mid-year, the card says so rather than pretending January happened.
+ */
+@Composable
+private fun ColumnScope.WrappedIntroTrack(yearStart: YearStart) {
+    val context = LocalContext.current
+    val dateText = formatFullDate(yearStart.date)
+    if (yearStart.tracks.size == 1) {
+        val track = yearStart.tracks.first()
+        WrappedHeadline(
+            headline(
+                context.getString(
+                    if (yearStart.isYearStart) {
+                        R.string.wrapped_intro_track_year_start
+                    } else {
+                        R.string.wrapped_intro_track_recorded
+                    },
+                    dateText,
+                ) to false,
+            ),
+        )
+        Spacer(Modifier.weight(1f))
+        WrappedCover(track.song.thumbnailUrl, 190.dp, RoundedCornerShape(14.dp))
+        Spacer(Modifier.height(20.dp))
+        Text(
+            text = track.song.title,
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.W800,
+            color = Color.White,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = track.song.artist,
+            style = MaterialTheme.typography.titleMedium,
+            color = Color.White.copy(alpha = 0.65f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = dateText,
+            style = MaterialTheme.typography.bodyMedium,
+            color = SonariqGreen,
+        )
+        Spacer(Modifier.weight(1f))
+    } else {
+        WrappedHeadline(
+            headline(
+                context.getString(
+                    if (yearStart.isYearStart) {
+                        R.string.wrapped_intro_track_year_start
+                    } else {
+                        R.string.wrapped_intro_track_recorded
+                    },
+                    dateText,
+                ) to false,
+            ),
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = dateText,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.W700,
+            color = SonariqGreen,
+        )
+        Spacer(Modifier.height(18.dp))
+        yearStart.tracks.take(3).forEach { track ->
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                WrappedCover(track.song.thumbnailUrl, 48.dp, RoundedCornerShape(8.dp))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = track.song.title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.W600,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = track.song.artist,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.6f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Text(
+                    text = context.resources.getQuantityString(
+                        R.plurals.replay_play_count,
+                        track.playsThatDay,
+                        grouped(track.playsThatDay.toLong()),
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White.copy(alpha = 0.5f),
+                )
+            }
+        }
+        Spacer(Modifier.weight(1f))
+    }
+}
+
+/**
+ * The time machine: the years before this one, one line each, with the
+ * current year lit at the bottom as where the ride ends.
+ */
+@Composable
+private fun ColumnScope.WrappedTimeMachine(summary: ReplaySummary, pastYears: List<YearHighlight>) {
+    val context = LocalContext.current
+    WrappedHeadline(
+        headline(
+            context.getString(R.string.wrapped_time_machine_start) to false,
+            context.getString(R.string.wrapped_time_machine_mid) to true,
+            context.getString(R.string.wrapped_time_machine_end) to false,
+        ),
+    )
+    Spacer(Modifier.height(24.dp))
+    pastYears.forEach { past ->
+        TimeMachineRow(
+            year = past.year.toString(),
+            artist = past.topArtist,
+            genre = past.topGenre,
+            minutes = past.minutes,
+            highlighted = false,
+            nowLabel = null,
+        )
+    }
+    TimeMachineRow(
+        year = LocalDate.now().year.toString(),
+        artist = summary.artists.firstOrNull()?.title,
+        genre = summary.genres.firstOrNull()?.title,
+        minutes = summary.minutes,
+        highlighted = true,
+        nowLabel = stringResource(R.string.wrapped_time_machine_now),
+    )
+    Spacer(Modifier.weight(1f))
+}
+
+@Composable
+private fun TimeMachineRow(
+    year: String,
+    artist: String?,
+    genre: String?,
+    minutes: Long,
+    highlighted: Boolean,
+    nowLabel: String?,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(
+                if (highlighted) SonariqGreen.copy(alpha = 0.16f) else Color.Transparent,
+            )
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = year,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.W800,
+            color = if (highlighted) SonariqGreen else Color.White,
+            modifier = Modifier.width(76.dp),
+        )
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = artist ?: "—",
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.W600,
+                color = Color.White.copy(alpha = 0.92f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            genre?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.55f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text = grouped(minutes),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.W700,
+                color = Color.White,
+            )
+            nowLabel?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.W700,
+                    color = SonariqGreen,
+                )
+            }
+        }
     }
 }
 

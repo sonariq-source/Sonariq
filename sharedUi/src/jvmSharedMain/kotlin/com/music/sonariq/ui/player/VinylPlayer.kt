@@ -1360,9 +1360,9 @@ private fun VinylActionsRow(
 // under the transport, beside a horizontal volume bar. Opening the queue
 // simply shrinks the record toward the top and the panel takes the
 // middle; the bottom stack stays where it was. Opening lyrics is the
-// clean view instead: the record and the words are all that stay, the
-// bottom stack leaves, and a floating lyrics button over the record's
-// corner is the way back.
+// clean view instead: the square artwork and the words are all that
+// stay, the bottom stack leaves, and a floating lyrics button over the
+// artwork's corner is the way back.
 // ---------------------------------------------------------------------------
 
 @Composable
@@ -1406,9 +1406,14 @@ internal fun VinylPlayerScreen(
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val panelOpen = lyricsOpen || queueOpen
-    // Lyrics open is the clean view: only the record and the words stay
-    // on screen. The queue keeps the full chrome, as before.
+    // Lyrics open is the clean view: only the square artwork and the
+    // words stay on screen. The queue keeps the full chrome, as before.
     val lyricsOnly = lyricsOpen
+    val topVisual = VinylMath.lyricsTopVisual(
+        landscape = false,
+        lyricsOpen = lyricsOpen,
+        queueOpen = queueOpen,
+    )
 
     Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
         backdrop()
@@ -1453,19 +1458,37 @@ internal fun VinylPlayerScreen(
                 )
                 Box {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        VinylRecord(
-                            request = request,
-                            position = position,
-                            durationMs = durationMs,
-                            isPlaying = isPlaying && position.advancing,
-                            onSeekFraction = onSeekFraction,
-                            trackKey = trackKey,
-                            title = title,
-                            artist = artist,
-                            armParked = panelOpen,
-                            onTogglePlayPause = onPlayPause,
-                            modifier = Modifier.size(discDp),
-                        )
+                        when (topVisual) {
+                            VinylMath.LyricsTopVisual.SQUARE_ARTWORK -> {
+                                // The clean lyrics view borrows the
+                                // standard player's square artwork: the
+                                // track's cover as a plain rounded square
+                                // in the record's shrunken footprint,
+                                // inert like the header thumbnail. The
+                                // progress ring belongs to the record, so
+                                // it does not follow the square — no ring,
+                                // no tonearm, no mini record here.
+                                SlidingArtworkImage(
+                                    request = request,
+                                    modifier = Modifier
+                                        .size(discDp)
+                                        .clip(RoundedCornerShape(12.dp)),
+                                )
+                            }
+                            VinylMath.LyricsTopVisual.RECORD -> VinylRecord(
+                                request = request,
+                                position = position,
+                                durationMs = durationMs,
+                                isPlaying = isPlaying && position.advancing,
+                                onSeekFraction = onSeekFraction,
+                                trackKey = trackKey,
+                                title = title,
+                                artist = artist,
+                                armParked = panelOpen,
+                                onTogglePlayPause = onPlayPause,
+                                modifier = Modifier.size(discDp),
+                            )
+                        }
                         if (!panelOpen) {
                             VinylTimes(
                                 position = position,

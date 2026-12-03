@@ -98,6 +98,28 @@ object VinylMath {
         else -> VinylTapTarget.NONE
     }
 
+    // ---- What sits at the top of the portrait player ----
+
+    /** What the portrait player's top slot shows. */
+    enum class LyricsTopVisual { RECORD, SQUARE_ARTWORK }
+
+    /**
+     * The top slot's visual: the clean lyrics view (portrait, lyrics
+     * open, queue closed) shows the track's square artwork instead of
+     * the record; every other shape — the full player, the queue view,
+     * and landscape in any state — keeps the record.
+     */
+    fun lyricsTopVisual(
+        landscape: Boolean,
+        lyricsOpen: Boolean,
+        queueOpen: Boolean,
+    ): LyricsTopVisual =
+        if (!landscape && lyricsOpen && !queueOpen) {
+            LyricsTopVisual.SQUARE_ARTWORK
+        } else {
+            LyricsTopVisual.RECORD
+        }
+
     /** Rotation after [elapsedMs] of playing at full speed. */
     fun rotationDegrees(elapsedMs: Long): Float =
         (elapsedMs.coerceAtLeast(0L) / 1000f * DEGREES_PER_SECOND) % 360f
