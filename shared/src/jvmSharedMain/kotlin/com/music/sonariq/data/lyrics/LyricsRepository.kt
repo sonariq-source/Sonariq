@@ -280,8 +280,10 @@ object LyricsRepository {
             // measurement is tier 4), and the seed's return paths hand it
             // up exactly as read — so it passes the same delivery
             // judgement here: timings this duration proves belong to a
-            // different recording are stripped before the seed can be
-            // surfaced, cached copy or not. See [LyricsValidation].
+            // different recording are stripped (for non-TTML and AI
+            // timings — a TTML source's are verified by source) before
+            // the seed can be surfaced, cached copy or not. See
+            // [LyricsValidation].
             provisionalSeed = with(LyricsValidation) {
                 cached.withoutUnfitWordTimings(durationMs)
             }
@@ -347,6 +349,8 @@ object LyricsRepository {
                 // The last word on what may be shown as word sync: word
                 // timings this track's own duration proves belong to a
                 // different recording are rejected here, at delivery —
+                // except a TTML source's, which are verified by source
+                // and play raw (see [LyricsValidation]) —
                 // the result is handed up (and cached) as the honest
                 // line sync underneath its text instead. Fit still never
                 // blocks a result; it is the timings it condemns that do

@@ -55,7 +55,13 @@ class LyricsValidationTest {
     )
 
     private fun resultOf(lines: List<LyricLine>): LyricsRepository.Result =
-        LyricsRepository.Result(LyricsSource.LRCLIB, lines, lines.lyricTiming())
+        resultOf(lines, LyricsSource.LRCLIB)
+
+    private fun resultOf(
+        lines: List<LyricLine>,
+        source: LyricsSource,
+    ): LyricsRepository.Result =
+        LyricsRepository.Result(source, lines, lines.lyricTiming())
 
     @Test
     fun correctWordSyncedLyricsAreVerified() {
@@ -86,6 +92,90 @@ class LyricsValidationTest {
         assertEquals(listOf("first line here", "final line"), judged.lines.map { it.text })
         assertTrue(judged.lines.all { it.words.isEmpty() })
         assertEquals(LyricTiming.LINE_SYNCED, judged.timing)
+    }
+
+    @Test
+    fun ttmlWordTimingsAreVerifiedBySourceDespiteOvershootingSpan() {
+        // The same longer-recording span that condemns an LRCLIB result
+        // above: from a TTML source the document has passed the
+        // pipeline's identity gates, so its timings are that recording's
+        // own and play raw — verified by source, fit notwithstanding.
+        val result = resultOf(wordSong(lastEndMs = 200_000), LyricsSource.BETTER_LYRICS)
+        assertEquals(LyricTiming.WORD_SYNCED, result.timing)
+        assertEquals(
+            LyricsVerdict.VERIFIED_WORD_SYNC,
+            LyricsValidation.classify(result, durationMs),
+        )
+        with(LyricsValidation) {
+            assertSame(result, result.withoutUnfitWordTimings(durationMs))
+        }
+        assertTrue(result.lines.all { it.words.isNotEmpty() })
+    }
+
+    @Test
+    fun ttmlWordTimingsAreVerifiedBySourceDespiteShortSpan() {
+        // The shorter-recording shape: the singing ends at 100s of a
+        // 180s track, far past the trailing-silence tolerance. A second
+        // TTML source, so the trust is in the format, not one provider.
+        val lines = listOf(
+            LyricLine(
+                timeMs = 10_000,
+                text = "first line here",
+                words = listOf(
+                    word("first", 10_000, 10_800),
+                    word("line", 10_900, 11_500),
+                    word("here", 11_600, 12_400),
+                ),
+            ),
+            LyricLine(
+                timeMs = 90_000,
+                text = "final line",
+                words = listOf(
+                    word("final", 90_000, 91_000),
+                    word("line", 91_100, 100_000),
+                ),
+            ),
+        )
+        val result = resultOf(lines, LyricsSource.LRC_RED)
+        assertEquals(LyricTiming.WORD_SYNCED, result.timing)
+        assertEquals(
+            LyricsVerdict.VERIFIED_WORD_SYNC,
+            LyricsValidation.classify(result, durationMs),
+        )
+        with(LyricsValidation) {
+            assertSame(result, result.withoutUnfitWordTimings(durationMs))
+        }
+        assertTrue(result.lines.all { it.words.isNotEmpty() })
+    }
+
+    @Test
+    fun nonTtmlWordTimingsFromALongerRecordingAreStillStripped() {
+        // Kugou is word-synced but not a TTML source: the fit verdict
+        // still condemns its timings, exactly as for LRCLIB.
+        val result = resultOf(wordSong(lastEndMs = 200_000), LyricsSource.KUGOU)
+        assertEquals(
+            LyricsVerdict.UNVERIFIED,
+            LyricsValidation.classify(result, durationMs),
+        )
+        val judged = with(LyricsValidation) {
+            result.withoutUnfitWordTimings(durationMs)
+        }
+        assertTrue(judged.lines.all { it.words.isEmpty() })
+        assertEquals(LyricTiming.LINE_SYNCED, judged.timing)
+    }
+
+    @Test
+    fun aTtmlPlaceholderOnlyResultIsStillNoLyrics() {
+        // Source trust never rescues a placeholder: the check runs
+        // before any timing or source question is asked.
+        val result = resultOf(
+            listOf(LyricLine(timeMs = 0, text = "纯音乐，请欣赏")),
+            LyricsSource.BETTER_LYRICS,
+        )
+        assertEquals(
+            LyricsVerdict.NO_LYRICS,
+            LyricsValidation.classify(result, durationMs),
+        )
     }
 
     @Test

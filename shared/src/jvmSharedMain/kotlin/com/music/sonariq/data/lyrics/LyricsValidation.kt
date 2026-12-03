@@ -11,14 +11,22 @@ package com.music.sonariq.data.lyrics
  * stated in. It is internal: the player never badges a song with its
  * verdict, and a verdict is only ever as strong as the checks behind it
  * — a result is [VERIFIED_WORD_SYNC] when a provider supplied true word
- * timings *and* those timings can belong to this recording, never merely
- * because a provider answered.
+ * timings that can belong to this recording: a TTML source's timings are
+ * verified by source (see [LyricsValidation.classify]), and any other
+ * source's must also fit this recording — never merely because a
+ * provider answered.
  */
 enum class LyricsVerdict {
     /** A provider's plain text: the provider's match is its only claim, and nothing contradicts it. */
     VERIFIED_PROVIDER,
 
-    /** A provider's true word timings, and they fit this recording. */
+    /**
+     * A provider's true word timings, verified for this recording: a
+     * TTML source's timings are verified by source (the document only
+     * exists as a result because it passed the pipeline's identity
+     * gates, so its timings are that recording's own); any other
+     * source's timings must fit this recording.
+     */
     VERIFIED_WORD_SYNC,
 
     /**
@@ -79,6 +87,16 @@ enum class LyricsVerdict {
  * that does not match; wrong *timings* are what fit can prove, and
  * timings are what it rejects.
  *
+ * One exception: a TTML document's timings are not fit's to reject. A
+ * result from a [LyricsLookupPolicy.TTML_SOURCES] source exists only
+ * because it passed the pipeline's identity gates, so its timings are
+ * the provider's own for that recording and play raw, whatever span
+ * they claim against the reported duration. Fit may still re-rank such
+ * a result in the lookup race; it just may no longer strip it. The
+ * fit-based rejection therefore falls on non-TTML word timings and on
+ * the AI timings, whose measurement is only as good as the audio it
+ * was made from.
+ *
  * Pure: no I/O, no clock. An unknown duration (0) proves nothing, so
  * nothing is condemned on it — the same discipline [assessFit] keeps.
  */
@@ -99,7 +117,17 @@ object LyricsValidation {
         val fits = LyricsLookupPolicy.assessFit(result.lines, durationMs).fits
         return when (result.timing) {
             LyricTiming.WORD_SYNCED ->
-                if (fits) LyricsVerdict.VERIFIED_WORD_SYNC else LyricsVerdict.UNVERIFIED
+                // A TTML document that exists as a result has passed
+                // the pipeline's identity gates, so its timings are the
+                // provider's own for this recording and are verified by
+                // source — fit cannot strip them, however far their span
+                // sits from the reported duration. Every other source's
+                // word timings still answer to fit.
+                if (result.source in LyricsLookupPolicy.TTML_SOURCES || fits) {
+                    LyricsVerdict.VERIFIED_WORD_SYNC
+                } else {
+                    LyricsVerdict.UNVERIFIED
+                }
             LyricTiming.WORD_SYNCED_AI_MEASURED ->
                 if (fits) LyricsVerdict.AI_MEASURED else LyricsVerdict.UNVERIFIED
             LyricTiming.WORD_SYNCED_AI_TRANSCRIBED ->
@@ -122,7 +150,8 @@ object LyricsValidation {
      *
      * When [classify] judges a word-timed result
      * [LyricsVerdict.UNVERIFIED] — its timings provably belong to a
-     * different recording — the timings are rejected: every word timing
+     * different recording — the timings are rejected (a TTML source's
+     * timings are never so judged; see [classify]): every word timing
      * is stripped ([withoutWordTimings]) and the result comes back as
      * the honest line sync underneath, its text untouched. Showing those
      * words lighting up word by word would present another recording's

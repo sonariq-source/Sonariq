@@ -643,8 +643,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (PlaceholderLyrics.isPlaceholderOnly(winner.lines)) return null
         // The delivery judgement, applied at the player's door as well:
         // a result whose word timings this track's duration proves
-        // belong to a different recording is shown as honest line sync,
-        // never as word sync. Repository deliveries already passed it;
+        // belong to a different recording (non-TTML and AI timings — a
+        // TTML source's are verified by source) is shown as honest line
+        // sync, never as word sync. Repository deliveries already passed it;
         // results that reach here by another road (a cache entry read
         // for a downloaded track) have not. Idempotent — a fitting
         // result passes through as the same instance.
