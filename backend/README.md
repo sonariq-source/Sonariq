@@ -7,6 +7,16 @@ Anyone in the party can control the music.
 Go + a WebSocket per device, no database, deployed as a single Render web
 service.
 
+## Contents
+
+- [How devices stay in time](#how-devices-stay-in-time)
+- [Identity, and what it is worth](#identity-and-what-it-is-worth)
+- [Capacity and lifecycle](#capacity-and-lifecycle)
+- [API](#api)
+- [Deploying to Oracle Cloud (Always Free)](#deploying-to-oracle-cloud-always-free)
+- [Deploying to Render](#deploying-to-render)
+- [Layout](#layout)
+
 ```bash
 go run .
 go test -v ./...
@@ -71,11 +81,11 @@ towards a straggler on a bad connection.
 ## Identity, and what it is worth
 
 Creating or joining requires `userId`, `deviceId` and `displayName`, which the
-app takes from the signed-in Google/YouTube profile. That is what puts real
+app takes from the signed-in account profile. That is what puts real
 names and avatars in the member list on every device.
 
 **The server cannot verify that claim**, and is written on the assumption it
-never will: it holds no Google credential, and an Innertube round trip per join
+never will: it holds no account credential, and a round trip to the account service per join
 would be both slow and another way to get rate-limited. What *is* server-held is
 the **token** minted on join — unguessable, returned exactly once, and required
 on every call afterwards. So a member can lie about who they are; they cannot

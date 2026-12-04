@@ -1,5 +1,15 @@
 # UX Feature Batch — Integration Manifest (Phase 2)
 
+*How the UX feature batch is wired in: the settings keys to add, where each feature appears, the minimal edits to existing files, and the tests.*
+
+## Contents
+
+- [1. AppSettings keys to add (Phase 2)](#1-appsettings-keys-to-add-phase-2)
+- [2. User-visible entry points (Phase 2 placement)](#2-user-visible-entry-points-phase-2-placement)
+- [3. Minimal edits to existing files (Phase 2)](#3-minimal-edits-to-existing-files-phase-2)
+- [4. What was deliberately left out, and why](#4-what-was-deliberately-left-out-and-why)
+- [5. Tests](#5-tests)
+
 All files below are NEW (uncommitted). Phase 2 wires them in. No existing
 file was edited. No third-party brand names, no upstream-project references,
 no personal names anywhere in code, comments, or strings.

@@ -1,5 +1,16 @@
 # Desktop releases and the update check
 
+*How a desktop build gets its version, how its files are named on the releases page, and how the app finds out a newer one exists.*
+
+## Contents
+
+- [1. One version, stamped from one place](#1-one-version-stamped-from-one-place)
+- [2. The installer's own version is numeric](#2-the-installers-own-version-is-numeric)
+- [3. File names on the releases page](#3-file-names-on-the-releases-page)
+- [4. How the app finds an update](#4-how-the-app-finds-an-update)
+- [5. Checklist for a Linux build](#5-checklist-for-a-linux-build)
+- [6. Quick manual test of the check](#6-quick-manual-test-of-the-check)
+
 How a desktop build gets its version, how its files are named on the releases page, and how the
 app finds out a newer one exists. Windows already follows all of this; every Linux variant
 (AppImage, deb, rpm, and anything added later) has to follow the same protocol. If a Linux file

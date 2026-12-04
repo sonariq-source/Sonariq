@@ -1,5 +1,20 @@
 # Lyrics translation
 
+*How Sonariq translates the lyrics on screen into the app's language — keeping the original timestamps, scroll position, and highlighting.*
+
+## Contents
+
+- [Overview](#overview)
+- [User flow](#user-flow)
+- [Destination language](#destination-language)
+- [Translation pipeline](#translation-pipeline)
+- [Timing and lyric animation](#timing-and-lyric-animation)
+- [Visual response](#visual-response)
+- [Storage and performance](#storage-and-performance)
+- [Failure behaviour](#failure-behaviour)
+- [Files](#files)
+- [Manual verification checklist](#manual-verification-checklist)
+
 ## Overview
 
 Sonariq can translate the currently displayed lyrics into the language selected
@@ -52,7 +67,7 @@ including legacy aliases such as `iw` → `he` and `in` → `id`.
   or application language changes.
 - A partial or malformed response is discarded; original lyrics stay on screen.
 
-The current implementation uses Google's lightweight web translation endpoint
+The current implementation uses a lightweight web translation endpoint
 over HTTPS with `sl=auto`. It does not install an on-device translation model or
 require an API key. This endpoint is not a versioned public API, so it may need to
 be replaced by a maintainer-selected provider in the future. The provider is

@@ -1,5 +1,16 @@
 # Library features — integration manifest
 
+*How the eight library features were built and how they are wired in: the files created, the settings keys to add, the entry points, and the tests.*
+
+## Contents
+
+- [Files created](#files-created)
+- [1. AppSettings keys to add](#1-appsettings-keys-to-add-all-in-datasettingsappsettingskt)
+- [2. Entry points (Phase 2 wiring)](#2-entry-points-phase-2-wiring)
+- [3. Minimal edits to existing files (Phase 2)](#3-minimal-edits-to-existing-files-phase-2)
+- [4. Features deliberately left out / limited, and why](#4-features-deliberately-left-out--limited-and-why)
+- [5. Tests](#5-tests)
+
 Eight library features, implemented as new files only. No existing file was
 edited. **The app will not compile until Phase 2 adds the 8 AppSettings keys
 below** — new code references `AppSettings.<key>` and `AppSettings.set<Key>`

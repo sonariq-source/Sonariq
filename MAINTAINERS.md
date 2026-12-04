@@ -1,6 +1,6 @@
 # Maintainers
 
-This document lists the maintainers responsible for Sonariq.
+*Who maintains Sonariq, and what they are responsible for.*
 
 | Maintainer | GitHub | Responsibilities |
 |---|---|---|
