@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="sonariq-banner.jpg" alt="Sonariq — Your music, in perfect sync." width="100%" />
+
 <br/>
 <br/>
 
