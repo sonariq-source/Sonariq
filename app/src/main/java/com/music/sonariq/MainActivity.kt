@@ -1222,15 +1222,16 @@ private fun SonariqApp(
     val insightsLabel = stringResource(R.string.discovery_insights_title)
     val queueLabel = stringResource(R.string.queue)
     val sharedLinkLabel = stringResource(R.string.shared_link)
-    // The beta18 dock: exactly three destinations — Home, Library and
-    // Settings. Explore and Search are no longer tabs; their pages still
-    // exist and stay reachable from inside the app. Settings is a
-    // destination, not a pager page: the tab handler below opens the
-    // same Settings page the account button opens.
-    val tabs = remember(homeLabel, libraryLabel, settingsLabel) {
+    // The dock: four destinations — Home, Library, Search and Settings.
+    // Explore is not a tab; its page still exists and stays reachable
+    // from inside the app. Settings is a destination, not a pager page:
+    // the tab handler below opens the same Settings page the account
+    // button opens.
+    val tabs = remember(homeLabel, libraryLabel, searchLabel, settingsLabel) {
         listOf(
             BottomTab(homeLabel, SonariqIcons.Home),
             BottomTab(libraryLabel, SonariqIcons.TabLibrary),
+            BottomTab(searchLabel, SonariqIcons.TabSearch),
             BottomTab(settingsLabel, Icons.Rounded.Settings),
         )
     }
@@ -1242,13 +1243,15 @@ private fun SonariqApp(
     // which reasons in those constants — never has to change.
     val offlineMode by AppSettings.offlineMode.collectAsStateWithLifecycle()
     // The dock's entries, mapped to the constants the rest of the file
-    // reasons in. Home and Library are pager tabs; Settings carries the
-    // TAB_SETTINGS sentinel the tab handler intercepts.
-    val visibleTabs = remember(tabs) {
-        listOf(
+    // reasons in. Home, Library and Search are pager tabs; Settings
+    // carries the TAB_SETTINGS sentinel the tab handler intercepts.
+    // Search drops out of the dock while offline mode is on.
+    val visibleTabs = remember(tabs, offlineMode) {
+        listOfNotNull(
             TAB_HOME to tabs[0],
             TAB_LIBRARY to tabs[1],
-            TAB_SETTINGS to tabs[2],
+            if (offlineMode) null else TAB_SEARCH to tabs[2],
+            TAB_SETTINGS to tabs[3],
         )
     }
     // Toggling the mode on while sitting on a hidden tab must not strand the
