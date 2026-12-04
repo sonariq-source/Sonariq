@@ -548,7 +548,6 @@ private fun SonariqApp(
         java.time.LocalDate.now(),
     )
     val snowfallHomeEnabled by AppSettings.snowfallHome.collectAsStateWithLifecycle()
-    val snowfallPlayerEnabled by AppSettings.snowfallPlayer.collectAsStateWithLifecycle()
     val liveTheme by AppSettings.liveTheme.collectAsStateWithLifecycle()
     val isTvDevice = remember { com.music.sonariq.util.DeviceInfo.isTv }
     SideEffect {
@@ -2613,23 +2612,11 @@ private fun SonariqApp(
                 }
             },
         )
-        // Snowfall over the player while the season is on: over the artwork
-        // and the page alike, drawn last so it falls in front. Never on TV
-        // builds — a television's compositor pays for every full-screen
-        // animated layer, and the season is not worth the judder there.
-        if (winterActive && snowfallPlayerEnabled && !reducePlayerMotion && !isTvDevice) {
-            com.music.sonariq.ui.season.SnowfallOverlay(Modifier.fillMaxSize())
-        }
-        // The chosen live theme behind the player, under the same gates as
-        // the snowfall: never on TV, never under reduced motion.
-        if (liveTheme != com.music.sonariq.data.settings.LiveTheme.OFF &&
-            !reducePlayerMotion && !isTvDevice
-        ) {
-            com.music.sonariq.ui.components.LiveThemeBackground(
-                theme = liveTheme,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
+        // No seasonal snowfall and no live-theme layer over the player:
+        // the player's backdrop stays the clean neutral black the player
+        // itself draws, with nothing floating in front of or behind it.
+        // (Home keeps its own snowfall and live theme, gated to the Home
+        // page below.)
         }
     }
 

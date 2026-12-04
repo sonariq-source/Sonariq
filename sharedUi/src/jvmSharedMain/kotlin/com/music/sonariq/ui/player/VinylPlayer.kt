@@ -94,6 +94,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.music.sonariq.playback.PlaybackPosition
+import com.music.sonariq.playback.VinylCue
 import com.music.sonariq.playback.VinylMath
 import com.music.sonariq.sharedui.resources.*
 import kotlinx.coroutines.Dispatchers
@@ -659,6 +660,9 @@ private fun lerpAngleDegrees(from: Float, to: Float, fraction: Float): Float {
 
 private val VinylArmEasing = androidx.compose.animation.core.CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 
+/** The cue lever's settle: a long, soft landing, like oil-damped cueing. */
+private val VinylCueEasing = androidx.compose.animation.core.CubicBezierEasing(0.25f, 1f, 0.5f, 1f)
+
 /**
  * One pass of the tonearm's shapes: counterweight stub, pivot base, tube
  * with its highlight, angled headshell and stylus. Drawn twice by
@@ -674,13 +678,16 @@ private fun DrawScope.drawVinylTonearm(
     offset: Offset,
     widthScale: Float,
     shadow: Boolean,
+    lift: Float = 0f,
 ) {
     val r = discRadius * widthScale
     val pivotO = pivot + offset
     val tipO = tip + offset
     val centreO = centre + offset
+    // A lifted arm hugs its shadow: the cue lever's lift fades the
+    // shadow toward the arm, so the rise reads without any 3D trick.
     fun ink(color: Color): Color =
-        if (shadow) Color.Black.copy(alpha = 0.18f) else color
+        if (shadow) Color.Black.copy(alpha = 0.18f * (1f - 0.5f * lift.coerceIn(0f, 1f))) else color
     val armRad = armAngle.toDouble() * kotlin.math.PI / 180.0
     val dirX = kotlin.math.cos(armRad).toFloat()
     val dirY = kotlin.math.sin(armRad).toFloat()
@@ -759,7 +766,13 @@ private fun DrawScope.drawVinylTonearm(
  * glyph over the label for a beat. A working tonearm rides the groove: it swings in
  * from its rest when playback runs, tracks the same fraction the ring
  * shows (seeks and drags included), and lifts back to its rest when
- * playback stops, a panel opens, or the track changes.
+ * playback stops, a panel opens, or the track changes. Where
+ * [showCueLever] is set, a cue lever at the arm's pivot works the same
+ * in/out the way a real deck's does: tapping it lifts the needle to its
+ * rest and pauses, or drops it into the groove and plays — with the
+ * slow, damped settle of a cueing mechanism rather than a snap. The
+ * needle's place is a reading of the playback state (see [VinylCue]),
+ * so the lever, the arm and the transport can never disagree.
  */
 @Composable
 internal fun VinylRecord(
@@ -774,6 +787,7 @@ internal fun VinylRecord(
     armParked: Boolean = false,
     onTogglePlayPause: () -> Unit = {},
     showProgressRing: Boolean = true,
+    showCueLever: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
@@ -812,19 +826,33 @@ internal fun VinylRecord(
     // The tonearm swing: 0 rests parked off the record, 1 rides the
     // groove. A track change lifts the arm home first, then swings it
     // back in; a plain play/pause or panel change swings it directly.
+    // A change the cue lever asked for takes the cueing path instead:
+    // the arm lifts first, drifts across on the slow cue settle, and
+    // lowers at the end — the damped motion of a real cueing lever.
     val swing = remember { Animatable(0f) }
+    val cueLift = remember { Animatable(0f) }
+    var cueNextChange by remember { mutableStateOf(false) }
     val armTarget = if (isPlaying && !armParked) 1f else 0f
     val armTargetState = rememberUpdatedState(armTarget)
     var seenTrackKey by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(trackKey, armTarget, reduceAnimation) {
         val trackChanged = seenTrackKey != null && seenTrackKey != trackKey
         seenTrackKey = trackKey
+        val cue = cueNextChange
+        cueNextChange = false
         if (reduceAnimation) {
+            cueLift.snapTo(0f)
             swing.snapTo(armTargetState.value)
         } else if (trackChanged) {
+            cueLift.snapTo(0f)
             swing.animateTo(0f, tween(260, easing = VinylArmEasing))
             swing.animateTo(armTargetState.value, tween(600, easing = VinylArmEasing))
+        } else if (cue) {
+            cueLift.animateTo(1f, tween(160, easing = VinylArmEasing))
+            swing.animateTo(armTargetState.value, tween(700, easing = VinylCueEasing))
+            cueLift.animateTo(0f, tween(220, easing = VinylArmEasing))
         } else {
+            cueLift.snapTo(0f)
             swing.animateTo(armTargetState.value, tween(600, easing = VinylArmEasing))
         }
     }
@@ -972,21 +1000,110 @@ internal fun VinylRecord(
                 val pivot = Offset(centre.x + pvx, centre.y + pvy)
                 val (tvx, tvy) = VinylMath.tonearmTipForAngle(armAngle, discRadius)
                 val tip = Offset(centre.x + tvx, centre.y + tvy)
+                val lift = cueLift.value
+                if (showCueLever) {
+                    // The armrest the parked needle sits in: a small
+                    // post with a bright rim at the parked tip, drawn
+                    // under the arm so the headshell settles into it.
+                    val (rvx, rvy) = VinylMath.tonearmTipForAngle(parkedAngle, discRadius)
+                    val rest = Offset(centre.x + rvx, centre.y + rvy)
+                    drawCircle(color = Color(0xFF17171A), radius = discRadius * 0.038f, center = rest)
+                    drawCircle(
+                        color = Color(0xFF8A8F98),
+                        radius = discRadius * 0.038f,
+                        center = rest,
+                        style = Stroke(width = discRadius * 0.010f),
+                    )
+                    drawCircle(color = Color(0xFF3A3A40), radius = discRadius * 0.016f, center = rest)
+                }
                 // Shadow pass first: the same geometry in flat black,
                 // shifted down-left and slightly wider, then the real
-                // arm on top. No blur, no extra layers.
+                // arm on top. No blur, no extra layers. A cue lift
+                // pulls the shadow in under the arm as it rises.
+                val shadowShift = 1f - 0.55f * lift
                 drawVinylTonearm(
                     centre = centre, pivot = pivot, tip = tip,
                     discRadius = discRadius, armAngle = armAngle,
-                    offset = Offset(-discRadius * 0.014f, discRadius * 0.022f),
-                    widthScale = 1.15f, shadow = true,
+                    offset = Offset(
+                        -discRadius * 0.014f * shadowShift,
+                        discRadius * 0.022f * shadowShift,
+                    ),
+                    widthScale = 1.15f, shadow = true, lift = lift,
                 )
                 drawVinylTonearm(
                     centre = centre, pivot = pivot, tip = tip,
                     discRadius = discRadius, armAngle = armAngle,
                     offset = Offset.Zero, widthScale = 1f, shadow = false,
                 )
+                if (showCueLever) {
+                    // The cue lever itself: a small paddle on the pivot
+                    // drum, pointing outward along the pivot's direction
+                    // and travelling its thirty degrees with the swing —
+                    // out with the needle out, in with it dropped. Its
+                    // touch target is the clear overlay beside this
+                    // canvas; this pass is only the drawing.
+                    val leverRad = (
+                        VinylCue.leverBaseDirectionDegrees() +
+                            VinylCue.leverAngleDegrees(swing.value)
+                        ).toDouble() * kotlin.math.PI / 180.0
+                    val leverDirX = kotlin.math.cos(leverRad).toFloat()
+                    val leverDirY = kotlin.math.sin(leverRad).toFloat()
+                    val leverStart = Offset(
+                        pivot.x + leverDirX * discRadius * 0.05f,
+                        pivot.y + leverDirY * discRadius * 0.05f,
+                    )
+                    val leverEnd = Offset(
+                        pivot.x + leverDirX * discRadius * 0.20f,
+                        pivot.y + leverDirY * discRadius * 0.20f,
+                    )
+                    drawLine(
+                        color = Color(0xFF2A2A2E),
+                        start = leverStart,
+                        end = leverEnd,
+                        strokeWidth = discRadius * 0.045f,
+                        cap = StrokeCap.Round,
+                    )
+                    drawCircle(color = Color(0xFF3A3A40), radius = discRadius * 0.048f, center = leverEnd)
+                    drawCircle(
+                        color = Color(0xFFC0C4CC),
+                        radius = discRadius * 0.048f,
+                        center = leverEnd,
+                        style = Stroke(width = discRadius * 0.010f),
+                    )
+                    drawCircle(color = Color(0xFFC0C4CC), radius = discRadius * 0.012f, center = leverEnd)
+                }
             }
+        }
+        // The cue lever's touch target: a clear, generous square over
+        // the pivot, so a tablet finger lands on the lever without
+        // needing its exact pixels. Tapping it works the needle through
+        // the cueing path and toggles playback — the same toggle the
+        // disc body makes, on the slow cue settle.
+        if (showCueLever && sizePx != Size.Zero) {
+            val cueDescription = stringResource(
+                if (isPlaying) Res.string.pause else Res.string.play,
+            )
+            Box(
+                modifier = Modifier
+                    .offset {
+                        val discRadius = (sizePx.width - 28.dp.toPx()) / 2f
+                        val (pvx, pvy) = VinylMath.tonearmPivot(discRadius)
+                        val cx = sizePx.width / 2f + pvx
+                        val cy = sizePx.height / 2f + pvy
+                        androidx.compose.ui.unit.IntOffset(
+                            (cx - 28.dp.toPx()).toInt(),
+                            (cy - 28.dp.toPx()).toInt(),
+                        )
+                    }
+                    .size(56.dp)
+                    .semantics { contentDescription = cueDescription }
+                    .pointerInput(Unit) {
+                        detectTapGestures {
+                            cueNextChange = true
+                            onTogglePlayPause()
+                        }
+                    },
+            )
         }
         // The disc-tap feedback: the new state's glyph, flashed over
         // the label on a soft dark disc and gone in well under a
@@ -1401,7 +1518,6 @@ internal fun VinylLandscapePlayerScreen(
     liked: Boolean,
     hideVolumeBar: Boolean,
     volumeLevel: () -> Float,
-    paletteColors: List<Color>,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
@@ -1420,15 +1536,13 @@ internal fun VinylLandscapePlayerScreen(
     sceneModifier: Modifier = Modifier,
     modifier: Modifier = Modifier,
 ) {
-    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
-    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val panelOpen = lyricsOpen || queueOpen
 
+    // The scene's backdrop is the caller's neutral black: no smoke, no
+    // particles, no artwork wash drift behind the turntable — the deck
+    // sits on a clean dark stage, lit only by its own still light.
     Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
         backdrop()
-        if (!reduceAnimation && !reduceDynamicBlur) {
-            VinylSmokeDrift(colors = paletteColors, modifier = Modifier.fillMaxSize())
-        }
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
@@ -1493,6 +1607,9 @@ internal fun VinylLandscapePlayerScreen(
                             // No ring in landscape: progress is the
                             // line in the right column's bottom block.
                             showProgressRing = false,
+                            // The landscape scene is the one place the
+                            // deck's cue lever is fitted.
+                            showCueLever = true,
                             modifier = Modifier.size(diameterDp),
                         )
                     }
@@ -1596,47 +1713,6 @@ private fun VinylRailButton(
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) { content() }
-}
-
-/** The slow smoke drift behind the disc: two tinted blobs on one layer. */
-@Composable
-private fun VinylSmokeDrift(colors: List<Color>, modifier: Modifier = Modifier) {
-    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "vinylSmoke")
-    val drift by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            animation = androidx.compose.animation.core.tween(24000, easing = androidx.compose.animation.core.LinearEasing),
-            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
-        ),
-        label = "vinylSmokeDrift",
-    )
-    val first = colors.getOrNull(1) ?: Color(0xFFFFFFFF)
-    val second = colors.getOrNull(2) ?: Color(0xFF161616)
-    Box(
-        modifier = modifier.graphicsLayer {
-            translationX = (drift - 0.5f) * 60.dp.toPx()
-            translationY = (0.5f - drift) * 40.dp.toPx()
-        },
-    ) {
-        Box(
-            Modifier
-                .size(340.dp)
-                .offset(x = (-60).dp, y = 40.dp)
-                .blur(70.dp)
-                .clip(CircleShape)
-                .background(first.copy(alpha = 0.30f)),
-        )
-        Box(
-            Modifier
-                .size(300.dp)
-                .align(Alignment.BottomEnd)
-                .offset(x = 60.dp, y = 40.dp)
-                .blur(80.dp)
-                .clip(CircleShape)
-                .background(second.copy(alpha = 0.26f)),
-        )
-    }
 }
 
 /** The compact horizontal volume bar in the actions row. */

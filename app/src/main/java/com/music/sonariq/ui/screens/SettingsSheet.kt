@@ -320,7 +320,6 @@ fun SettingsScreen(
     val accent by AppSettings.accentColor.collectAsStateWithLifecycle()
     val winterThemeMode by AppSettings.winterThemeMode.collectAsStateWithLifecycle()
     val snowfallHome by AppSettings.snowfallHome.collectAsStateWithLifecycle()
-    val snowfallPlayer by AppSettings.snowfallPlayer.collectAsStateWithLifecycle()
     val playerStyle by AppSettings.playerStyle.collectAsStateWithLifecycle()
     val liveTheme by AppSettings.liveTheme.collectAsStateWithLifecycle()
     val winterActive = com.music.sonariq.data.season.WinterSeason.isWinterActive(
@@ -1681,22 +1680,9 @@ fun SettingsScreen(
                         },
                         onClick = { AppSettings.setSnowfallHome(!snowfallHome) },
                     )
-                    SettingsRow(
-                        icon = Icons.Rounded.MusicNote,
-                        title = snowfallTitle,
-                        subtitle = "Snow over the player artwork",
-                        trailing = {
-                            Switch(
-                                checked = snowfallPlayer,
-                                onCheckedChange = AppSettings::setSnowfallPlayer,
-                                colors = SwitchDefaults.colors(
-                                    checkedTrackColor = MaterialTheme.colorScheme.primary,
-                                    checkedBorderColor = MaterialTheme.colorScheme.primary,
-                                ),
-                            )
-                        },
-                        onClick = { AppSettings.setSnowfallPlayer(!snowfallPlayer) },
-                    )
+                    // No "snow over the player" row: the player takes
+                    // no seasonal overlay any more, so the switch would
+                    // promise something nothing honours.
                 }
             }
 

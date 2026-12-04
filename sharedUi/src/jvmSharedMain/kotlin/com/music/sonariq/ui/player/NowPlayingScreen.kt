@@ -751,59 +751,39 @@ fun NowPlayingScreen(
         }
     }
 
-    val fullBleedArt by PlayerSettings.fullBleedArtwork.collectAsStateWithLifecycle()
     val playerStyle by PlayerSettings.playerStyle.collectAsStateWithLifecycle()
     val art = rememberPlayerArtwork(remoteArt)
-    val fullCoverShowing = fullBleedArt && art.loaded
     val spotifyCanvasOnPhone = canvas?.source == CanvasSource.SPOTIFY &&
         playerFillsWindow(windowWidth)
-    // The cached blurred-artwork bitmap: the backdrop in every mode of the
-    // rebuilt player, prepared once per cover and crossfaded as bitmaps —
-    // never a per-frame blur of live content.
-    val fullArtworkBlurImage = rememberFullArtworkBlurImage(
-        imageUrl = remoteArt,
-        artPx = ART_PX,
-        prepare = true,
-    )
-    val currentFullArtworkBlurImage = rememberUpdatedState(fullArtworkBlurImage)
-    val fullArtworkBlurContent = remember {
-        movableContentOf<Modifier> { backdropModifier ->
-            FullArtworkBlurBackdrop(
-                image = currentFullArtworkBlurImage.value,
-                modifier = backdropModifier,
-            )
-        }
-    }
-    val legacyMeshBackdrop = legacyMesh && !spotifyCanvasOnPhone
-    val canvasBackdropOn = canvasBackdropEnabled && canvas == null && !fullCoverShowing
     var playerBounds by remember { mutableStateOf(IntSize.Zero) }
     val versionAligning by PlayerSettings.versionAlignmentInProgress.collectAsStateWithLifecycle()
     val versionSwitching = versionAligning || audioVersionSwitching
     val transitionWindow by PlayerSettings.smartTransitionWindow.collectAsStateWithLifecycle()
 
-    // The backdrop, shared by both shapes: the cached blurred artwork fills
-    // the whole screen behind header and controls (the sheets' frost source
-    // included), the legacy mesh and the animated canvas backdrop keep
-    // their switches, and a provider clip — where there is one — plays as
-    // the portrait backdrop itself. [showVideo] is portrait only: in
-    // landscape the clip lives in the artwork card instead, so it is never
-    // decoded twice.
+    // The backdrop, shared by both shapes: a clean neutral black stage
+    // behind header and controls (the sheets' frost source included) — no
+    // blurred artwork, no mesh or canvas wash, nothing tinted by the
+    // cover bleeding through as patches of colour. A provider clip —
+    // where there is one — still plays as the portrait backdrop itself:
+    // it is the track's own animated artwork, presented in place of the
+    // still cover, not an effect laid over the stage. [showVideo] is
+    // portrait only: in landscape the clip lives in the artwork card
+    // instead, so it is never decoded twice.
     val backdrop: @Composable (Boolean, Modifier) -> Unit = { showVideo, backdropModifier ->
         Box(Modifier.fillMaxSize()) {
-            fullArtworkBlurContent(backdropModifier.hazeSource(playerHaze))
-            if (legacyMeshBackdrop) {
-                MeshGradientBackground(
-                    palette = rememberArtworkColors(remoteArt, canvasFrame),
-                    trackKey = song.videoId,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else if (canvasBackdropOn) {
-                CanvasBackdrop(
-                    mesh = rememberArtworkMesh(imageUrl = remoteArt, canvasFrame = canvasFrame),
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-            // A legibility gradient over the blurred artwork: darker at the
+            Box(
+                backdropModifier
+                    .fillMaxSize()
+                    .hazeSource(playerHaze)
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color(0xFF101013),
+                            0.45f to Color.Black,
+                            1f to Color.Black,
+                        ),
+                    ),
+            )
+            // A legibility gradient over the backdrop: darker at the
             // foot, where the controls sit, in every mode.
             Box(
                 Modifier
@@ -1398,7 +1378,6 @@ fun NowPlayingScreen(
             // layout: the record alone on the left, the shared vinyl
             // chrome and this same middle content on the right. The
             // standard layout's below-artwork fold does not apply here.
-            val vinylPalette = rememberArtworkColors(remoteArt, canvasFrame)
             VinylLandscapePlayerScreen(
                 request = art.request,
                 trackKey = song.videoId,
@@ -1418,7 +1397,6 @@ fun NowPlayingScreen(
                 liked = likeStatus == LikeStatus.LIKE,
                 hideVolumeBar = hideVolumeBar,
                 volumeLevel = { volume.level.value },
-                paletteColors = vinylPalette.colors,
                 onPlayPause = onPlayPause,
                 onNext = onNext,
                 onPrevious = onPrevious,
