@@ -58,8 +58,8 @@ jobs:
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
 
-    - name: Build Beta Phone Debug APK
-      run: ./gradlew :app:assembleBetaPhoneDebug
+    - name: Build Beta Phone Release APK
+      run: ./gradlew :app:assembleBetaPhoneRelease
 
     # CI artifact storage is quota-blocked on this account, so the APK is
     # transferred as an asset on a throwaway release of this private repo
@@ -71,7 +71,7 @@ jobs:
       run: |
         TAG="beta-transfer-${{ github.run_id }}"
         gh release create "$TAG" --title "Beta APK transfer" --notes "CI transfer only"
-        gh release upload "$TAG" app/build/outputs/apk/betaPhone/debug/*.apk
+        gh release upload "$TAG" app/build/outputs/apk/betaPhone/release/*.apk
 
   # Phase 1: run every unit test suite without building the APK.
   # :app:testProdPhoneDebugUnitTest covers app/src/test (prod+phone flavor +
