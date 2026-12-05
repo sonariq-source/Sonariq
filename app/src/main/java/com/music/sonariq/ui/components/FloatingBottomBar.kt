@@ -28,7 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,7 +40,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.sonariq.data.settings.AppSettings
@@ -91,12 +90,11 @@ private val GESTURE_BAR_FLOOR = 15.dp
 /**
  * Each tab's own vertical padding, and the counterweight to [PILL_INSET].
  *
- * The pill has no height of its own — it is whatever its contents come to — so
- * taking 2dp off the inset above would have shortened the whole bar by 4. The
- * same 2dp is added back here instead, which leaves the bar's outer height
- * exactly where it was and moves the boundary rather than the bar. The two
- * numbers are a pair: change one and the bar's height moves unless the other
- * moves against it.
+ * The pill's height is fixed (see [NAV_PILL_HEIGHT]) and the tab's contents
+ * are sized to meet it exactly: this padding, the 28dp glyph slot, the
+ * icon-label gap and a label line come to [NAV_INDICATOR_HEIGHT], and the
+ * pill adds [PILL_INSET] above and below that. The numbers are a set: change
+ * one and the tab no longer fills the pill unless another moves against it.
  */
 internal val TAB_VERTICAL_PADDING = 9.dp
 
@@ -162,6 +160,39 @@ private val NAV_PILL_LIFT = 10.dp
 private val INDICATOR_INSET = 3.dp
 
 /**
+ * The floating pill's height, fixed. It is the height the dock this pill
+ * replaced always had — the old bar's contents came to it and its sliding
+ * highlight was pinned at 58dp inside 6dp of padding — and it is stated
+ * outright rather than measured because a measured height can latch wrong:
+ * the first pill derived the indicator's height from the pill's own measured
+ * height, which made the pair a ratchet — any transient oversize in one
+ * layout pass was adopted by the other and never came back, and on a wide
+ * tablet window the bar ballooned into an oval a third of the screen tall.
+ * A stated height cannot do that, on any form factor.
+ */
+internal val NAV_PILL_HEIGHT = 70.dp
+
+/**
+ * The selection capsule's height: the pill's height inside its inset, the
+ * same 58dp the pre-pill dock pinned its highlight to. Fixed for the same
+ * reason as [NAV_PILL_HEIGHT] — the capsule is exactly one tab cell tall,
+ * never a share of whatever height the pill happens to be measured at.
+ */
+internal val NAV_INDICATOR_HEIGHT = NAV_PILL_HEIGHT - PILL_INSET * 2
+
+/** The width of one tab's cell inside the pill, in pixels. */
+internal fun navTabWidthPx(contentWidthPx: Int, insetPx: Float, tabCount: Int): Float =
+    if (tabCount <= 0) 0f else (contentWidthPx - insetPx * 2) / tabCount
+
+/** The indicator's width in pixels: one tab cell, less its breathing room on both sides. */
+internal fun navIndicatorWidthPx(tabWidthPx: Float, insetPx: Float): Float =
+    (tabWidthPx - insetPx * 2).coerceAtLeast(0f)
+
+/** The indicator's left offset in pixels for a position kept in tab units. */
+internal fun navIndicatorOffsetPx(position: Float, tabWidthPx: Float, insetPx: Float): Float =
+    position * tabWidthPx + insetPx
+
+/**
  * Sonariq's navigation: a floating glass pill, standing off every edge of the
  * screen — a gutter of air on both sides, the navigation-bar inset and a
  * lift of its own below — with no bar, box or pane behind it. The page runs
@@ -223,6 +254,7 @@ fun FloatingBottomBar(
             modifier = Modifier
                 .widthIn(max = NAV_PILL_MAX_WIDTH)
                 .fillMaxWidth()
+                .height(NAV_PILL_HEIGHT)
                 .then(
                     if (mode == GlassMode.REAL) {
                         Modifier.liquidGlass(PILL_SHAPE, tint = activeTint)
@@ -247,8 +279,14 @@ fun FloatingBottomBar(
             // Its position is kept in tab units and converted against the
             // measured width, so a change in the tab set (offline mode
             // hiding Search) re-derives the geometry rather than storing
-            // pixels that no longer mean anything.
-            var contentSize by remember { mutableStateOf(IntSize.Zero) }
+            // pixels that no longer mean anything. Only the width is
+            // measured: the pill's width is set by its constraints and the
+            // indicator never feeds it, so the measurement cannot chase
+            // itself. The heights are the fixed [NAV_PILL_HEIGHT] and
+            // [NAV_INDICATOR_HEIGHT] — an earlier version of this bar took
+            // the indicator's height from the pill's measured height, and
+            // the pair latched each other's mistakes (see NAV_PILL_HEIGHT).
+            var contentWidthPx by remember { mutableIntStateOf(0) }
             val position by animateFloatAsState(
                 targetValue = selectedIndex.toFloat(),
                 animationSpec = if (reduceAnimation) snap() else GlassSpring,
@@ -257,34 +295,36 @@ fun FloatingBottomBar(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .onSizeChanged { contentSize = it }
+                    .onSizeChanged { contentWidthPx = it.width }
                     .padding(PILL_INSET),
             ) {
-                if (tabs.isNotEmpty() && contentSize.width > 0 && contentSize.height > 0) {
+                if (tabs.isNotEmpty() && contentWidthPx > 0) {
                     val density = LocalDensity.current
                     val insetPx = with(density) { PILL_INSET.toPx() }
-                    // The tabs divide the width inside the pill's inset, and
-                    // the indicator spans the height inside it the same way.
-                    val tabWidthPx = (contentSize.width - insetPx * 2) / tabs.size
-                    val indicatorHeight = with(density) {
-                        (contentSize.height - insetPx * 2).toDp()
-                    }
+                    val indicatorInsetPx = with(density) { INDICATOR_INSET.toPx() }
+                    // The tabs divide the width inside the pill's inset.
+                    val tabWidthPx = navTabWidthPx(contentWidthPx, insetPx, tabs.size)
                     // Widest mid-journey, itself on arrival: the stretch is
                     // driven by how much of the trip is still to go.
                     val remaining = abs(selectedIndex - position).coerceIn(0f, 1f)
                     val stretch = 1f + STRETCH * remaining
-                    val indicatorWidth = with(density) { tabWidthPx.toDp() } - INDICATOR_INSET * 2
+                    val indicatorWidth = with(density) {
+                        navIndicatorWidthPx(tabWidthPx, indicatorInsetPx).toDp()
+                    }
                     Box(
                         modifier = Modifier
                             .align(Alignment.CenterStart)
                             .graphicsLayer {
-                                translationX = position * tabWidthPx +
-                                    INDICATOR_INSET.toPx()
+                                translationX = navIndicatorOffsetPx(
+                                    position,
+                                    tabWidthPx,
+                                    indicatorInsetPx,
+                                )
                                 scaleX = stretch
                                 scaleY = 1f - (stretch - 1f) * SQUASH
                             }
                             .width(indicatorWidth)
-                            .height(indicatorHeight)
+                            .height(NAV_INDICATOR_HEIGHT)
                             .clip(PILL_SHAPE)
                             .background(
                                 MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
