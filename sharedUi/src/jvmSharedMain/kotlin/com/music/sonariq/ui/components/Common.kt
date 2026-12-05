@@ -227,7 +227,7 @@ data class LibraryGridSpec(val columns: Int, val cardWidth: Dp)
 private val LIBRARY_GRID_MIN_CARD_WIDTH = 140.dp
 
 /** Gap between cards in a library grid, in both directions. */
-val LIBRARY_GRID_SPACING = 12.dp
+val LIBRARY_GRID_SPACING = 16.dp
 
 private const val LIBRARY_GRID_MIN_COLUMNS = 2
 

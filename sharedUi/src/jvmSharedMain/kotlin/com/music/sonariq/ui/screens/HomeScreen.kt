@@ -111,18 +111,21 @@ import com.music.sonariq.ui.components.trackColumnWidth
 private val HOME_TITLE_LIFT = 28.dp
 
 /**
- * The one artwork-card shape of the reconstructed layout: a uniform 12 dp
- * corner on all four sides, so every cover reads as the same modern card
- * wherever it appears — shelves, grids and tiles alike.
+ * The one artwork-card shape of the layout: a uniform 24 dp corner on all
+ * four sides, so every cover reads as the same soft, modern card wherever
+ * it appears — shelves, grids and tiles alike. The 12 dp corner it replaces
+ * read as a rectangle with the corners taken off; at 24 the card is a
+ * rounded object in its own right, which is the shape the Library redesign
+ * sets and the shelves share so the design stays one language.
  */
-internal val UniformCardShape = RoundedCornerShape(12.dp)
+internal val UniformCardShape = RoundedCornerShape(24.dp)
 
 /**
  * The feed's one spacing rhythm: the gap between cards in every shelf row
  * and grid, and the space a section leaves beneath itself. Every section
  * on Home — Recents, Quick picks and the ordinary shelves alike — is set
  * on this scale so the feed reads as one page rather than three layouts
- * stitched together. The card gap matches the Library grid's own spacing.
+ * stitched together.
  */
 internal val SHELF_GAP = 12.dp
 internal val SECTION_BOTTOM_PADDING = 28.dp

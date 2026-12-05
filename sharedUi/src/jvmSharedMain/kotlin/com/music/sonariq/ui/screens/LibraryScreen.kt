@@ -161,32 +161,12 @@ fun LibraryScreen(
             if (showTitle) {
                 item {
                     Column(Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            LivingScreenHeader(
-                                eyebrow = "Library",
-                                title = stringResource(Res.string.library),
-                                modifier = Modifier.weight(1f),
-                            )
-                            if (onSearchLibrary != null) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                        .border(1.dp, Color.White.copy(alpha = 0.10f), CircleShape)
-                                        .clickable(onClick = onSearchLibrary),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = SonariqIcons.Search,
-                                        contentDescription = stringResource(Res.string.search_library_hint),
-                                        tint = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.size(21.dp),
-                                    )
-                                }
-                            }
-                        }
-                        Spacer(Modifier.height(12.dp))
+                        LivingScreenHeader(
+                            eyebrow = "Library",
+                            title = stringResource(Res.string.library),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(Modifier.height(14.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Row(
                                 modifier = Modifier.clip(RoundedCornerShape(percent = 50)).background(MaterialTheme.colorScheme.primary)
@@ -212,6 +192,42 @@ fun LibraryScreen(
                                 }
                             }
                         }
+                        if (onSearchLibrary != null) {
+                            Spacer(Modifier.height(14.dp))
+                            // The way into in-library search: a full-width
+                            // capsule in the shape of the field it opens,
+                            // rather than the small circle the heading used
+                            // to carry — the page leads with search the way
+                            // the collection itself is used, by finding a
+                            // thing in it. Only drawn where a handler is
+                            // wired (the phone); elsewhere the heading
+                            // carries no dead control.
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(24.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                    .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(24.dp))
+                                    .clickable(onClick = onSearchLibrary)
+                                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                            ) {
+                                Icon(
+                                    imageVector = SonariqIcons.Search,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                Text(
+                                    text = stringResource(Res.string.search_library_hint),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
                     }
                 }
                 item(key = "library-chips") {
@@ -224,6 +240,22 @@ fun LibraryScreen(
                 }
             }
             item(key = "replay") { replay() }
+            // The page's hero band: the smart playlists are what the
+            // collection says about the listener, so they lead the page —
+            // ahead of the folder index and the shelves — rather than
+            // sitting halfway down it. On-device and account-free, so it
+            // still sits above the sign-in gate with the rest of the
+            // device's own shelves. Left off the page entirely while there
+            // is no listening history to generate from.
+            if (smartPlaylistItems.isNotEmpty()) {
+                item(key = "featured") {
+                    FeaturedSection(
+                        items = smartPlaylistItems,
+                        onItemClick = onShelfItemClick,
+                        onItemLongPress = onShelfItemLongPress,
+                    )
+                }
+            }
             if (links.isNotEmpty()) {
                 item(key = "links") { LibraryLinkList(links = links, onClick = onShelfItemClick) }
             }
@@ -235,18 +267,6 @@ fun LibraryScreen(
                         onItemClick = onShelfItemClick,
                         onItemLongPress = onShelfItemLongPress,
                         onShowAll = { onShowAll(onDeviceShelf) },
-                    )
-                }
-            }
-            // On-device and account-free, so it sits above the sign-in gate
-            // with the rest of the device's own shelves. Left off the page
-            // entirely while there is no listening history to generate from.
-            if (smartPlaylistItems.isNotEmpty()) {
-                item(key = "featured") {
-                    FeaturedSection(
-                        items = smartPlaylistItems,
-                        onItemClick = onShelfItemClick,
-                        onItemLongPress = onShelfItemLongPress,
                     )
                 }
             }
@@ -379,7 +399,7 @@ private fun LibraryChip(label: String, onClick: () -> Unit) {
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), RoundedCornerShape(999.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 9.dp),
+            .padding(horizontal = 18.dp, vertical = 10.dp),
     ) {
         Text(
             text = label,
@@ -392,11 +412,12 @@ private fun LibraryChip(label: String, onClick: () -> Unit) {
 }
 
 /**
- * The folders and collection shortcuts as modern cards: one glass card per
- * place — an emerald-tinted icon disc, the name with its count or descriptor
- * stacked under it, and a chevron — instead of the old ruled index. Liked
- * Songs is the one gradient tile: an emerald wash with dark text, so the
- * collection the page is built around reads at a glance.
+ * The folders and collection shortcuts as modern cards: one soft card per
+ * place — a large-radius (28 dp) rounded card carrying an icon disc, the
+ * name with its count or descriptor stacked under it, and a chevron —
+ * instead of the old ruled index. Liked Songs is the one gradient tile: a
+ * wash of the theme's primary with dark text, so the collection the page is
+ * built around reads at a glance.
  *
  * Each card's second line is either a genuine count from the data layer
  * (today: only Downloads') or a descriptor; cards never invent figures — see
@@ -415,7 +436,7 @@ private fun LibraryLinkList(links: List<LibraryLink>, onClick: (ShelfItem) -> Un
         )
         links.forEachIndexed { index, link ->
             val isLiked = link.item.browseId == YtMusicRepository.LIKED_MUSIC
-            val cardShape = RoundedCornerShape(16.dp)
+            val cardShape = RoundedCornerShape(28.dp)
             val titleColor = if (isLiked) {
                 MaterialTheme.colorScheme.onPrimary
             } else {
@@ -453,11 +474,11 @@ private fun LibraryLinkList(links: List<LibraryLink>, onClick: (ShelfItem) -> Un
                         },
                     )
                     .clickable { onClick(link.item) }
-                    .padding(horizontal = 14.dp, vertical = 13.dp),
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
             ) {
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(44.dp)
                         .clip(CircleShape)
                         .background(
                             if (isLiked) {
@@ -573,9 +594,9 @@ private fun FeaturedCard(
     onClick: () -> Unit,
     onLongPress: (() -> Unit)?,
 ) {
-    // The Library's horizontal cards share one shape: 16 dp for the card
-    // (the same as the Quick access cards above), 12 dp for the artwork.
-    val tileShape = RoundedCornerShape(16.dp)
+    // The Library's horizontal cards share one shape language: the soft
+    // card (the spine panel's own shape) with the artwork in the shared
+    // card shape, now a generous 24 dp corner.
     val artShape = UniformCardShape
     SpineFeatureCard(
         modifier = Modifier.width(FEATURED_CARD_WIDTH),
@@ -586,11 +607,11 @@ private fun FeaturedCard(
         modifier = Modifier
             .fillMaxWidth()
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
-            .padding(12.dp),
+            .padding(14.dp),
     ) {
         Box(
             modifier = Modifier
-                .size(56.dp)
+                .size(64.dp)
                 .clip(artShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,
@@ -632,7 +653,7 @@ private fun FeaturedCard(
     }
 }
 
-private val FEATURED_CARD_WIDTH = 248.dp
+private val FEATURED_CARD_WIDTH = 264.dp
 
 /**
  * The one shelf on this page that can be written to: it leads with the tile

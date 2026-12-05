@@ -1,59 +1,42 @@
 package com.music.sonariq.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.ui.draw.shadow
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,11 +51,10 @@ import com.music.sonariq.ui.player.GlassTokens
 import com.music.sonariq.ui.player.glassModeFor
 import com.music.sonariq.ui.player.glassSurface
 import com.music.sonariq.ui.player.rememberGlassSheenPhase
-import com.music.sonariq.util.DeviceInfo
 import com.music.sonariq.ui.theme.LocalArtworkGlassTint
+import com.music.sonariq.util.DeviceInfo
 import dev.chrisbanes.haze.HazeState
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 data class BottomTab(
     val label: String,
@@ -162,27 +144,45 @@ internal const val STRETCH = 0.16f
  */
 internal const val SQUASH = 0.5f
 
-/** The docked bar's outline: square to the screen edge it is flush with. */
-private val DOCK_SHAPE = RoundedCornerShape(0.dp)
+/** The floating pill's outline: a true capsule, half-height radius. */
+private val PILL_SHAPE = RoundedCornerShape(percent = 50)
 
 /**
- * Sonariq's navigation: a docked, full-width glass bar flush with the bottom
- * of the screen. Every destination shows its icon over its label; the
- * selected one is marked by the soundline — a five-bar mini waveform under
- * its label — instead of a pill. The bar itself is navigation-tier glass
- * with the edge light along its top edge, and it pads itself by the
- * navigation-bar inset so it sits correctly over gesture and three-button
- * navigation alike.
+ * The widest the floating pill ever gets. A phone's width is well under it,
+ * so on a phone the pill is gutter-to-gutter; on a wide window — a tablet's
+ * landscape pane — an uncapped pill would stretch into a banner, so it stops
+ * here and centres itself instead.
+ */
+private val NAV_PILL_MAX_WIDTH = 560.dp
+
+/** The air between the pill and the system navigation area below it. */
+private val NAV_PILL_LIFT = 10.dp
+
+/** The indicator's breathing room inside its tab's share of the pill. */
+private val INDICATOR_INSET = 3.dp
+
+/**
+ * Sonariq's navigation: a floating glass pill, standing off every edge of the
+ * screen — a gutter of air on both sides, the navigation-bar inset and a
+ * lift of its own below — with no bar, box or pane behind it. The page runs
+ * underneath and shows through the glass.
  *
- * With Liquid Glass on at the real tier (Android 12+, dynamic blur
- * allowed), the bar's surface is the real refracting glass —
- * [Modifier.liquidGlass] over the recorded page backdrop — so page
- * content visibly blurs, saturates and bends behind it as it scrolls,
- * tinted by the playing track's artwork. Below that tier the bar wears
- * the shared glass material (see [glassSurface]): the graded, lit,
- * rimmed material with the travelling sheen on the material-only tier.
- * Off, it is the matte navigation tint with the drawn edge light,
- * exactly as before.
+ * Every destination shows its icon over its label inside the one capsule.
+ * The selected one is marked by a soft capsule of tinted glass that glides
+ * between tabs on [GlassSpring], stretching as it travels and gathering
+ * itself back as it arrives (see [STRETCH]); the glyph over it swells a
+ * touch as it lands. Page content answers with its own motion — a tab swap
+ * fades and scales the page (see MainActivity's AnimatedContent) — so the
+ * travel reads in both the bar and the page at once.
+ *
+ * The pill's surface is the same navigation-tier glass as the rest of the
+ * chrome. With Liquid Glass on at the real tier (Android 12+, dynamic blur
+ * allowed) it is the real refracting glass — [Modifier.liquidGlass] over the
+ * recorded page backdrop — tinted by the playing track's artwork. Below that
+ * tier it wears the shared glass material (see [glassSurface]): the graded,
+ * lit, rimmed material with the travelling sheen on the material-only tier,
+ * plus a soft shadow the real glass draws for itself but the material does
+ * not. Off, it is the matte navigation tint as a plain capsule.
  */
 @Composable
 fun FloatingBottomBar(
@@ -199,9 +199,9 @@ fun FloatingBottomBar(
         blurCapable = isGlassSupported(),
         reduceDynamicBlur = reduceDynamicBlur,
     )
-    // The artwork tint rides with the glass: with the glass off the bar
+    // The artwork tint rides with the glass: with the glass off the pill
     // is the matte navigation tint exactly as before, untinted. In every
-    // glass mode the bar's surface takes the playing track's colour
+    // glass mode the pill's surface takes the playing track's colour
     // (see [LocalArtworkGlassTint]) and shifts with it on a track change.
     val artworkTint = LocalArtworkGlassTint.current
     val activeTint = if (mode == GlassMode.OFF) null else artworkTint
@@ -215,82 +215,95 @@ fun FloatingBottomBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .then(
-                if (mode == GlassMode.REAL) {
-                    Modifier.liquidGlass(DOCK_SHAPE, tint = activeTint)
-                } else {
-                    Modifier.glassSurface(
-                        shape = RectangleShape,
-                        mode = mode,
-                        tint = activeTint,
-                        tier = GlassTokens.navGlass,
-                        tierAlpha = GlassTokens.navGlassAlpha,
-                        solidColor = GlassTokens.navSurface,
-                        rim = false,
-                        sheenPhase = sheen,
-                    )
-                },
-            )
-            .windowInsetsPadding(WindowInsets.navigationBars),
+            .windowInsetsPadding(floatingBarInsets)
+            .padding(horizontal = BAR_GUTTER, top = 2.dp, bottom = NAV_PILL_LIFT),
+        contentAlignment = Alignment.TopCenter,
     ) {
-        // The real glass draws its own rim light; the drawn edge line is
-        // the stand-in every other tier wears.
-        if (mode != GlassMode.REAL) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(GlassTokens.edgeLight),
-            )
-        }
-        // The sliding highlight: a soft pill that travels to the selected
-        // tab on the shared glass spring, behind the glyphs. The soundline
-        // under the selected label stays exactly as it was — the highlight
-        // is a second, quieter marker, not a replacement for it.
-        var barWidthPx by remember { mutableIntStateOf(0) }
-        val highlightFraction by animateFloatAsState(
-            targetValue = if (tabs.isEmpty()) 0f else selectedIndex.toFloat() / tabs.size,
-            animationSpec = if (reduceAnimation) snap() else GlassSpring,
-            label = "dockHighlight",
-        )
         Box(
             modifier = Modifier
+                .widthIn(max = NAV_PILL_MAX_WIDTH)
                 .fillMaxWidth()
-                .onSizeChanged { barWidthPx = it.width },
+                .then(
+                    if (mode == GlassMode.REAL) {
+                        Modifier.liquidGlass(PILL_SHAPE, tint = activeTint)
+                    } else {
+                        Modifier
+                            .shadow(18.dp, PILL_SHAPE, clip = false)
+                            .glassSurface(
+                                shape = PILL_SHAPE,
+                                mode = mode,
+                                tint = activeTint,
+                                tier = GlassTokens.navGlass,
+                                tierAlpha = GlassTokens.navGlassAlpha,
+                                solidColor = GlassTokens.navSurface,
+                                rim = true,
+                                sheenPhase = sheen,
+                            )
+                    },
+                ),
         ) {
-            if (tabs.isNotEmpty() && barWidthPx > 0) {
-                val tabWidthPx = barWidthPx.toFloat() / tabs.size
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .padding(horizontal = 8.dp, vertical = 6.dp)
-                        .graphicsLayer {
-                            translationX = highlightFraction * barWidthPx -
-                                highlightFraction * 16.dp.toPx()
-                        }
-                        .width(with(LocalDensity.current) { (tabWidthPx - 16.dp.toPx()).toDp() })
-                        .height(58.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                        ),
-                )
-            }
-            Row(
+            // The gliding indicator: a tinted capsule that travels to the
+            // selected tab on the shared glass spring, behind the glyphs.
+            // Its position is kept in tab units and converted against the
+            // measured width, so a change in the tab set (offline mode
+            // hiding Search) re-derives the geometry rather than storing
+            // pixels that no longer mean anything.
+            var contentSize by remember { mutableStateOf(IntSize.Zero) }
+            val position by animateFloatAsState(
+                targetValue = selectedIndex.toFloat(),
+                animationSpec = if (reduceAnimation) snap() else GlassSpring,
+                label = "navIndicatorPosition",
+            )
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .onSizeChanged { contentSize = it }
+                    .padding(PILL_INSET),
             ) {
-                tabs.forEachIndexed { index, tab ->
-                    DockedTab(
-                        tab = tab,
-                        selected = index == selectedIndex,
-                        animate = !reduceAnimation,
-                        onClick = { onTabSelected(index) },
-                        modifier = Modifier.weight(1f),
+                if (tabs.isNotEmpty() && contentSize.width > 0 && contentSize.height > 0) {
+                    val density = LocalDensity.current
+                    val insetPx = with(density) { PILL_INSET.toPx() }
+                    // The tabs divide the width inside the pill's inset, and
+                    // the indicator spans the height inside it the same way.
+                    val tabWidthPx = (contentSize.width - insetPx * 2) / tabs.size
+                    val indicatorHeight = with(density) {
+                        (contentSize.height - insetPx * 2).toDp()
+                    }
+                    // Widest mid-journey, itself on arrival: the stretch is
+                    // driven by how much of the trip is still to go.
+                    val remaining = abs(selectedIndex - position).coerceIn(0f, 1f)
+                    val stretch = 1f + STRETCH * remaining
+                    val indicatorWidth = with(density) { tabWidthPx.toDp() } - INDICATOR_INSET * 2
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .graphicsLayer {
+                                translationX = position * tabWidthPx +
+                                    INDICATOR_INSET.toPx()
+                                scaleX = stretch
+                                scaleY = 1f - (stretch - 1f) * SQUASH
+                            }
+                            .width(indicatorWidth)
+                            .height(indicatorHeight)
+                            .clip(PILL_SHAPE)
+                            .background(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                            ),
                     )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    tabs.forEachIndexed { index, tab ->
+                        PillTab(
+                            tab = tab,
+                            selected = index == selectedIndex,
+                            animate = !reduceAnimation,
+                            onClick = { onTabSelected(index) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
         }
@@ -298,7 +311,7 @@ fun FloatingBottomBar(
 }
 
 @Composable
-private fun DockedTab(
+private fun PillTab(
     tab: BottomTab,
     selected: Boolean,
     animate: Boolean,
@@ -311,9 +324,17 @@ private fun DockedTab(
         animationSpec = if (animate) tween(220) else snap(),
         label = "tabTint",
     )
+    // The glyph swells a little as its tab becomes the selected one — the
+    // landing half of the indicator's glide, in the content rather than
+    // behind it.
+    val glyphScale by animateFloatAsState(
+        targetValue = if (selected) 1.14f else 1f,
+        animationSpec = if (animate) GlassSpring else snap(),
+        label = "tabGlyphScale",
+    )
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(PILL_SHAPE)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -321,20 +342,25 @@ private fun DockedTab(
                 if (!selected) haptics.play(Haptic.Select)
                 onClick()
             }
-            .padding(vertical = 4.dp),
+            .padding(vertical = TAB_VERTICAL_PADDING - 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             modifier = Modifier
                 .width(52.dp)
-                .height(30.dp),
+                .height(28.dp),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = tab.icon,
                 contentDescription = null,
                 tint = tint,
-                modifier = Modifier.size(23.dp),
+                modifier = Modifier
+                    .size(24.dp)
+                    .graphicsLayer {
+                        scaleX = glyphScale
+                        scaleY = glyphScale
+                    },
             )
         }
         Spacer(Modifier.height(TAB_ICON_LABEL_GAP))
@@ -345,16 +371,5 @@ private fun DockedTab(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        // The selection marker's slot is always present so the bar's height
-        // never breathes as selection moves; the soundline itself only
-        // sounds under the selected tab.
-        Box(
-            modifier = Modifier.height(12.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (selected) {
-                NavWaveIndicator(color = tint)
-            }
-        }
     }
 }

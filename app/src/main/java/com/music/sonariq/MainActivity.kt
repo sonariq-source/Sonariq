@@ -4270,7 +4270,7 @@ private fun SonariqApp(
                 val artworkGlassTint = rememberArtworkGlassTint(barArtworkUrl, dark = darkTheme)
 
                 // One bottom stack in both materials: the mini player as a
-                // separate glass card directly above a docked full-width
+                // separate glass pill directly above the floating pill
                 // navigation bar — two designed parts, never one capsule.
                 // The stack sits in its own box so the tint provider can
                 // wrap the column without costing the column its alignment
