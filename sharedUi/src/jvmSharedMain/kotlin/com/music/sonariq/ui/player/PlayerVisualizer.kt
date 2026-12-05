@@ -188,18 +188,6 @@ internal fun PlayerVisualizerFull(
     val waveformPath = remember { Path() }
     val circularAngles = remember { circularBarAngles(VISUALIZER_BARS) }
 
-    // Per-frame scratch, kept across frames: the capture math writes into
-    // these instead of allocating a fresh array for every frame, the idle
-    // floors are shared zero arrays that are only ever read, the waveform
-    // path is reset and rebuilt rather than recreated, and the circular
-    // angles depend only on the bar count, so they are computed once.
-    val barScratch = remember { FloatArray(VISUALIZER_BARS) }
-    val waveformScratch = remember { FloatArray(VISUALIZER_WAVEFORM_SAMPLES) }
-    val silentBars = remember { FloatArray(VISUALIZER_BARS) }
-    val silentWaveform = remember { FloatArray(VISUALIZER_WAVEFORM_SAMPLES) }
-    val waveformPath = remember { Path() }
-    val circularAngles = remember { circularBarAngles(VISUALIZER_BARS) }
-
     Canvas(modifier = modifier.fillMaxSize()) {
         // The artwork stays mounted underneath; dim it out so the bars read
         // against any cover.
