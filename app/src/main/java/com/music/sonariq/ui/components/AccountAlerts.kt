@@ -698,7 +698,7 @@ fun ConfirmationAlert(
 /**
  * Single-select list, ticked like [LyricsSourcesDialog] rather than with radio
  * buttons — same reasoning: a column of Material radios would be the one
- * Material thing left on an otherwise Apple-shaped alert.
+ * Material thing left on an otherwise glass-shaped alert.
  *
  * Picking commits immediately and closes, so there is no Save action to reach
  * for; Cancel is the only one, and it's the dismiss.

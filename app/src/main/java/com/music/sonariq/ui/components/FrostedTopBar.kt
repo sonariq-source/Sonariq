@@ -153,8 +153,9 @@ fun topBarContentPadding(): Dp = topBarHeight() + TopBarContentGap
  * is not. The bounded-pane path ([TopBarBlur] underneath, lower hairline, solid
  * fill under Reduce dynamic blur) is kept for previews only.
  *
- * Apple Music behaviour: the big in-list header owns the title at rest;
- * once the list scrolls, the small centered title fades in.
+ * The behaviour the glass top bar mirrors: the big in-list header owns
+ * the title at rest; once the list scrolls, the small centered title
+ * fades in.
  */
 @Composable
 fun FrostedTopBar(
@@ -181,7 +182,7 @@ fun FrostedTopBar(
     accessory: (@Composable () -> Unit)? = null,
     actions: @Composable () -> Unit = {},
 ) {
-    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val reduceDynamicBlur by AppSettings.effectiveReduceDynamicBlur.collectAsStateWithLifecycle()
     val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     // The Sonariq redesign uses a solid app header and inline controls throughout.
@@ -383,7 +384,7 @@ private fun ArtworkPageBackButton(
     modifier: Modifier = Modifier,
 ) {
     val shape = CircleShape
-    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val reduceDynamicBlur by AppSettings.effectiveReduceDynamicBlur.collectAsStateWithLifecycle()
     val useLiquidGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
     val contentColor = if (useLiquidGlass && !reduceDynamicBlur) {
         glassContentColor()
@@ -467,7 +468,7 @@ private fun artworkPageSurface(
     hazeState: HazeState?,
 ): Modifier {
     val container = MaterialTheme.colorScheme.surface
-    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val reduceDynamicBlur by AppSettings.effectiveReduceDynamicBlur.collectAsStateWithLifecycle()
     val useLiquidGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
 
     // The real refracting glass wherever Liquid Glass is on and the

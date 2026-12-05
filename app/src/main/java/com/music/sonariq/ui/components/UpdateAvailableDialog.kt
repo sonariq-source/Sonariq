@@ -67,8 +67,8 @@ private val NOTES_MAX_HEIGHT = 220.dp
  * icon is the quiet, always-there version of this; this is the one-time,
  * hard-to-miss version shown the moment the check comes back.
  *
- * Shaped like an iOS system alert, which is the same lineage as the rest of the
- * app's Apple Music styling: frosted card, hairline rules, full-width actions
+ * Shaped like a system alert, which is the same lineage as the rest of the
+ * app's glass styling: frosted card, hairline rules, full-width actions
  * stacked under the message rather than a Material button pair in the corner.
  *
  * The update round trip happens here rather than in a browser: Download pulls

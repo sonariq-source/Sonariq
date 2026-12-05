@@ -55,9 +55,8 @@ import dev.chrisbanes.haze.materials.HazeMaterials
 import kotlin.math.roundToInt
 
 /**
- * The menu a *held* item lifts into, in the shape Apple Music uses: the item
- * itself pops out of its list, the page behind it blurs, and the actions hang
- * off it.
+ * The menu a *held* item lifts into: the item itself pops out of its
+ * list, the page behind it blurs, and the actions hang off it.
  *
  * What lifts is the item exactly as it was drawn — see [HeldItem] — so a
  * grid tile comes up as that tile and a search row as that row. It sits on a
