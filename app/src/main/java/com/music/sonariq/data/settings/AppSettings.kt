@@ -3102,7 +3102,6 @@ object AppSettings {
     private const val KEY_SMART_VERSION_ALIGNMENT = "smart_version_alignment"
     private const val KEY_REDUCE_BLUR = "reduce_dynamic_blur"
     private const val KEY_LIQUID_GLASS = "liquid_glass"
-    private const val KEY_PERFORMANCE_MODE = "performance_mode_preference"
     private const val KEY_PLAYER_STYLE = "player_style"
     private const val KEY_LIVE_THEME = "live_theme"
     private const val KEY_LYRICS_BLUR = "lyrics_blur"

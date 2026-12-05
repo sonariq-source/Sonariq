@@ -352,7 +352,6 @@ fun SettingsScreen(
     val filterNonMusicAudio by AppSettings.filterNonMusicAudio.collectAsStateWithLifecycle()
     val localMusicFolderUri by AppSettings.localMusicFolderUri.collectAsStateWithLifecycle()
     val highPerformanceMode by AppSettings.highPerformanceMode.collectAsStateWithLifecycle()
-    val performanceModePreference by AppSettings.performanceModePreference.collectAsStateWithLifecycle()
     val performanceRefreshRate by AppSettings.performanceRefreshRate.collectAsStateWithLifecycle()
     val currentDisplay = LocalView.current.display
     val supportedRefreshRates = remember(currentDisplay) {
@@ -409,7 +408,6 @@ fun SettingsScreen(
     var picking by remember { mutableStateOf<QualityTarget?>(null) }
     var pickingDownloadQuality by remember { mutableStateOf(false) }
     var pickingAutomixPerformance by remember { mutableStateOf(false) }
-    var pickingPerformanceMode by remember { mutableStateOf(false) }
     // What the last export or import did, shown on the row that did it rather
     // than as a toast: a backup is the one action here whose outcome nobody can
     // check by looking at the app afterwards. Held per direction, or an import's
@@ -2229,16 +2227,6 @@ fun SettingsScreen(
                     )
                 }
             }
-            val performanceModeTitle = stringResource(R.string.performance_mode)
-            row(performanceModeTitle, "performance", "battery", "lite", "device") {
-                SettingsRow(
-                    icon = SonariqIcons.Performance,
-                    title = performanceModeTitle,
-                    subtitle = stringResource(R.string.performance_mode_subtitle),
-                    value = performanceModePreference.localizedLabel(),
-                    onClick = { pickingPerformanceMode = true },
-                )
-            }
         }
 
         if (settingsCategoryVisible("library")) SearchableSettingsGroup(search, header = stringResource(R.string.local_music), headerIcon = Icons.Rounded.Folder) {
@@ -2862,21 +2850,6 @@ fun SettingsScreen(
         }
     }
 
-    if (pickingPerformanceMode) {
-        ModalBottomSheet(
-            onDismissRequest = { pickingPerformanceMode = false },
-            containerColor = MaterialTheme.colorScheme.surface,
-        ) {
-            PerformanceModeSheet(
-                selected = performanceModePreference,
-                onSelect = { mode ->
-                    AppSettings.setPerformanceModePreference(mode)
-                    pickingPerformanceMode = false
-                },
-            )
-        }
-    }
-
     // Everything in the Cached songs folder goes with it, so say so first.
     if (confirmClearSongCache) {
         AlertDialog(
@@ -3321,92 +3294,6 @@ private fun AutomixPerformanceMode.localizedLabel(): String = stringResource(
         AutomixPerformanceMode.PERFORMANCE -> R.string.automix_mode_performance
     },
 )
-
-@Composable
-private fun PerformanceModePreference.localizedLabel(): String = stringResource(
-    when (this) {
-        PerformanceModePreference.AUTO -> R.string.perf_mode_auto
-        PerformanceModePreference.FULL -> R.string.perf_mode_full
-        PerformanceModePreference.LITE -> R.string.perf_mode_lite
-    },
-)
-
-/** Device performance picker: Auto adapts to the device, Full and Lite pin it. */
-@Composable
-private fun PerformanceModeSheet(
-    selected: PerformanceModePreference,
-    onSelect: (PerformanceModePreference) -> Unit,
-) {
-    val haptics = LocalHapticFeedback.current
-    Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-        Row(
-            modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Tune,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(22.dp),
-            )
-            Spacer(Modifier.width(14.dp))
-            Column {
-                Text(
-                    text = stringResource(R.string.performance_mode),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                Text(
-                    text = stringResource(R.string.performance_mode_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
-        PerformanceModePreference.entries.forEach { mode ->
-            val chosen = mode == selected
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onSelect(mode)
-                    }
-                    .padding(horizontal = 22.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = mode.localizedLabel(),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
-                    Text(
-                        text = stringResource(
-                            when (mode) {
-                                PerformanceModePreference.AUTO -> R.string.perf_mode_auto_subtitle
-                                PerformanceModePreference.FULL -> R.string.perf_mode_full_subtitle
-                                PerformanceModePreference.LITE -> R.string.perf_mode_lite_subtitle
-                            },
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (chosen) {
-                    Spacer(Modifier.width(12.dp))
-                    Icon(
-                        Icons.Rounded.Check,
-                        contentDescription = stringResource(R.string.selected),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-            }
-        }
-    }
-}
 
 /**
  * Hands the device's own effect panel this app's audio session.

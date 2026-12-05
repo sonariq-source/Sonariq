@@ -216,7 +216,7 @@ fun FloatingBottomBar(
         modifier = modifier
             .fillMaxWidth()
             .windowInsetsPadding(floatingBarInsets)
-            .padding(horizontal = BAR_GUTTER, top = 2.dp, bottom = NAV_PILL_LIFT),
+            .padding(start = BAR_GUTTER, end = BAR_GUTTER, top = 2.dp, bottom = NAV_PILL_LIFT),
         contentAlignment = Alignment.TopCenter,
     ) {
         Box(
