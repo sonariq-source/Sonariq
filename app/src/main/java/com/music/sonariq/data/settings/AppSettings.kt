@@ -671,6 +671,56 @@ object AppSettings {
     /** Requests a sustained high-refresh UI. Off keeps Android's automatic policy. */
     val highPerformanceMode = MutableStateFlow(false)
 
+    /**
+     * The listener's performance-mode choice (Settings, default Auto) and
+     * what it resolves to on this device. Under Auto only a device the
+     * classifier calls low-tier runs lite; the Full and Lite choices win in
+     * both directions. See PerformanceTier.kt in the shared module for the
+     * classification table, which is unit-tested there.
+     */
+    val performanceModePreference = MutableStateFlow(PerformanceModePreference.AUTO)
+
+    /** This device's tier, classified once at startup from its platform facts. */
+    @Volatile
+    var deviceTier: DeviceTier = DeviceTier.STANDARD
+        private set
+
+    /** Whether the lite performance treatment currently applies. */
+    val litePerformanceActive = MutableStateFlow(false)
+
+    /**
+     * The blur and animation switches as rendering actually sees them: the
+     * stored switch, or lite performance, which promises the cheaper path
+     * (glass falls back to its material tier, backdrop blur and motion are
+     * reduced) whatever the individual switches say.
+     */
+    val effectiveReduceDynamicBlur = MutableStateFlow(false)
+    val effectiveReduceAnimation = MutableStateFlow(false)
+
+    /** Recomputes the lite flag and the two effective rendering switches. */
+    private fun refreshEffectivePerformance() {
+        val lite = litePerformanceActive(performanceModePreference.value, deviceTier)
+        litePerformanceActive.value = lite
+        effectiveReduceDynamicBlur.value = reduceDynamicBlur.value || lite
+        effectiveReduceAnimation.value = reduceAnimation.value || lite
+    }
+
+    /**
+     * Classifies this device once, from the platform's own facts: the
+     * low-RAM flag and the per-app memory class from ActivityManager, and
+     * the API level. Called from [init]; defaults to standard until then.
+     */
+    private fun detectDeviceTier(context: Context) {
+        val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE)
+            as? android.app.ActivityManager
+        deviceTier = classifyDeviceTier(
+            isLowRamDevice = activityManager?.isLowRamDevice ?: false,
+            memoryClassMb = activityManager?.memoryClass ?: 0,
+            sdkInt = android.os.Build.VERSION.SDK_INT,
+        )
+        refreshEffectivePerformance()
+    }
+
     /** Preferred UI refresh rate while [highPerformanceMode] is enabled. */
     val performanceRefreshRate = MutableStateFlow(DEFAULT_PERFORMANCE_REFRESH_RATE)
 
@@ -711,19 +761,10 @@ object AppSettings {
     /** Real backdrop-sampled glass (blur, lens refraction) on the floating nav bar, Android 12+ only. */
     val liquidGlass = MutableStateFlow(true)
 
-    /**
-     * The December winter theme: AUTO follows the calendar (on for December,
-     * off again in January), ON and OFF pin it either way. The season itself
-     * is decided by the pure date helper, never by a clock read in the UI.
-     */
-    val winterThemeMode = MutableStateFlow(
-        com.music.sonariq.data.season.WinterThemeMode.AUTO,
-    )
-
-    /** Falling snow over the Home page while the winter theme is in force. */
+    /** Falling snow over the Home page during December. */
     val snowfallHome = MutableStateFlow(true)
 
-    /** Gentle snow over the artwork in Now Playing while the winter theme is in force. */
+    /** Gentle snow over the artwork in Now Playing during December. */
     val snowfallPlayer = MutableStateFlow(true)
 
     /** How the Now Playing main page presents the track (ambient or vinyl record). */
@@ -1170,6 +1211,7 @@ object AppSettings {
         com.music.sonariq.data.spotify.LocalPlaylistStore.init(context)
         com.music.sonariq.data.season.DecemberStore.init(context)
         com.music.sonariq.data.season.DecemberStore.loadForYear(java.time.LocalDate.now().year)
+        detectDeviceTier(context)
         readAll()
         watchConnection(context)
     }
@@ -1290,6 +1332,12 @@ object AppSettings {
         repeatMode.value = prefs.getInt(KEY_REPEAT_MODE, Player.REPEAT_MODE_OFF)
         showNerdStats.value = prefs.getBoolean(KEY_NERD_STATS, false)
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
+        performanceModePreference.value = runCatching {
+            PerformanceModePreference.valueOf(
+                prefs.getString(KEY_PERFORMANCE_MODE, null) ?: PerformanceModePreference.AUTO.name,
+            )
+        }.getOrDefault(PerformanceModePreference.AUTO)
+        refreshEffectivePerformance()
         highPerformanceMode.value = prefs.getBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
         performanceRefreshRate.value = normalizePerformanceRefreshRate(
             prefs.getInt(KEY_PERFORMANCE_REFRESH_RATE, DEFAULT_PERFORMANCE_REFRESH_RATE),
@@ -1302,13 +1350,10 @@ object AppSettings {
         preferMusicOnly.value = prefs.getBoolean(KEY_PREFER_MUSIC_ONLY, false)
         smartVersionAlignment.value = prefs.getBoolean(KEY_SMART_VERSION_ALIGNMENT, true)
         reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
+        // Again now that the blur switch itself has loaded: the earlier
+        // refresh in this pass ran before it was read off disk.
+        refreshEffectivePerformance()
         liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, true)
-        winterThemeMode.value =
-            runCatching {
-                com.music.sonariq.data.season.WinterThemeMode.valueOf(
-                    prefs.getString(KEY_WINTER_THEME_MODE, null).orEmpty(),
-                )
-            }.getOrDefault(com.music.sonariq.data.season.WinterThemeMode.AUTO)
         snowfallHome.value = prefs.getBoolean(KEY_SNOWFALL_HOME, true)
         snowfallPlayer.value = prefs.getBoolean(KEY_SNOWFALL_PLAYER, true)
         playerStyle.value = PlayerStyle.fromPersistedName(
@@ -1951,6 +1996,7 @@ object AppSettings {
         val editor = prefs.edit().putBoolean(KEY_REDUCE_ANIMATION, value)
         if (value) editor.putBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
         editor.apply()
+        refreshEffectivePerformance()
     }
 
     fun setStopOnTaskRemoved(value: Boolean) {
@@ -1994,6 +2040,7 @@ object AppSettings {
         val editor = prefs.edit().putBoolean(KEY_REDUCE_BLUR, value)
         if (value) editor.putBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
         editor.apply()
+        refreshEffectivePerformance()
     }
 
     fun setLiquidGlass(value: Boolean) {
@@ -2001,9 +2048,10 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_LIQUID_GLASS, value).apply()
     }
 
-    fun setWinterThemeMode(value: com.music.sonariq.data.season.WinterThemeMode) {
-        winterThemeMode.value = value
-        prefs.edit().putString(KEY_WINTER_THEME_MODE, value.name).apply()
+    fun setPerformanceModePreference(value: PerformanceModePreference) {
+        performanceModePreference.value = value
+        prefs.edit().putString(KEY_PERFORMANCE_MODE, value.name).apply()
+        refreshEffectivePerformance()
     }
 
     fun setSnowfallHome(value: Boolean) {
@@ -2038,6 +2086,7 @@ object AppSettings {
             editor.putBoolean(KEY_REDUCE_BLUR, false)
         }
         editor.apply()
+        refreshEffectivePerformance()
     }
 
     fun setPerformanceRefreshRate(value: Int) {
@@ -3068,7 +3117,7 @@ object AppSettings {
     private const val KEY_SMART_VERSION_ALIGNMENT = "smart_version_alignment"
     private const val KEY_REDUCE_BLUR = "reduce_dynamic_blur"
     private const val KEY_LIQUID_GLASS = "liquid_glass"
-    private const val KEY_WINTER_THEME_MODE = "winter_theme_mode"
+    private const val KEY_PERFORMANCE_MODE = "performance_mode_preference"
     private const val KEY_SNOWFALL_HOME = "snowfall_home"
     private const val KEY_SNOWFALL_PLAYER = "snowfall_player"
     private const val KEY_PLAYER_STYLE = "player_style"

@@ -122,7 +122,7 @@ internal object MediaWidgetArt {
         // band at the top edge and snow resting on the rim, baked in here
         // like everything else a widget shows. The season marker in the
         // cache key keeps a frosted composite from being served in January.
-        if (winterActiveNow()) canvas.frostTop(widthPx, heightPx)
+        if (decemberActiveNow()) canvas.frostTop(widthPx, heightPx)
 
         val rounded = composed.withRoundedCorners(cornerRadiusPx)
         composed.recycle()
@@ -278,12 +278,11 @@ internal object MediaWidgetArt {
     }
 
     private fun cacheKey(key: String, widthPx: Int, heightPx: Int, bandPx: Int) =
-        "$key|$widthPx|$heightPx|$bandPx|${if (winterActiveNow()) "winter" else "plain"}"
+        "$key|$widthPx|$heightPx|$bandPx|${if (decemberActiveNow()) "december" else "plain"}"
 
     /** Whether the winter theme is in force, from the app's own settings. */
-    private fun winterActiveNow(): Boolean =
-        com.music.sonariq.data.season.WinterSeason.isWinterActive(
-            com.music.sonariq.data.settings.AppSettings.winterThemeMode.value,
+    private fun decemberActiveNow(): Boolean =
+        com.music.sonariq.data.season.WinterSeason.isDecember(
             java.time.LocalDate.now(),
         )
 

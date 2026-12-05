@@ -492,6 +492,17 @@ class MainActivity : AppCompatActivity() {
      * running a second tap on the widget does not rebuild anything — it arrives
      * here, and [onCreate] never runs again.
      */
+    /**
+     * Stamps user interaction for the background-work throttle (see
+     * PlaybackActivity): while the listener is touching the app, deferrable
+     * background work stands aside. One volatile write per event, nothing
+     * else — this sits on the input path.
+     */
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent?): Boolean {
+        com.music.sonariq.playback.PlaybackActivity.noteUserInteraction()
+        return super.dispatchTouchEvent(ev)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         // Replaces what getIntent() returns, so the extra this consumes is the
@@ -538,28 +549,22 @@ private fun SonariqApp(
     // on either way.
     val liquidGlassEnabled by AppSettings.liquidGlass.collectAsStateWithLifecycle()
     val glassActive = liquidGlassEnabled && isGlassSupported()
-    // The December season, decided by the one date helper: the winter theme
-    // mode over today's date. Everything seasonal in this activity — the
-    // Home snow, the player snow, the December card, the glass frost flag —
-    // reads this single answer.
-    val winterThemeMode by AppSettings.winterThemeMode.collectAsStateWithLifecycle()
-    val winterActive = com.music.sonariq.data.season.WinterSeason.isWinterActive(
-        winterThemeMode,
+    // The December season, decided by the one date helper over today's
+    // date. Everything seasonal in this activity — the Home snow and the
+    // December card — reads this single answer.
+    val decemberActive = com.music.sonariq.data.season.WinterSeason.isDecember(
         java.time.LocalDate.now(),
     )
     val snowfallHomeEnabled by AppSettings.snowfallHome.collectAsStateWithLifecycle()
     val liveTheme by AppSettings.liveTheme.collectAsStateWithLifecycle()
     val isTvDevice = remember { com.music.sonariq.util.DeviceInfo.isTv }
-    SideEffect {
-        com.music.sonariq.ui.player.WinterGlass.frostEdges = winterActive
-    }
     // "Reduce dynamic blur" keeps the glass bar's *shape* — the folding
     // now-playing-and-tabs component is a layout, not an effect, and dropping
     // back to the two stacked bars would be answering a question about material
     // with a different screen. What it drops is the sampling: the surfaces fill
     // solid (see [Modifier.liquidGlass]) and the whole-page layer recording
     // below goes with them, which is the part that costs a draw pass.
-    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val reduceDynamicBlur by AppSettings.effectiveReduceDynamicBlur.collectAsStateWithLifecycle()
     val glassSamplesBackdrop = glassActive && !reduceDynamicBlur
     // What folds [GlassNavBar] between its expanded and inline shapes. Held here
     // rather than inside the bar because the page's scroll is what drives it,
@@ -3353,7 +3358,7 @@ private fun SonariqApp(
                             loadingMore = homeLoadingMore,
                             recentlyPlayedLoading = homeRecentlyPlayedLoading,
                             moodRow = {
-                                if (winterActive) {
+                                if (decemberActive) {
                                     item {
                                         com.music.sonariq.ui.season.DecemberHomeCard(
                                             onClick = { showDecember = true },
@@ -4343,7 +4348,7 @@ private fun SonariqApp(
         // detail pages replace the tab content it belongs to, and the
         // overlays composed after this point (player, stories, December
         // room) draw over it rather than under it.
-        if (winterActive && snowfallHomeEnabled && !reducePlayerMotion && !isTvDevice &&
+        if (decemberActive && snowfallHomeEnabled && !reducePlayerMotion && !isTvDevice &&
             selectedTab == TAB_HOME && detail == null && !showNowPlaying
         ) {
             com.music.sonariq.ui.season.SnowfallOverlay(Modifier.fillMaxSize())
@@ -5819,7 +5824,7 @@ private fun FrostedSortMenu(
     onFlipDateDirection: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val reduceDynamicBlur by AppSettings.effectiveReduceDynamicBlur.collectAsStateWithLifecycle()
     val shape = MaterialTheme.shapes.extraLarge
     Box(
         Modifier

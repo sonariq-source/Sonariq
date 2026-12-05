@@ -318,14 +318,9 @@ fun SettingsScreen(
     val aiWifiOnly by AppSettings.aiWifiOnly.collectAsStateWithLifecycle()
     val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
     val accent by AppSettings.accentColor.collectAsStateWithLifecycle()
-    val winterThemeMode by AppSettings.winterThemeMode.collectAsStateWithLifecycle()
     val snowfallHome by AppSettings.snowfallHome.collectAsStateWithLifecycle()
     val playerStyle by AppSettings.playerStyle.collectAsStateWithLifecycle()
     val liveTheme by AppSettings.liveTheme.collectAsStateWithLifecycle()
-    val winterActive = com.music.sonariq.data.season.WinterSeason.isWinterActive(
-        winterThemeMode,
-        java.time.LocalDate.now(),
-    )
     val customAccentArgb by AppSettings.customAccentArgb.collectAsStateWithLifecycle()
     val dynamicTheme by AppSettings.dynamicTheme.collectAsStateWithLifecycle()
     val sessionId by AppSettings.audioSessionId.collectAsStateWithLifecycle()
@@ -357,6 +352,7 @@ fun SettingsScreen(
     val filterNonMusicAudio by AppSettings.filterNonMusicAudio.collectAsStateWithLifecycle()
     val localMusicFolderUri by AppSettings.localMusicFolderUri.collectAsStateWithLifecycle()
     val highPerformanceMode by AppSettings.highPerformanceMode.collectAsStateWithLifecycle()
+    val performanceModePreference by AppSettings.performanceModePreference.collectAsStateWithLifecycle()
     val performanceRefreshRate by AppSettings.performanceRefreshRate.collectAsStateWithLifecycle()
     val currentDisplay = LocalView.current.display
     val supportedRefreshRates = remember(currentDisplay) {
@@ -1641,33 +1637,13 @@ fun SettingsScreen(
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
-            val winterThemeTitle = "Winter theme"
-            row(winterThemeTitle, "winter", "december", "season", "snow") {
-                SettingsRow(
-                    icon = Icons.Rounded.AcUnit,
-                    title = winterThemeTitle,
-                    subtitle = "Frosted emerald, falling snow and seasonal shelves. " +
-                        "Auto follows December and switches off in January.",
-                )
-                SegmentedControl(
-                    options = listOf("Auto", "On", stringResource(R.string.off)),
-                    selectedIndex = com.music.sonariq.data.season.WinterThemeMode.entries
-                        .indexOf(winterThemeMode),
-                    onSelect = {
-                        AppSettings.setWinterThemeMode(
-                            com.music.sonariq.data.season.WinterThemeMode.entries[it],
-                        )
-                    },
-                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
-                )
-            }
-            if (winterActive) {
+            run {
                 val snowfallTitle = "Snowfall"
                 row(snowfallTitle, "snow", "snowfall") {
                     SettingsRow(
                         icon = Icons.Rounded.AcUnit,
                         title = snowfallTitle,
-                        subtitle = "Snow over the Home page",
+                        subtitle = "Snow over the Home page during December",
                         trailing = {
                             Switch(
                                 checked = snowfallHome,
@@ -2198,6 +2174,29 @@ fun SettingsScreen(
         }
 
         if (settingsCategoryVisible("playback")) SearchableSettingsGroup(search, header = stringResource(R.string.performance), headerIcon = Icons.Rounded.Bolt) {
+            val performanceModeTitle = stringResource(R.string.performance_mode)
+            row(performanceModeTitle, "performance", "lite", "battery", "speed") {
+                SettingsRow(
+                    icon = SonariqIcons.Performance,
+                    title = performanceModeTitle,
+                    subtitle = stringResource(R.string.performance_mode_subtitle),
+                )
+                SegmentedControl(
+                    options = listOf(
+                        stringResource(R.string.perf_mode_auto),
+                        stringResource(R.string.perf_mode_full),
+                        stringResource(R.string.perf_mode_lite),
+                    ),
+                    selectedIndex = com.music.sonariq.data.settings.PerformanceModePreference.entries
+                        .indexOf(performanceModePreference),
+                    onSelect = {
+                        AppSettings.setPerformanceModePreference(
+                            com.music.sonariq.data.settings.PerformanceModePreference.entries[it],
+                        )
+                    },
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
             val highPerformanceModeTitle = stringResource(R.string.high_performance_mode)
             row(highPerformanceModeTitle, "frame rate", "refresh rate", "hz", "battery", "smooth") {
                 SettingsRow(
@@ -4502,7 +4501,6 @@ private fun AccentPicker(
     onSelect: (AccentColor) -> Unit,
     darkTheme: Boolean,
     modifier: Modifier = Modifier,
-    showHoliday: Boolean = false,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         AccentSwatchRow(
@@ -4511,23 +4509,6 @@ private fun AccentPicker(
             onSelect = onSelect,
             darkTheme = darkTheme,
         )
-        if (showHoliday) {
-            // The holiday set joins the picker only while the winter theme is
-            // in force; a holiday colour already chosen stays chosen after
-            // the season, it just stops being offered here.
-            Text(
-                text = "Holiday accents",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 14.dp, bottom = 10.dp),
-            )
-            AccentSwatchRow(
-                accents = AccentColor.entries.filter { it.holiday },
-                selected = selected,
-                onSelect = onSelect,
-                darkTheme = darkTheme,
-            )
-        }
     }
 }
 

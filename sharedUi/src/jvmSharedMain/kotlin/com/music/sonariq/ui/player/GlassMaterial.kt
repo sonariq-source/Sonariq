@@ -90,67 +90,6 @@ const val GLASS_SHEEN_CYCLE_MS = 9_000
 /** How bright the travelling band burns at its centre. Kept low on purpose. */
 const val GLASS_SHEEN_ALPHA = 0.055f
 
-/**
- * The winter frost switch for every glass surface, in both glass paths.
- *
- * One volatile flag rather than a parameter threaded through every surface:
- * the season is a whole-app fact decided by the platform side (the Android
- * app sets it from its winter setting and the calendar; the desktop never
- * sets it and never frosts), and it is read inside draw scope, so flipping
- * it costs no recomposition — the next frame simply draws frosted. OFF glass
- * (GlassMode.OFF) never frosts: frost is a treatment of glass, and a plain
- * filled surface has none to treat.
- */
-object WinterGlass {
-    @Volatile
-    var frostEdges: Boolean = false
-}
-
-/**
- * The frost itself: a pale band gathering at the top edge of the pane, where
- * cold air meets glass, over an icy rim — a wide faint halo with a brighter
- * hairline inside it. Drawn over the surface's content, clipped by the
- * shape clip the surface already wears earlier in its chain. The flag is
- * read here, in draw scope, so the season can arrive without recomposing
- * the chrome.
- */
-private fun Modifier.frostEdge(shape: Shape): Modifier = drawWithContent {
-    drawContent()
-    if (!WinterGlass.frostEdges) return@drawWithContent
-    drawRect(
-        Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = 0.20f), Color.Transparent),
-            startY = 0f,
-            endY = size.height * 0.22f,
-        ),
-    )
-    val outline = shape.createOutline(size, layoutDirection, this)
-    val rimPath = when (outline) {
-        is androidx.compose.ui.graphics.Outline.Rectangle ->
-            androidx.compose.ui.graphics.Path().apply { addRect(outline.rect) }
-        is androidx.compose.ui.graphics.Outline.Rounded ->
-            androidx.compose.ui.graphics.Path().apply { addRoundRect(outline.roundRect) }
-        is androidx.compose.ui.graphics.Outline.Generic -> outline.path
-    }
-    drawPath(
-        path = rimPath,
-        brush = Brush.verticalGradient(
-            listOf(
-                Color(0xFFDFF6FF).copy(alpha = 0.30f),
-                Color(0xFFDFF6FF).copy(alpha = 0.10f),
-            ),
-            startY = 0f,
-            endY = size.height,
-        ),
-        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 3.dp.toPx()),
-    )
-    drawPath(
-        path = rimPath,
-        color = Color(0xFFEAFBFF).copy(alpha = 0.38f),
-        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
-    )
-}
-
 /** The band's half-width, as a fraction of the surface's width. */
 const val GLASS_SHEEN_HALF_WIDTH = 0.30f
 
@@ -251,7 +190,6 @@ fun Modifier.glassSurface(
         .clip(shape)
         .background(artworkTintedSurface(tint, solidColor, solidColor.alpha), shape)
         .then(if (rim) Modifier.glassEdge(shape) else Modifier)
-        .frostEdge(shape)
 
     GlassMode.MATERIAL_ONLY, GlassMode.REAL -> {
         val alpha = if (mode == GlassMode.REAL) tierAlpha else materialAlpha
@@ -296,6 +234,5 @@ fun Modifier.glassSurface(
                     Modifier
                 },
             )
-            .frostEdge(shape)
     }
 }

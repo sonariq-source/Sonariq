@@ -4,7 +4,6 @@ import com.music.sonariq.data.season.AdventDayState
 import com.music.sonariq.data.season.AdventReward
 import com.music.sonariq.data.season.CountdownPlan
 import com.music.sonariq.data.season.WinterSeason
-import com.music.sonariq.data.season.WinterThemeMode
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
@@ -20,35 +19,15 @@ import org.junit.Test
  */
 class WinterSeasonTest {
 
-    // ---- The theme gate ---------------------------------------------------
+    // ---- The December gate ----------------------------------------------
 
     @Test
-    fun `auto mode is on through December`() {
-        assertTrue(WinterSeason.isWinterActive(WinterThemeMode.AUTO, LocalDate.of(2026, 12, 1)))
-        assertTrue(WinterSeason.isWinterActive(WinterThemeMode.AUTO, LocalDate.of(2026, 12, 25)))
-        assertTrue(WinterSeason.isWinterActive(WinterThemeMode.AUTO, LocalDate.of(2026, 12, 31)))
-    }
-
-    @Test
-    fun `auto mode switches itself off in January`() {
-        assertFalse(WinterSeason.isWinterActive(WinterThemeMode.AUTO, LocalDate.of(2027, 1, 1)))
-        assertFalse(WinterSeason.isWinterActive(WinterThemeMode.AUTO, LocalDate.of(2027, 1, 31)))
-    }
-
-    @Test
-    fun `auto mode is off for the rest of the year`() {
-        for (month in listOf(2, 3, 4, 5, 6, 7, 8, 9, 10, 11)) {
-            assertFalse(
-                "month $month",
-                WinterSeason.isWinterActive(WinterThemeMode.AUTO, LocalDate.of(2026, month, 15)),
-            )
-        }
-    }
-
-    @Test
-    fun `manual modes override the calendar both ways`() {
-        assertTrue(WinterSeason.isWinterActive(WinterThemeMode.ON, LocalDate.of(2026, 7, 4)))
-        assertFalse(WinterSeason.isWinterActive(WinterThemeMode.OFF, LocalDate.of(2026, 12, 24)))
+    fun `isDecember holds only in December`() {
+        assertTrue(WinterSeason.isDecember(LocalDate.of(2026, 12, 1)))
+        assertTrue(WinterSeason.isDecember(LocalDate.of(2026, 12, 31)))
+        assertFalse(WinterSeason.isDecember(LocalDate.of(2026, 11, 30)))
+        assertFalse(WinterSeason.isDecember(LocalDate.of(2027, 1, 1)))
+        assertFalse(WinterSeason.isDecember(LocalDate.of(2026, 6, 15)))
     }
 
     // ---- Advent -----------------------------------------------------------

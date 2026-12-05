@@ -19,7 +19,6 @@ import com.music.sonariq.data.settings.LibraryViewType
 import com.music.sonariq.data.settings.LocalMusicSort
 import com.music.sonariq.data.settings.OutputPcmMode
 import com.music.sonariq.data.settings.ThemeMode
-import com.music.sonariq.data.season.WinterThemeMode
 import com.music.sonariq.data.spotify.LocalPlaylistStore
 import com.music.sonariq.download.DownloadState
 import com.music.sonariq.download.DownloadStore
@@ -372,7 +371,6 @@ object AiFixToolsExecutor {
                 AppSettings.setAccentColor(AccentColor.LIME)
                 AppSettings.setCustomAccentArgb(null)
                 AppSettings.setDynamicTheme(false)
-                AppSettings.setWinterThemeMode(WinterThemeMode.AUTO)
                 AppSettings.setSnowfallHome(true)
                 AppSettings.setSnowfallPlayer(true)
                 AppSettings.setLiquidGlass(true)

@@ -1868,16 +1868,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
             }
-            if (winterSeasonActive()) {
+            if (decemberActive()) {
                 launch { loadSeasonalShelves(identity, generation) }
             }
         }
     }
 
     /** Whether the December season is in force right now — the one helper decides. */
-    private fun winterSeasonActive(): Boolean =
-        com.music.sonariq.data.season.WinterSeason.isWinterActive(
-            AppSettings.winterThemeMode.value,
+    private fun decemberActive(): Boolean =
+        com.music.sonariq.data.season.WinterSeason.isDecember(
             java.time.LocalDate.now(),
         )
 

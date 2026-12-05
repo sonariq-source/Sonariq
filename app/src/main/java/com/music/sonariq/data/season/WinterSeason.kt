@@ -5,9 +5,6 @@ import java.time.LocalDateTime
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 
-/** How the listener has set the winter theme: follow the calendar, or pinned. */
-enum class WinterThemeMode { AUTO, ON, OFF }
-
 /** What one Advent day holds. The reward table is fixed — see [WinterSeason.adventReward]. */
 enum class AdventReward {
     ACCENT_PINE,
@@ -38,28 +35,17 @@ enum class AdventDayState {
  *
  * The season is a calendar question, so it is answered from a [LocalDate]
  * handed in by the caller rather than from a clock read deep inside a
- * composable: the same function decides for the theme, the Home shelves, the
- * Advent calendar and the widgets, and a unit test can walk it across the
- * whole year without a device. Nothing here reads the time itself.
+ * composable: the same function decides for the Home shelves, the Advent
+ * calendar and the widgets, and a unit test can walk it across the whole
+ * year without a device. Nothing here reads the time itself.
  */
 object WinterSeason {
 
     const val ADVENT_FIRST_DAY = 1
     const val ADVENT_LAST_DAY = 25
 
-    /** The winter theme's own month. January is the season switching itself off. */
+    /** The season's own month: the December content lives here and nowhere else. */
     fun isDecember(date: LocalDate): Boolean = date.monthValue == 12
-
-    /**
-     * Whether the winter theme is in force: the listener's mode over the
-     * calendar. AUTO is December only — the theme arrives with the month and
-     * leaves with it, which is the "auto-off in January" the season promises.
-     */
-    fun isWinterActive(mode: WinterThemeMode, date: LocalDate): Boolean = when (mode) {
-        WinterThemeMode.ON -> true
-        WinterThemeMode.OFF -> false
-        WinterThemeMode.AUTO -> isDecember(date)
-    }
 
     /** The December the throwbacks shelf looks back at: last year's. */
     fun lastDecember(date: LocalDate): YearMonth = YearMonth.of(date.year - 1, 12)
