@@ -38,7 +38,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
-import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.CloudOff
@@ -318,7 +317,6 @@ fun SettingsScreen(
     val aiWifiOnly by AppSettings.aiWifiOnly.collectAsStateWithLifecycle()
     val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
     val accent by AppSettings.accentColor.collectAsStateWithLifecycle()
-    val snowfallHome by AppSettings.snowfallHome.collectAsStateWithLifecycle()
     val playerStyle by AppSettings.playerStyle.collectAsStateWithLifecycle()
     val liveTheme by AppSettings.liveTheme.collectAsStateWithLifecycle()
     val customAccentArgb by AppSettings.customAccentArgb.collectAsStateWithLifecycle()
@@ -1637,31 +1635,6 @@ fun SettingsScreen(
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
-            run {
-                val snowfallTitle = "Snowfall"
-                row(snowfallTitle, "snow", "snowfall") {
-                    SettingsRow(
-                        icon = Icons.Rounded.AcUnit,
-                        title = snowfallTitle,
-                        subtitle = "Snow over the Home page during December",
-                        trailing = {
-                            Switch(
-                                checked = snowfallHome,
-                                onCheckedChange = AppSettings::setSnowfallHome,
-                                colors = SwitchDefaults.colors(
-                                    checkedTrackColor = MaterialTheme.colorScheme.primary,
-                                    checkedBorderColor = MaterialTheme.colorScheme.primary,
-                                ),
-                            )
-                        },
-                        onClick = { AppSettings.setSnowfallHome(!snowfallHome) },
-                    )
-                    // No "snow over the player" row: the player takes
-                    // no seasonal overlay any more, so the switch would
-                    // promise something nothing honours.
-                }
-            }
-
             val reduceAnimationTitle = stringResource(R.string.reduce_animation)
             row(reduceAnimationTitle, "motion") {
                 SettingsRow(
@@ -4504,7 +4477,7 @@ private fun AccentPicker(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         AccentSwatchRow(
-            accents = AccentColor.entries.filter { !it.holiday },
+            accents = AccentColor.entries,
             selected = selected,
             onSelect = onSelect,
             darkTheme = darkTheme,
@@ -4703,73 +4676,6 @@ private fun StepperRow(
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-    }
-}
-
-/**
- * The workout energy curve: four options in two rows of pills, in the Smart
- * Downloads count treatment — four pills on one line would squeeze
- * "Peak & Coast" past reading.
- */
-@Composable
-private fun LiveThemePills(
-    selected: com.music.sonariq.data.settings.LiveTheme,
-    onSelect: (com.music.sonariq.data.settings.LiveTheme) -> Unit,
-) {
-    val options = listOf(
-        com.music.sonariq.data.settings.LiveTheme.OFF to stringResource(R.string.live_theme_off),
-        com.music.sonariq.data.settings.LiveTheme.SMOKE to stringResource(R.string.live_theme_smoke),
-        com.music.sonariq.data.settings.LiveTheme.SNOW to stringResource(R.string.live_theme_snow),
-        com.music.sonariq.data.settings.LiveTheme.SAKURA to stringResource(R.string.live_theme_sakura),
-        com.music.sonariq.data.settings.LiveTheme.AURORA to stringResource(R.string.live_theme_aurora),
-        com.music.sonariq.data.settings.LiveTheme.RAIN to stringResource(R.string.live_theme_rain),
-        com.music.sonariq.data.settings.LiveTheme.NEON to stringResource(R.string.live_theme_neon),
-        com.music.sonariq.data.settings.LiveTheme.STARRY to stringResource(R.string.live_theme_starry),
-    )
-    val shape = RoundedCornerShape(20.dp)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        options.chunked(4).forEach { chunk ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                chunk.forEach { (theme, label) ->
-                    val chosen = theme == selected
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(shape)
-                            .background(
-                                if (chosen) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                            )
-                            .border(
-                                1.dp,
-                                if (chosen) Color.Transparent
-                                else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
-                                shape,
-                            )
-                            .clickable { if (!chosen) onSelect(theme) }
-                            .padding(horizontal = 8.dp, vertical = 10.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (chosen) MaterialTheme.colorScheme.onPrimary
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
         }
     }
 }
