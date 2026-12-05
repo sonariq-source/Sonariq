@@ -77,6 +77,8 @@ Notes:
 - **Queue 2.0** — save multiple named queues, browse queue history, swipe to reorder.
 - **Gestures** — swipe the artwork for next/previous, double-tap the sides to seek ±10s.
 - **Liquid glass, tinted by the music** — real refracting liquid glass across the whole app. The navigation bar, mini player and top bar bend and saturate the page behind them through a true lens glass; cards and sheets wear the same glass material; every surface takes its tint from the playing track's artwork and shifts colour as songs change. Track and page changes travel on a fluid spring slide instead of cutting, and the glass renders on every device — the refracting glass where the platform supports it, the lit material alone where it does not.
+- **Vinyl turntable** — in landscape, Now Playing can be a real turntable (Player style in Settings): a spinning record with a working tonearm and a tap cue lever that lifts and swings the needle on and off the record.
+- **Redesigned portrait player** — a large square artwork card, the current synced lyric line under the artist, a waveform seek bar, centred transport and a utility row — everything one tap away, nothing behind a menu dive.
 - **New-release radar** — a feed of fresh drops from artists you follow.
 - **Playlist cover maker** — generate custom canvas-rendered artwork for your playlists.
 - **Monthly recap** — a shareable story of your month in music.
@@ -116,6 +118,7 @@ Notes:
 - **Popular first** — autoplay also draws on your country's popular songs, local and international hits alike: charting songs that fit the vibe are lifted, and when the local pool runs out it falls back to the global charts, then to radio as before.
 - **Fresh every session** — replaying a song starts a new discovery session: what autoplay recommended last time is demoted, never handed back as the same sequence, and nothing is banned for good — favourites return, just not on repeat.
 - **No repeats within a session** — autoplay remembers everything it has played, skipped, queued and suggested this session and never serves it again while alternatives exist. Every finished song triggers a fresh batch, and only when the catalogue genuinely runs out does it relax — unplayed suggestions first, then skips, then a rotation starting from the session's oldest plays. On by default; the "Don't repeat songs in current session" switch in Settings turns it off.
+- **AI DJ** — let AI choose a DJ-style transition for each pair of songs, from the same on-device analysis Automix uses (Settings → AI DJ).
 - **AI mood stations** — pick Chill, Party, Focus or Workout; Sonariq builds a ~25-track station from your taste.
 - **Autoplay mix control** — sliders for where autoplay pulls from: your library, downloads and new discoveries.
 - **Safe vs Adventurous** — choose how far autoplay may stray from what you know.
@@ -131,29 +134,31 @@ Notes:
 
 ### Personalisation
 
-- **Dynamic themes** — the UI accent follows your album artwork's colours (toggle in Settings).
+- **Monochrome by design** — the whole interface is black and white: ink, light and glass. Only the artwork keeps its colours, which makes every cover the colour in the room.
+- **Live themes** — animated backgrounds behind Home and Now Playing (Smoke, Sakura, Aurora, Rain, Neon, Starry), rendered in monochrome so they move in brightness rather than colour. Off by default; pick one in Settings.
 - **Liquid glass** — the bars and floating controls refract the page behind them through real lens glass where the platform supports it; cards and sheets wear the same glass material, tinted by the playing song's artwork, with a proper on/off toggle in Appearance. Off, they rest as flat panels.
 - **Your logo everywhere** — the white Sonariq waveform mark replaces every leftover placeholder.
-- **Ambient Now Playing backdrop** — behind the player and the lyrics, a strong, darkened blur of the cover's own colours fills the screen — processed once and cached, crossfading between tracks. The landscape artwork card itself stays sharp. Toggle it in Settings (on by default).
 
 ### Widgets & sharing
 
 - **Share songs** — story cards, text share and Sonariq links. Tap "Share with lyrics" to pick your favourite lines (up to 5) and share the 1080×1920 lyrics card — the same theme as the lyrics screen, everywhere. Copy link gives a Sonariq link that opens the song straight in the app.
 - **Sonariq links** — every song and party invite gets its own Sonariq link. With the app installed it opens straight into the song or party; without it, a page offers the download.
 - **Now-playing + lyrics widget** — artwork, controls and a live lyric-line peek on your home screen.
+- **Sonariq codes** — save any song as a scannable code card; anyone with Sonariq can scan the card (or pick its image) and land on the song.
 - **Shareable Replay cards** — beautiful 1080×1350 stats cards rendered from your real listening, ready to share.
 - **Annual Wrapped** — a year-in-review story with shareable cards.
 
 ### Design
 
 - **New green-gradient waveform logo** — on the launcher, in-app and in notifications.
-- **Custom theme colour picker** — hue/saturation/hex picker for the app accent.
-- **Living Sound design identity** — Sonariq's own visual language: the six-bar soundline from the logo runs through the interface as header glyphs, section eyebrows and the selected-tab marker; glass comes in four material tiers (navigation, panel, playback, sheet) with a lit top edge; and hero artwork carries an "echo" — an offset, emerald-washed copy of itself layered behind the artwork for depth without blur.
-- **Emerald Liquid Glass design system** — deep green-black surfaces, emerald primary, bright green and mint accents, and translucent glass panels with fine light borders throughout.
+- **Floating pill navigation** — Home, Library, Search and Settings live in one glass pill that floats over the page with air on every side — no docked bar. A tinted capsule glides between the tabs on a spring, stretching as it travels, and the page crossfades as it follows.
+- **Redesigned Library** — soft, large-radius cards instead of rectangles; a search-led header; your smart playlists as the hero band at the top of the page; and wider, calmer spacing throughout. Every section, sort and destination works exactly as before.
+- **Living Sound design identity** — Sonariq's own visual language: the six-bar soundline from the logo runs through the interface as header glyphs and section eyebrows; glass comes in four material tiers (navigation, panel, playback, sheet) with a lit top edge; and hero artwork carries an "echo" — an offset, light-washed copy of itself layered behind the artwork for depth without blur.
+- **Monochrome Liquid Glass design system** — black-and-white surfaces and translucent glass panels with fine light borders throughout; colour comes from the artwork alone.
 - **Recomposed layout** — an asymmetric Home led by a full-bleed spotlight with a glass caption panel, mixed-scale shelves and wide discovery bands; a card-based Library with category chips and spine-accented feature collections; eyebrow-and-title headers on every screen; and one clean sans type hierarchy, set large and tight at display sizes.
 - **Settings in categories** — seven categories on an index page, each opening its own page, on phone and desktop alike; search still finds every setting across all of them. Every group on a page is always open — no drop-downs anywhere in Settings.
-- **Redesigned Now Playing** — a clean header of artwork thumbnail, title, favourite star and menu over an ambient artwork backdrop.
-- **Player view** — blurred lyric lines float behind the controls, with a waveform seek bar whose bars are a stable fingerprint of each track, big transport, a volume row and a bottom utility row.
+- **Redesigned Now Playing** — portrait leads with a large square artwork card, title, favourite star and menu, and the current lyric line under the artist, over a clean black stage; landscape offers the vinyl turntable or the ambient layout.
+- **Player view** — a waveform seek bar whose bars are a stable fingerprint of each track, big transport, a volume row and a bottom utility row.
 - **Lyrics view** — fills the screen with the playing line sharp and the lines around it softly blurred by distance, in portrait and landscape alike. In landscape, the name and a compact control cluster sit under the artwork card, leaving the right column to the full lyrics sheet alone — every line already on show before the lyrics view is opened — and opening the lyrics hides the name and cluster too, just the card and the words. The lyrics view is a pure reading view in both orientations: every control floating over the words stands down after a few seconds, and a tap on the lyrics brings it back.
 - **Mini-player progress** — a slim progress line along the mini player card's bottom edge follows the song.
 - **Animated album canvas** — motion artwork on the now-playing screen.
@@ -182,6 +187,8 @@ Notes:
 - **EQ preset sharing** — send your sound to friends as a Sonariq link.
 - **Playback speed control** (0.5×–2.0×) and **skip silence**.
 - **Sleep timer** — fixed presets or "stop after this track", with gradual fade-out over the last 60 seconds.
+- **Sleep sounds** — bundled ambient loops (a fireplace, a soft piano) that play alongside the sleep timer and stop when it does; synthesised for the app, never streamed.
+- **AI Fix** — describe a problem and Sonariq checks the device (recorded crashes, failed downloads, free storage, the current track's lyrics state) and suggests safe repairs, each confirmed before it runs.
 - **Weekly Replay** — your listening stats, milestones and smart playlists.
 - **Stats 2.0** — listening streaks, genre breakdown, top tracks and artists, all shareable as cards.
 - **Stats for nerds** — codec, bit depth, sample rate on the now-playing screen.
