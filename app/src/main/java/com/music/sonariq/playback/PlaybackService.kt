@@ -1354,6 +1354,15 @@ class PlaybackService : MediaLibraryService() {
     override fun onCreate() {
         super.onCreate()
 
+        // Vocal sync's bridge to the analyzer: it reads analyses from
+        // here and asks for passes from here, so the measurement rides
+        // the analyzer's own fetch rules rather than growing a second
+        // download path. Installed before anything can offer a track.
+        com.music.sonariq.download.VocalSync.installAnalysisBridge(
+            provider = { trackId -> trackAnalyzer.analysisFor(trackId) },
+            requester = { trackId, durationMs -> requestVocalSyncAnalysis(trackId, durationMs) },
+        )
+
         if (com.music.sonariq.data.innertube.Innertube.cookie == null) {
             com.music.sonariq.data.innertube.Innertube.cookie = com.music.sonariq.auth.AuthStore(this).cookie
         }
@@ -1867,6 +1876,29 @@ class PlaybackService : MediaLibraryService() {
             null
         } else {
             CastStream(resolved.toString(), CastPlayback.mimeTypeOf(resolved))
+        }
+    }
+
+    /**
+     * Asks the analyzer for [trackId]'s ordinary pass, for vocal sync:
+     * the item is found in whichever player's queue holds it, and the
+     * request is the crossfade's own — same uri, same rules. A track
+     * neither queue holds cannot be asked for; the measurement then
+     * waits on an analysis some other path produces, or gives up.
+     */
+    private fun requestVocalSyncAnalysis(trackId: String, durationMs: Long) {
+        runCatching {
+            for (candidate in listOf(player, spare)) {
+                val queue = candidate ?: continue
+                for (index in 0 until queue.mediaItemCount) {
+                    val item = queue.getMediaItemAt(index)
+                    if (item.mediaId != trackId) continue
+                    item.localConfiguration?.uri?.let { uri ->
+                        trackAnalyzer.request(trackId, uri, durationMs / 1000.0)
+                    }
+                    return
+                }
+            }
         }
     }
 

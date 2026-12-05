@@ -33,20 +33,28 @@ object KuGou {
         val keyword = keyword(title, artist, album)
         val seconds = (durationMs / 1000).toInt()
 
-        val candidate = searchSongs(keyword, seconds)?.firstNotNullOfOrNull { hash ->
+        val candidate = searchSongs(keyword, seconds, title, artist)?.firstNotNullOfOrNull { hash ->
             searchLyrics(hash = hash)?.firstOrNull()
         } ?: searchLyrics(keyword = keyword, seconds = seconds)?.firstOrNull()
             ?: return@withContext null
 
-        // KuGou's karaoke catalogue carries genuine word timings in KRC.
-        // Prefer them outright; the line-level LRC stays as the fallback.
-        downloadKrc(candidate.id, candidate.accesskey)
-            ?.let { KrcLyrics.parse(it) }
-            ?.takeIf { lines -> lines.any { it.isWordSynced } }
-            ?.let { return@withContext it }
+        // The downloaded document is judged on the identity it declares
+        // for itself before its words are parsed: a candidate whose own
+        // header names a different song is a miss, not a fallback — its
+        // LRC would only be the same wrong song at line level.
+        val krcText = downloadKrc(candidate.id, candidate.accesskey)
+        if (krcText != null) {
+            if (!DocumentIdentity.accepts(krcText, title, artist)) return@withContext null
+            // KuGou's karaoke catalogue carries genuine word timings in KRC.
+            // Prefer them outright; the line-level LRC stays as the fallback.
+            KrcLyrics.parse(krcText)
+                .takeIf { lines -> lines.any { it.isWordSynced } }
+                ?.let { return@withContext it }
+        }
 
-        val lrc = download(candidate.id, candidate.accesskey) ?: return@withContext null
-        LrcLib.parseLrc(lrc).takeIf { it.isNotEmpty() }
+        val rawLrc = download(candidate.id, candidate.accesskey) ?: return@withContext null
+        if (!DocumentIdentity.accepts(rawLrc, title, artist)) return@withContext null
+        LrcLib.parseLrc(rawLrc.stripCredits()).takeIf { it.isNotEmpty() }
     }
 
     /**
@@ -55,7 +63,12 @@ object KuGou {
      * first result for a common title is as likely to be a cover or a remix
      * as the right recording — and ordered closest match first.
      */
-    private fun searchSongs(keyword: Keyword, seconds: Int): List<String>? {
+    private fun searchSongs(
+        keyword: Keyword,
+        seconds: Int,
+        title: String,
+        artist: String,
+    ): List<String>? {
         val url = "https://mobileservice.kugou.com/api/v3/search/song".toHttpUrl().newBuilder()
             .addQueryParameter("version", "9108")
             .addQueryParameter("plat", "0")
@@ -67,8 +80,45 @@ object KuGou {
         val response = runCatching { lyricsJson.decodeFromString<SearchSongResponse>(body) }.getOrNull()
         return response?.data?.info.orEmpty()
             .filter { seconds <= 0 || abs(it.duration - seconds) <= DURATION_TOLERANCE_SECONDS }
+            .filter { declaresThisTrack(it, title, artist) }
             .sortedBy { abs(it.duration - seconds) }
             .map { it.hash }
+    }
+
+    /**
+     * Whether a search hit may be this track, judged on the identity the
+     * hit itself declares. A hit that names a song or a singer at odds
+     * with the request is dropped here, before its hash is ever followed:
+     * length alone cannot tell one artist's song from another's with the
+     * same title and a similar cut. A hit declaring nothing passes — the
+     * downloaded document is judged again on its own header, which is
+     * the second door.
+     */
+    private fun declaresThisTrack(info: SearchSongResponse.Info, title: String, artist: String): Boolean {
+        val song = info.songname?.takeIf { it.isNotBlank() }
+        val singer = info.singername?.takeIf { it.isNotBlank() }
+        if (song != null || singer != null) {
+            // Each declared half must agree; an undeclared half passes.
+            if (song != null &&
+                !(RecordingMatch.namesMatch(title, song) &&
+                    RecordingMatch.versionsCompatible(title, song))
+            ) {
+                return false
+            }
+            if (singer != null && !RecordingMatch.artistMatches(artist, singer)) return false
+            return true
+        }
+        val filename = info.filename?.takeIf { it.isNotBlank() } ?: return true
+        return if (" - " in filename) {
+            val fileArtist = filename.substringBefore(" - ")
+            val fileTitle = filename.substringAfter(" - ")
+            RecordingMatch.artistMatches(artist, fileArtist) &&
+                RecordingMatch.namesMatch(title, fileTitle) &&
+                RecordingMatch.versionsCompatible(title, fileTitle)
+        } else {
+            RecordingMatch.namesMatch(title, filename) &&
+                RecordingMatch.versionsCompatible(title, filename)
+        }
     }
 
     private fun searchLyrics(hash: String? = null, keyword: Keyword? = null, seconds: Int = -1): List<Candidate>? {
@@ -101,10 +151,12 @@ object KuGou {
         val body = lyricsGet(url.toString()) ?: return null
         val response = runCatching { lyricsJson.decodeFromString<DownloadResponse>(body) }.getOrNull()
             ?: return null
-        val decoded = runCatching {
+        // Returned raw, tags and all: the caller judges the document's
+        // declared identity (see [DocumentIdentity]) before the credit
+        // stripping below takes the tag lines away.
+        return runCatching {
             Base64.getDecoder().decode(response.content).toString(Charsets.UTF_8)
-        }.getOrNull() ?: return null
-        return decoded.stripCredits()
+        }.getOrNull()
     }
 
     /**
@@ -173,7 +225,13 @@ object KuGou {
         data class Data(val info: List<Info> = emptyList())
 
         @Serializable
-        data class Info(val hash: String, val duration: Int = -1)
+        data class Info(
+            val hash: String,
+            val duration: Int = -1,
+            @SerialName("songname") val songname: String? = null,
+            @SerialName("singername") val singername: String? = null,
+            @SerialName("filename") val filename: String? = null,
+        )
     }
 
     @Serializable

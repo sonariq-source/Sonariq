@@ -150,12 +150,30 @@ object PaxSenix {
         val documents = (payload as? JsonArray).orEmpty()
         if (documents.isEmpty()) return parseResponse(raw)
 
-        return documents.mapNotNull { document ->
+        val parsed = documents.mapNotNull { document ->
             val lines = parseResponse(document.toString()) ?: return@mapNotNull null
-            val metadataScore = (document as? JsonObject)
-                ?.lyricCandidateScore(title, artist, durationMs) ?: 0
-            ParsedDocument(lines, metadataScore, durationDistance(lines, durationMs))
-        }.maxWithOrNull(
+            val candidate = (document as? JsonObject)?.documentCandidate()
+            ParsedDocument(
+                lines,
+                candidate?.score(title, artist, durationMs) ?: 0,
+                durationDistance(lines, durationMs),
+                candidate,
+            )
+        }
+        // A document that names itself and names a different song is not
+        // a low-scoring candidate, it is another song's document, and it
+        // leaves the selection entirely — as do documents that name
+        // nothing while named rivals exist, since they cannot be verified
+        // against them. Only when no document names itself at all does
+        // the selection run exactly as it did before this judgement.
+        val eligible = if (parsed.any { it.candidate != null }) {
+            parsed.filter { document ->
+                document.candidate?.identityOk(title, artist) == true
+            }
+        } else {
+            parsed
+        }
+        return eligible.maxWithOrNull(
             compareBy<ParsedDocument> { it.metadataScore }
                 .thenBy { -it.durationDistanceMs }
                 .thenBy { document -> document.lines.count { it.timeMs > 0L } }
@@ -175,19 +193,23 @@ object PaxSenix {
         return abs(lastTimestamp - durationMs)
     }
 
-    private fun JsonObject.lyricCandidateScore(
-        title: String,
-        artist: String,
-        durationMs: Long,
-    ): Int {
+    /**
+     * The candidate one document in the general endpoint's answer names,
+     * read the same way wherever a document is judged — or null when the
+     * document carries no name metadata at all, which is a different
+     * thing from carrying a name that disagrees.
+     */
+    private fun JsonObject.documentCandidate(): Candidate? {
         val details = this["attributes"] as? JsonObject ?: this
-        val candidate = Candidate(
+        val candidateTitle = details.firstString(TITLE_KEYS)
+        val candidateArtist = details.firstString(ARTIST_KEYS) ?: details.artistNames()
+        if (candidateTitle.isNullOrBlank() && candidateArtist.isNullOrBlank()) return null
+        return Candidate(
             id = firstString(ID_KEYS) ?: "",
-            title = details.firstString(TITLE_KEYS).orEmpty(),
-            artist = details.firstString(ARTIST_KEYS) ?: details.artistNames().orEmpty(),
+            title = candidateTitle.orEmpty(),
+            artist = candidateArtist.orEmpty(),
             durationMs = details.firstLong(DURATION_KEYS).toDurationMs(),
         )
-        return candidate.score(title, artist, durationMs)
     }
 
     private fun bestCandidate(
@@ -197,11 +219,28 @@ object PaxSenix {
         durationMs: Long,
     ): Candidate? {
         val candidates = buildList { root.collectCandidates(this) }
-        return candidates.map { it to it.score(title, artist, durationMs) }
+        // Identity before score: a candidate naming a different song is
+        // out however well it would have scored, and the score floor
+        // then judges only the survivors.
+        return candidates.filter { it.identityOk(title, artist) }
+            .map { it to it.score(title, artist, durationMs) }
             .maxByOrNull { it.second }
             ?.takeIf { it.second >= MINIMUM_MATCH_SCORE }
             ?.first
     }
+
+    /**
+     * Whether this candidate can be the wanted recording, judged on the
+     * names it carries. With an artist named, the full identity must
+     * hold; with none, the title alone must match by name and version.
+     */
+    private fun Candidate.identityOk(wantedTitle: String, wantedArtist: String): Boolean =
+        if (artist.isNotBlank()) {
+            RecordingMatch.identityAccepted(wantedTitle, wantedArtist, title, artist)
+        } else {
+            RecordingMatch.namesMatch(wantedTitle, title) &&
+                RecordingMatch.versionsCompatible(wantedTitle, title)
+        }
 
     private fun parseResponse(raw: String): List<LyricLine>? =
         parseTimedApple(raw) ?: ProviderLyrics.parse(raw)
@@ -339,6 +378,7 @@ object PaxSenix {
         val lines: List<LyricLine>,
         val metadataScore: Int,
         val durationDistanceMs: Long,
+        val candidate: Candidate? = null,
     )
 
     private val ID_KEYS = listOf("id", "trackId", "track_id", "realId")

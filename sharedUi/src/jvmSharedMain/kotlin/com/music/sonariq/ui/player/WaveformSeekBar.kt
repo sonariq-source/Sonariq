@@ -62,7 +62,7 @@ fun WaveformSeekBar(
     // clock costs nothing the rest of the time.
     val sheen = if (loading) waveformSheenPhase() else -1f
     val playedColor = GlassTokens.accent
-    val brightColor = Color(0xFF35E887)
+    val brightColor = Color(0xFFFFFFFF)
     val unplayedColor = Color.White.copy(alpha = 0.22f)
     Canvas(
         modifier = modifier

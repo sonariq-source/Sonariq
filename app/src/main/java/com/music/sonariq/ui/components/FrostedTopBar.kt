@@ -153,8 +153,9 @@ fun topBarContentPadding(): Dp = topBarHeight() + TopBarContentGap
  * is not. The bounded-pane path ([TopBarBlur] underneath, lower hairline, solid
  * fill under Reduce dynamic blur) is kept for previews only.
  *
- * Apple Music behaviour: the big in-list header owns the title at rest;
- * once the list scrolls, the small centered title fades in.
+ * The behaviour the glass top bar mirrors: the big in-list header owns
+ * the title at rest; once the list scrolls, the small centered title
+ * fades in.
  */
 @Composable
 fun FrostedTopBar(

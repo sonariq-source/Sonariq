@@ -39,8 +39,8 @@ import kotlin.math.sin
  */
 
 /** Sonariq's lime and green — the same stops the app theme uses (SonariqLime / SonariqGreen). */
-private val VisualizerLime = Color(0xFF1DB954)
-private val VisualizerGreen = Color(0xFF35E887)
+private val VisualizerLime = Color(0xFFFFFFFF)
+private val VisualizerGreen = Color(0xFFFFFFFF)
 
 /** Bars drawn by the spectrum and circular styles. */
 private const val VISUALIZER_BARS = 48
@@ -176,6 +176,18 @@ internal fun PlayerVisualizerFull(
     // scope alone and folds its frame in. Keyed on the style so switching
     // modes starts from silence instead of the old mode's decay.
     val smoothedBars = remember(frames.style) { FloatArray(VISUALIZER_BARS) }
+    // Per-frame scratch, kept across frames: the capture math writes into
+    // these instead of allocating a fresh array for every frame, the idle
+    // floors are shared zero arrays that are only ever read, the waveform
+    // path is reset and rebuilt rather than recreated, and the circular
+    // angles depend only on the bar count, so they are computed once.
+    val barScratch = remember { FloatArray(VISUALIZER_BARS) }
+    val waveformScratch = remember { FloatArray(VISUALIZER_WAVEFORM_SAMPLES) }
+    val silentBars = remember { FloatArray(VISUALIZER_BARS) }
+    val silentWaveform = remember { FloatArray(VISUALIZER_WAVEFORM_SAMPLES) }
+    val waveformPath = remember { Path() }
+    val circularAngles = remember { circularBarAngles(VISUALIZER_BARS) }
+
     // Per-frame scratch, kept across frames: the capture math writes into
     // these instead of allocating a fresh array for every frame, the idle
     // floors are shared zero arrays that are only ever read, the waveform

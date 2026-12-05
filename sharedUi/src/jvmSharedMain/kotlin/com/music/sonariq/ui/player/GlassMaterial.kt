@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.dp
 
 /**
  * How a glass surface renders, decided once per surface from the three

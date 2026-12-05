@@ -5,7 +5,9 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import com.music.sonariq.data.WaveCode
 import com.music.sonariq.ui.replay.Fonts
+import com.music.sonariq.ui.share.drawWaveCodeStrip
 import com.music.sonariq.ui.replay.drawArtwork
 import com.music.sonariq.ui.replay.drawBackdrop
 import com.music.sonariq.ui.replay.drawLogo
@@ -57,6 +59,16 @@ suspend fun renderLyricsShareCard(
 ): Bitmap = withContext(Dispatchers.Default) {
     val type = Fonts(context)
     val cover = card.artworkUrl?.let { loadBitmap(context, it) }
+    // The song's code rides at the foot when the request names a song
+    // the code can carry — the same strip the song card draws, from the
+    // same painter. Its band is part of the sizing from the start, so the
+    // passage's room is measured with the strip already paid for and a
+    // story still comes out at exactly the full frame.
+    val levels = card.videoId?.let { WaveCode.encode(it) }
+    // The strip's band plus the clearance held under it — the clearance
+    // is what lifts the strip up the card, out of the foot (see
+    // STRIP_FOOT_CLEARANCE where the sizing constants live).
+    val stripBand = if (levels != null) STRIP_BAND + STRIP_FOOT_CLEARANCE else 0f
 
     // ── Sizing ──────────────────────────────────────────────────────────────
     // No room is reserved for the words to sit in: they get their own height,
@@ -65,7 +77,7 @@ suspend fun renderLyricsShareCard(
     // floating in the middle of it, and the size comes down only as far as the
     // ladder goes — past that the frame gives rather than the type does.
     val headTop = HEADER_BOTTOM + GAP_ABOVE_BODY
-    val frameRoom = MAX_CARD_H - FOOTER_THUMB - FOOTER_PAD - GAP_BELOW_BODY - headTop
+    val frameRoom = MAX_CARD_H - FOOTER_THUMB - FOOTER_PAD - GAP_BELOW_BODY - stripBand - headTop
     val plan = fittestPlan(type, card.lines, frameRoom)
     // A story is always the whole frame, so the spare room is split above and
     // below the passage; otherwise the card is only as tall as its words.
@@ -77,7 +89,7 @@ suspend fun renderLyricsShareCard(
     // land past the bottom by a rounding error and be replaced by a mark
     // saying something was left out.
     val bodyBottom = bodyTop + plan.content
-    val cardH = bodyBottom + spare / 2 + GAP_BELOW_BODY + FOOTER_THUMB + FOOTER_PAD
+    val cardH = bodyBottom + spare / 2 + GAP_BELOW_BODY + stripBand + FOOTER_THUMB + FOOTER_PAD
 
     val bitmap = Bitmap.createBitmap(CARD_W, cardH.roundToInt(), Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
@@ -109,6 +121,22 @@ suspend fun renderLyricsShareCard(
         val x = if (row.centered) CARD_W / 2f else CARD_MARGIN
         canvas.drawText(row.text, x, baseline, row.paint)
         y += row.gapBefore + row.height
+    }
+
+    // ── The code ──────────────────────────────────────────────────────────
+    // Between the passage and the sleeve credit, in the band the sizing
+    // reserved for it: scan it and the song opens, the way the song
+    // card's strip does.
+    if (levels != null) {
+        val stripTop = bodyBottom + spare / 2 + GAP_BELOW_BODY
+        drawWaveCodeStrip(
+            canvas,
+            levels,
+            STRIP_SIDE,
+            stripTop,
+            CARD_W - STRIP_SIDE,
+            stripTop + STRIP_H,
+        )
     }
 
     // ── Footer ──────────────────────────────────────────────────────────────
@@ -280,6 +308,30 @@ private const val GAP_BELOW_BODY = 20f
 /** The sleeve square in the footer, and the air kept under it. */
 private const val FOOTER_THUMB = 160f
 private const val FOOTER_PAD = 96f
+
+/**
+ * The wave-code strip above the footer: the song card's height and side
+ * margins, and the band it reserves in the sizing — its height plus the
+ * air kept between it and the sleeve credit.
+ */
+private const val STRIP_H = 128f
+private const val STRIP_SIDE = 64f
+private const val STRIP_BAND = STRIP_H + 24f
+
+/**
+ * Extra room held between the strip's bottom and the sleeve credit,
+ * beyond the band's own air. It is the term that lifts the strip up the
+ * card: on a full story frame the strip's top falls out of the sizing
+ * at 190 (header and the gap above the passage) + 1202 (the passage's
+ * room, shrunk by this clearance) + 20 (the gap below the passage) =
+ * 1412 of 1920 — its bottom at 80% of the frame, clear of the foot a
+ * story editor's chrome covers. 1412 is the height
+ * [com.music.sonariq.data.WaveCodeGeometry.LYRICS_CARD_STRIP_TOP_FRACTION]
+ * holds as this card's canonical rect: the sizing here and the fraction
+ * there are two writings of the same number, and this constant is what
+ * keeps them equal — change one and the other must move.
+ */
+private const val STRIP_FOOT_CLEARANCE = 100f
 
 /** Smallest the translation line is allowed to get before it stops being legible. */
 private const val SUB_FLOOR = 24f

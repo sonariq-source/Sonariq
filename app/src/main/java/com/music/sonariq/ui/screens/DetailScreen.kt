@@ -324,6 +324,12 @@ fun DetailScreen(
      */
     onMore: ((List<Song>) -> Unit)? = null,
     /**
+     * Asks for the page's whole track list as a download — the header's
+     * download-all button. Null on pages with nothing to download (local
+     * pages, artists), which hides the button.
+     */
+    onDownloadAll: (() -> Unit)? = null,
+    /**
      * Saves this release to the account's library, or takes it out —
      * [DetailPage.library] says which way round. Null hides the control
      * entirely, which is the answer for a guest and for the pages YouTube never
@@ -643,6 +649,8 @@ fun DetailScreen(
                                 }
                             },
                             onMore = onMore,
+                            browseId = page.browseId,
+                            onDownloadAll = onDownloadAll,
                         )
                     }
                 }
@@ -1012,6 +1020,8 @@ private fun ReleaseHeader(
 private fun ReleaseActions(
     palette: ArtworkPalette,
     songs: List<Song>,
+    browseId: String = "",
+    onDownloadAll: (() -> Unit)? = null,
     /** The release's library state where YouTube offers saving; null hides it. */
     library: LibraryState?,
     onToggleLibrary: (() -> Unit)?,
@@ -1042,6 +1052,13 @@ private fun ReleaseActions(
                 icon = SonariqIcons.Shuffle,
                 onClick = onShuffle,
             )
+            if (onDownloadAll != null) {
+                DownloadAllPill(
+                    browseId = browseId,
+                    songs = songs,
+                    onClick = onDownloadAll,
+                )
+            }
             if (library != null) {
                 CircleIconButton(
                     // A tick, not a filled-in plus: the pair reads as
@@ -1083,6 +1100,74 @@ private fun ReleaseActions(
         }
     }
     Spacer(Modifier.height(18.dp))
+}
+
+
+/**
+ * The header's download-all action: one tap asks for the page's whole
+ * track list, and the pill itself reports the store's real state — idle,
+ * downloading with the saved count, or fully saved with a green check.
+ * The state is aggregated from the download store's own maps by
+ * [com.music.sonariq.download.downloadAllState]; nothing here invents it.
+ */
+@Composable
+private fun DownloadAllPill(
+    browseId: String,
+    songs: List<Song>,
+    onClick: () -> Unit,
+) {
+    val active by com.music.sonariq.download.Downloads.active.collectAsStateWithLifecycle()
+    val saved by com.music.sonariq.download.Downloads.saved.collectAsStateWithLifecycle()
+    val requested by com.music.sonariq.download.Downloads.requested.collectAsStateWithLifecycle()
+    val ids = remember(songs) { songs.map { it.videoId } }
+    val state = com.music.sonariq.download.downloadAllState(
+        trackIds = ids,
+        saved = saved.keys,
+        active = active,
+        requestedIds = requested[browseId].orEmpty(),
+    )
+    val savedAll = state.phase == com.music.sonariq.download.DownloadAllPhase.SAVED
+    val haptics = rememberHaptics()
+    Row(
+        modifier = Modifier
+            .height(50.dp)
+            .clip(CircleShape)
+            .background(
+                if (savedAll) Color(0xFF2E7D32).copy(alpha = 0.85f) else GlassTokens.panelSurface,
+            )
+            .glassEdge(CircleShape)
+            .clickable {
+                haptics.play(Haptic.Resume)
+                onClick()
+            }
+            .padding(horizontal = 18.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = when (state.phase) {
+                com.music.sonariq.download.DownloadAllPhase.SAVED -> SonariqIcons.Check
+                com.music.sonariq.download.DownloadAllPhase.DOWNLOADING -> SonariqIcons.Clock
+                com.music.sonariq.download.DownloadAllPhase.IDLE -> SonariqIcons.Download
+            },
+            contentDescription = null,
+            tint = if (savedAll) Color.White else SonariqLime,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = when (state.phase) {
+                com.music.sonariq.download.DownloadAllPhase.SAVED ->
+                    stringResource(R.string.downloaded)
+                com.music.sonariq.download.DownloadAllPhase.DOWNLOADING ->
+                    stringResource(R.string.download_all_progress, state.savedCount, state.total)
+                com.music.sonariq.download.DownloadAllPhase.IDLE ->
+                    stringResource(R.string.download_all)
+            },
+            style = MaterialTheme.typography.titleMedium,
+            color = if (savedAll) Color.White else MaterialTheme.colorScheme.onSurface,
+        )
+    }
 }
 
 /** The glass answer to [PlayPill]'s labeled pill — Shuffle beside Play. */

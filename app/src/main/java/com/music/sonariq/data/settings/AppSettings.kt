@@ -398,6 +398,18 @@ object AppSettings {
 
     /** The CPU budget used by Beat This! and vocal analysis for Automix. */
     val automixPerformanceMode = MutableStateFlow(AutomixPerformanceMode.BALANCED)
+
+    /**
+     * Lets the AI service restyle Automix transitions per pair of tracks.
+     *
+     * On by default because the local planner stays authoritative either
+     * way: a directive can only restyle a plan the planner already made,
+     * never unblock one or exceed its rails, and when the service is
+     * unreachable the local plan stands untouched. Off means no request
+     * is ever sent and every pair keeps the local planner's plan exactly
+     * as it was before this layer existed.
+     */
+    val aiDjEnabled = MutableStateFlow(true)
     val skipSilence = MutableStateFlow(false)
 
     /** Requested PCM representation at the Android AudioTrack boundary. */
@@ -748,6 +760,14 @@ object AppSettings {
 
     /** Real backdrop-sampled glass (blur, lens refraction) on the floating nav bar, Android 12+ only. */
     val liquidGlass = MutableStateFlow(true)
+
+    /** How the Now Playing main page presents the track (ambient or vinyl record). */
+    val playerStyle = MutableStateFlow(
+        com.music.sonariq.data.settings.PlayerStyle.VINYL,
+    )
+
+    /** The animated background theme behind Home and Now Playing; OFF draws nothing. */
+    val liveTheme = MutableStateFlow(LiveTheme.OFF)
 
     /** Blurs unfocused lyric lines, keeping the active line sharp. */
     val lyricsBlur = MutableStateFlow(true)
@@ -1183,6 +1203,7 @@ object AppSettings {
         prefs = context.getSharedPreferences("sonariq_settings", Context.MODE_PRIVATE)
         this.authStore = authStore
         com.music.sonariq.data.spotify.LocalPlaylistStore.init(context)
+        detectDeviceTier(context)
         readAll()
         detectDeviceTier(context)
         watchConnection(context)
@@ -1233,6 +1254,7 @@ object AppSettings {
                 prefs.getString(KEY_AUTOMIX_PERFORMANCE_MODE, null) ?: AutomixPerformanceMode.BALANCED.name,
             )
         }.getOrDefault(AutomixPerformanceMode.BALANCED)
+        aiDjEnabled.value = prefs.getBoolean(KEY_AI_DJ_ENABLED, true)
         skipSilence.value = prefs.getBoolean(KEY_SKIP_SILENCE, false)
         outputPcmMode.value = runCatching {
             OutputPcmMode.valueOf(
@@ -1321,7 +1343,16 @@ object AppSettings {
         preferMusicOnly.value = prefs.getBoolean(KEY_PREFER_MUSIC_ONLY, false)
         smartVersionAlignment.value = prefs.getBoolean(KEY_SMART_VERSION_ALIGNMENT, true)
         reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
+        // Again now that the blur switch itself has loaded: the earlier
+        // refresh in this pass ran before it was read off disk.
+        refreshEffectivePerformance()
         liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, true)
+        playerStyle.value = PlayerStyle.fromPersistedName(
+            prefs.getString(KEY_PLAYER_STYLE, null),
+        )
+        liveTheme.value = LiveTheme.fromPersistedName(
+            prefs.getString(KEY_LIVE_THEME, null),
+        )
         // Again now that the blur switch itself has loaded: the earlier
         // refresh in this pass ran before it was read off disk.
         refreshEffectivePerformance()
@@ -1765,6 +1796,11 @@ object AppSettings {
         prefs.edit().putString(KEY_AUTOMIX_PERFORMANCE_MODE, value.name).apply()
     }
 
+    fun setAiDjEnabled(value: Boolean) {
+        aiDjEnabled.value = value
+        prefs.edit().putBoolean(KEY_AI_DJ_ENABLED, value).apply()
+    }
+
     fun setSkipSilence(value: Boolean) {
         skipSilence.value = value
         prefs.edit().putBoolean(KEY_SKIP_SILENCE, value).apply()
@@ -2001,15 +2037,25 @@ object AppSettings {
         refreshEffectivePerformance()
     }
 
+    fun setLiquidGlass(value: Boolean) {
+        liquidGlass.value = value
+        prefs.edit().putBoolean(KEY_LIQUID_GLASS, value).apply()
+    }
+
     fun setPerformanceModePreference(value: PerformanceModePreference) {
         performanceModePreference.value = value
         prefs.edit().putString(KEY_PERFORMANCE_MODE, value.name).apply()
         refreshEffectivePerformance()
     }
 
-    fun setLiquidGlass(value: Boolean) {
-        liquidGlass.value = value
-        prefs.edit().putBoolean(KEY_LIQUID_GLASS, value).apply()
+    fun setPlayerStyle(value: PlayerStyle) {
+        playerStyle.value = value
+        prefs.edit().putString(KEY_PLAYER_STYLE, value.name).apply()
+    }
+
+    fun setLiveTheme(value: LiveTheme) {
+        liveTheme.value = value
+        prefs.edit().putString(KEY_LIVE_THEME, value.name).apply()
     }
 
     fun setHighPerformanceMode(value: Boolean) {
@@ -2995,6 +3041,7 @@ object AppSettings {
     private const val KEY_DJ_MIX = "dj_mix_enabled"
     private const val KEY_SLEEP_TIMER_FADE_OUT = "sleep_timer_fade_out"
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
+    private const val KEY_AI_DJ_ENABLED = "ai_dj_enabled"
     private const val KEY_SKIP_SILENCE = "skip_silence"
     private const val KEY_OUTPUT_PCM_MODE = "output_pcm_mode"
     private const val KEY_PREFER_USB_DAC = "prefer_usb_dac"
@@ -3055,6 +3102,9 @@ object AppSettings {
     private const val KEY_SMART_VERSION_ALIGNMENT = "smart_version_alignment"
     private const val KEY_REDUCE_BLUR = "reduce_dynamic_blur"
     private const val KEY_LIQUID_GLASS = "liquid_glass"
+    private const val KEY_PERFORMANCE_MODE = "performance_mode_preference"
+    private const val KEY_PLAYER_STYLE = "player_style"
+    private const val KEY_LIVE_THEME = "live_theme"
     private const val KEY_LYRICS_BLUR = "lyrics_blur"
     private const val KEY_LYRICS_AUTO_OFFSETS = "lyrics_auto_offsets"
     private const val KEY_LYRICS_ROUTE_CALIBRATIONS = "lyrics_route_calibrations"

@@ -76,7 +76,52 @@ object BiniLyrics {
         val body = lyricsGet(url.toString()) ?: return@withContext null
         val response = runCatching { lyricsJson.decodeFromString<Response>(body) }.getOrNull()
             ?: return@withContext null
-        response.results?.firstOrNull()
+        val results = response.results ?: return@withContext null
+        if (!isrc.isNullOrBlank()) {
+            // An ISRC names one recording exactly, so the first hit is
+            // that recording by construction — nothing to judge.
+            results.firstOrNull()
+        } else {
+            bestHit(results, title, artist, durationMs)
+        }
+    }
+
+    /**
+     * The hit a name search may be believed to be, on the fuzzy path.
+     *
+     * The first hit used to win outright, and a search for a common
+     * title answers with whoever's song the catalogue ranks first —
+     * another artist's recording of a different song under the same
+     * name, whose ISRC would then be handed to every other source as
+     * this track's. A hit that names itself is therefore judged by
+     * [RecordingMatch.identityAccepted], and among the survivors the
+     * closest length wins. Hits that name nothing cannot be judged, so
+     * when no hit carries both names the first result stands, exactly
+     * as before; when named hits exist and every one contradicts the
+     * track, the answer is a miss rather than the least-wrong stranger.
+     */
+    internal fun bestHit(
+        results: List<Hit>,
+        title: String,
+        artist: String,
+        durationMs: Long,
+    ): Hit? {
+        val named = results.filter {
+            !it.trackName.isNullOrBlank() && !it.artistName.isNullOrBlank()
+        }
+        if (named.isEmpty()) return results.firstOrNull()
+        return named
+            .filter {
+                RecordingMatch.identityAccepted(title, artist, it.trackName!!, it.artistName!!)
+            }
+            .minByOrNull { hit ->
+                val seconds = hit.duration?.takeIf { it > 0 }?.toLong()
+                if (seconds == null || durationMs <= 0) {
+                    Long.MAX_VALUE
+                } else {
+                    kotlin.math.abs(seconds * 1000 - durationMs)
+                }
+            }
     }
 
     /**

@@ -6,6 +6,8 @@ import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
+import com.music.sonariq.data.WaveCode
+import com.music.sonariq.data.WaveCodeGeometry
 import com.music.sonariq.data.lyrics.LyricLine
 import com.music.sonariq.ui.replay.Fonts
 import com.music.sonariq.ui.replay.drawArtwork
@@ -47,6 +49,10 @@ fun lyricSnippet(lines: List<LyricLine>?, positionMs: Long): List<String>? {
  * for the plain card. Never synthesized — the caller passes lines from the
  * synced lyrics engine, and a track without lyrics gets the plain card.
  * @param style which card look to draw; defaults to [ShareCardStyle.Classic].
+ * @param videoId the song's id, drawn under the card's words as a code of
+ * bars in every style — see [drawWaveCodeStrip]. Null, or an id the code
+ * cannot carry (a local file's), draws no strip: a share never carries a
+ * fake code.
  */
 suspend fun renderSongShareCard(
     context: Context,
@@ -55,6 +61,7 @@ suspend fun renderSongShareCard(
     artworkUrl: String?,
     lyricLines: List<String>? = null,
     style: ShareCardStyle = ShareCardStyle.Classic,
+    videoId: String? = null,
 ): Bitmap = withContext(Dispatchers.Default) {
     val art = artworkUrl?.let { loadBitmap(context, it) }
     val bitmap = Bitmap.createBitmap(CARD_W, CARD_H, Bitmap.Config.ARGB_8888)
@@ -63,7 +70,7 @@ suspend fun renderSongShareCard(
 
     if (style == ShareCardStyle.Minimal) {
         // Minimal skips the sleeve entirely: the words on a clean dark field.
-        canvas.drawColor(0xFF080D0B.toInt())
+        canvas.drawColor(0xFF000000.toInt())
     } else {
         drawBlurredBackdrop(canvas, art)
     }
@@ -75,6 +82,21 @@ suspend fun renderSongShareCard(
             ShareCardStyle.Wide -> drawLyricsCardWide(canvas, type, title, artist, art, lyricLines.take(5))
             ShareCardStyle.Minimal -> drawLyricsCardMinimal(canvas, type, lyricLines.take(5))
         }
+    }
+    videoId?.let { WaveCode.encode(it) }?.let { levels ->
+        // The strip under the card's words, its bottom well clear of the
+        // foot — the band a story editor's chrome covers when the card is
+        // handed to one. Its rect comes from WaveCodeGeometry's fractions
+        // of the card — the same numbers the photo reader samples a
+        // photographed card by — so the drawn strip and the looked-for
+        // strip are one rect.
+        val stripLeft = (CARD_W * WaveCodeGeometry.CARD_STRIP_LEFT_FRACTION).toFloat()
+        val stripTop = (CARD_H * WaveCodeGeometry.CARD_STRIP_TOP_FRACTION).toFloat()
+        val stripRight = stripLeft +
+            (CARD_W * WaveCodeGeometry.CARD_STRIP_WIDTH_FRACTION).toFloat()
+        val stripBottom = stripTop +
+            (CARD_H * WaveCodeGeometry.CARD_STRIP_HEIGHT_FRACTION).toFloat()
+        drawWaveCodeStrip(canvas, levels, stripLeft, stripTop, stripRight, stripBottom)
     }
     drawBrandFoot(canvas, context, type)
     bitmap
@@ -96,7 +118,7 @@ private fun drawBlurredBackdrop(canvas: Canvas, art: Bitmap?) {
         canvas.drawBitmap(smeared, 0f, 0f, null)
         smeared.recycle()
     } else {
-        canvas.drawColor(0xFF0D1511.toInt())
+        canvas.drawColor(0xFF0A0A0A.toInt())
     }
     val paint = Paint()
     paint.shader = LinearGradient(
@@ -119,11 +141,15 @@ private fun drawPlainCard(
 ) {
     val artSize = 800f
     val artX = (CARD_W - artSize) / 2f
-    val artY = 400f
+    // The composition rides higher than a foot-code card's would: the
+    // sleeve starts at 280 and the words follow it closely, so even a
+    // two-line title and its artist end with a natural gap above the
+    // wave strip that hangs under them (see contentLimit).
+    val artY = 280f
     drawArtwork(canvas, art, title, artX, artY, artSize, circular = false)
 
     val cx = CARD_W / 2f
-    var y = artY + artSize + 110f
+    var y = artY + artSize + 88f
     val titlePaint = type.heading(64f, 0xFFFFFFFF.toInt()).apply {
         textAlign = Paint.Align.CENTER
     }
@@ -145,7 +171,7 @@ private fun drawPlainCard(
 }
 
 /**
- * The Spotify-shaped card: the lyric, big and quoted, over the smeared
+ * The quote card: the lyric, big and quoted, over the smeared
  * sleeve — then the song identified small underneath, the way a story viewer
  * reads it: words first, source second.
  */
@@ -164,12 +190,24 @@ private fun drawLyricsCard(
     val linePaint = type.heading(72f, 0xFFFFFFFF.toInt()).apply {
         textAlign = Paint.Align.CENTER
     }
+    val titlePaint = type.body(40f, 0xFFFFFFFF.toInt(), bold = true).apply {
+        textAlign = Paint.Align.CENTER
+    }
+    val artistPaint = type.body(34f, 0xB3FFFFFF.toInt()).apply {
+        textAlign = Paint.Align.CENTER
+    }
 
-    // Measure the whole lyric block first so it lands centred, not top-hung.
+    // Measure the whole block first — quote, lines and the source under
+    // them — so it lands centred as one piece in the room above the wave
+    // strip, not top-hung. The measure is the longest block the picker
+    // allows (six wrapped lines, thumb, both source lines) as much as any
+    // shorter one: the centring holds for the block actually drawn.
     val wrapped = lines.flatMap { wrapLine(it, linePaint, CONTENT_W) }.take(6)
     val lineHeight = linePaint.fontSpacing
-    val blockH = 200f + wrapped.size * lineHeight
-    var y = (CARD_H - blockH) / 2f - 60f
+    val blockH = 200f + wrapped.size * lineHeight +
+        110f + 170f + 64f + titlePaint.fontSpacing + 8f +
+        artistPaint.descent()
+    var y = ((contentLimit() - blockH) / 2f).coerceAtLeast(0f)
 
     canvas.drawText("\u201C", cx, y + 150f, quotePaint)
     y += 200f
@@ -184,12 +222,6 @@ private fun drawLyricsCard(
     val thumbY = y + 110f
     drawArtwork(canvas, art, title, thumbX, thumbY, thumb, circular = false)
     val idY = thumbY + thumb + 64f
-    val titlePaint = type.body(40f, 0xFFFFFFFF.toInt(), bold = true).apply {
-        textAlign = Paint.Align.CENTER
-    }
-    val artistPaint = type.body(34f, 0xB3FFFFFF.toInt()).apply {
-        textAlign = Paint.Align.CENTER
-    }
     canvas.drawText(ellipsised(title, titlePaint, CONTENT_W), cx, idY, titlePaint)
     canvas.drawText(
         ellipsised(artist, artistPaint, CONTENT_W),
@@ -215,11 +247,23 @@ private fun drawLyricsCardWide(
     val linePaint = type.heading(96f, 0xFFFFFFFF.toInt()).apply {
         textAlign = Paint.Align.CENTER
     }
+    val titlePaint = type.body(44f, 0xFFFFFFFF.toInt(), bold = true).apply {
+        textAlign = Paint.Align.CENTER
+    }
+    val artistPaint = type.body(36f, 0xB3FFFFFF.toInt()).apply {
+        textAlign = Paint.Align.CENTER
+    }
 
+    // Lines and source measured together and centred in the room above
+    // the wave strip, as on the classic card — the eight-line block is
+    // the longest this style draws, and it is the one the room is
+    // checked against.
     val wrapped = lines.flatMap { wrapLine(it, linePaint, CONTENT_W) }.take(8)
     val lineHeight = linePaint.fontSpacing + 26f
-    val blockH = wrapped.size * lineHeight
-    var y = (CARD_H - blockH) / 2f - 80f
+    val blockH = wrapped.size * lineHeight +
+        150f + titlePaint.fontSpacing + 10f +
+        artistPaint.descent()
+    var y = ((contentLimit() - blockH) / 2f).coerceAtLeast(0f)
 
     wrapped.forEach { line ->
         y += lineHeight
@@ -227,12 +271,6 @@ private fun drawLyricsCardWide(
     }
 
     val idY = y + 150f
-    val titlePaint = type.body(44f, 0xFFFFFFFF.toInt(), bold = true).apply {
-        textAlign = Paint.Align.CENTER
-    }
-    val artistPaint = type.body(36f, 0xB3FFFFFF.toInt()).apply {
-        textAlign = Paint.Align.CENTER
-    }
     canvas.drawText(ellipsised(title, titlePaint, CONTENT_W), cx, idY, titlePaint)
     canvas.drawText(
         ellipsised(artist, artistPaint, CONTENT_W),
@@ -259,7 +297,8 @@ private fun drawLyricsCardMinimal(
     val wrapped = lines.flatMap { wrapLine(it, linePaint, CONTENT_W) }.take(8)
     val lineHeight = linePaint.fontSpacing + 30f
     val blockH = wrapped.size * lineHeight
-    var y = (CARD_H - blockH) / 2f
+    // Centred in the room above the wave strip, like the other styles.
+    var y = ((contentLimit() - blockH) / 2f).coerceAtLeast(0f)
 
     wrapped.forEach { line ->
         y += lineHeight
@@ -324,3 +363,17 @@ private const val CARD_H = 1920
 
 /** The width type is laid out in. */
 private const val CONTENT_W = 840f
+
+/** Air held between the lowest card content and the wave strip. */
+private const val STRIP_GAP = 36f
+
+/**
+ * The lowest y any of the card's words may reach: the wave strip's top
+ * (from [WaveCodeGeometry]'s fractions, where the strip is drawn) less
+ * the held gap. Every composition on this card — the plain sleeve block
+ * by its fixed layout, the lyric blocks by their centring — is arranged
+ * to end above this line, so the code never crowds the words and never
+ * sinks back into the foot a story editor covers.
+ */
+private fun contentLimit(): Float =
+    (CARD_H * WaveCodeGeometry.CARD_STRIP_TOP_FRACTION).toFloat() - STRIP_GAP

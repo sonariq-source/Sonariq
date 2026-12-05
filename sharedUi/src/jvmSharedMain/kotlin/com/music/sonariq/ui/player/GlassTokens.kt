@@ -55,22 +55,22 @@ object GlassTokens {
     val scrim = Color.Black.copy(alpha = 0.5f)
 
     /** The sheet surface: deep green-black glass, shared by the solid fallback. */
-    val surface = Color(0xFF17251D)
+    val surface = Color(0xFF1C1C1C)
 
     /** The haze tint the frosted sheet material is built over [surface] with. */
-    val hazeTint = Color(0xFF121D17)
+    val hazeTint = Color(0xFF141414)
 
     /** How much of [surface] stays over the frosted sample in the glass state. */
     const val surfaceAlpha = 0.9f
 
     /** The emerald action colour inside glass surfaces. */
-    val accent = Color(0xFF1DB954)
+    val accent = Color(0xFFFFFFFF)
 
     /** The active-navigation emerald. */
     val activeNav = Color(0xFF32D979)
 
     /** The mint highlight reserved for small emphasis on glass. */
-    val mint = Color(0xFF8EF5BD)
+    val mint = Color(0xFFE8E8E8)
 
     /** A control's fill on top of a glass surface. */
     val controlTint = Color.White.copy(alpha = 0.05f)
@@ -95,19 +95,19 @@ object GlassTokens {
     // ------------------------------------------------------------------
 
     /** Navigation glass: the docked bar and the desktop rails. Most opaque. */
-    val navGlass = Color(0xFF0D1511)
+    val navGlass = Color(0xFF0A0A0A)
     const val navGlassAlpha = 0.96f
 
     /** Panel glass: cards, panels, section surfaces. */
-    val panelGlass = Color(0xFF121D17)
+    val panelGlass = Color(0xFF141414)
     const val panelGlassAlpha = 0.86f
 
     /** Playback glass: transport and pills floating over artwork. Most translucent. */
-    val playbackGlass = Color(0xFF17251D)
+    val playbackGlass = Color(0xFF1C1C1C)
     const val playbackGlassAlpha = 0.52f
 
     /** Sheet glass: dialogs, menus and bottom sheets. Nearly solid. */
-    val sheetGlass = Color(0xFF17251D)
+    val sheetGlass = Color(0xFF1C1C1C)
     const val sheetGlassAlpha = 0.92f
 
     /** The tier colours at their tier alphas, ready to paint with. */

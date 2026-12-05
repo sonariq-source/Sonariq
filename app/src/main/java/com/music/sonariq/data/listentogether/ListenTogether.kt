@@ -648,6 +648,7 @@ object ListenTogether {
 
     fun init(context: Context) {
         prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        secretSanta.value = prefs.getBoolean(KEY_SECRET_SANTA, false)
         val rawSaved = prefs.getString(KEY_SERVER, null)?.trim().orEmpty()
         val normalizedSaved = when (val res = parseAndNormalizeServerUrl(rawSaved)) {
             is ServerUrlValidationResult.Valid -> res.normalizedUrl
@@ -1074,13 +1075,57 @@ object ListenTogether {
         }
 
     fun setQueue(queue: List<PartyTrack>, index: Int) = control("setQueue") {
-        put("queue", json.encodeToJsonElement(kotlinx.serialization.builtins.ListSerializer(PartyTrack.serializer()), queue))
+        // Secret Santa: with the mode on, everything except the track at
+        // [index] — the one already playing, already revealed — goes out
+        // masked. See [secretSanta].
+        val outgoing = if (secretSanta.value) {
+            queue.mapIndexed { i, track ->
+                if (i == index) track else santaMasked(track)
+            }
+        } else {
+            queue
+        }
+        put("queue", json.encodeToJsonElement(kotlinx.serialization.builtins.ListSerializer(PartyTrack.serializer()), outgoing))
         put("queueIndex", index)
     }
 
     fun queueAdd(tracks: List<PartyTrack>, playNext: Boolean = false) = control("queueAdd") {
-        put("tracks", json.encodeToJsonElement(kotlinx.serialization.builtins.ListSerializer(PartyTrack.serializer()), tracks))
+        val outgoing = if (secretSanta.value) tracks.map { santaMasked(it) } else tracks
+        put("tracks", json.encodeToJsonElement(kotlinx.serialization.builtins.ListSerializer(PartyTrack.serializer()), outgoing))
         put("playNext", playNext)
+    }
+
+    /**
+     * Secret Santa mode for this device's own picks.
+     *
+     * While it is on, the tracks this device sends into the party queue go
+     * out with their title, artist and artwork blanked — the videoId and
+     * duration stay, so every device can still play them — and guests see
+     * "Secret pick" in the queue. The reveal needs no extra message: when a
+     * masked track starts, the playing track is reported as usual (see
+     * PartySync's setTrack), with its real name on it. The masking is
+     * sender-side and uses only the existing protocol, so it works with the
+     * party server exactly as deployed; picks sent by a device with the
+     * mode off are simply never hidden.
+     */
+    val secretSanta = MutableStateFlow(false)
+
+    fun setSecretSanta(enabled: Boolean) {
+        secretSanta.value = enabled
+        if (this::prefs.isInitialized) {
+            prefs.edit().putBoolean(KEY_SECRET_SANTA, enabled).apply()
+        }
+    }
+
+    /** This device's own masked picks, kept locally so the sender still sees what they queued. */
+    private val ownSantaPicks = java.util.concurrent.ConcurrentHashMap<String, PartyTrack>()
+
+    /** The real track behind one of this device's own masked picks, or null. */
+    fun ownSantaPick(videoId: String): PartyTrack? = ownSantaPicks[videoId]
+
+    private fun santaMasked(track: PartyTrack): PartyTrack {
+        if (track.title.isNotBlank()) ownSantaPicks[track.videoId] = track
+        return track.copy(title = "", artist = "", thumbnailUrl = null)
     }
 
     fun queueRemove(videoId: String) = control("queueRemove") {
@@ -1692,6 +1737,7 @@ object ListenTogether {
     private const val KEY_DEVICE = "device_id"
     private const val KEY_NICKNAME = "party_nickname"
     private const val KEY_KICKED = "party_kicked_until"
+    private const val KEY_SECRET_SANTA = "secret_santa"
 
     /** How long a removal keeps this device out of that party. */
     private const val KICK_BLOCK_MS = 24L * 60 * 60 * 1000

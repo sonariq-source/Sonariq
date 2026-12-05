@@ -529,6 +529,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     },
                 )
             }
+            // The same settled lines are offered for vocal-sync
+            // measurement: the key-free auto offset, read off the
+            // track's own analysis. It serves the same line-synced
+            // population as the offer above and re-checks candidacy
+            // itself, so it is offered on any settled result; where an
+            // AI measurement already covers these lines, or lands
+            // later, it wins — see VocalSync.
+            if (validated != null) {
+                com.music.sonariq.download.VocalSync.maybeMeasure(
+                    videoId = videoId,
+                    title = title,
+                    artist = artist,
+                    durationMs = durationMs,
+                    immediate = true,
+                )
+            }
             // The lookup settled on nothing at all — every provider
             // missed, or answered with a placeholder that no longer
             // counts as an answer: offer the track for AI transcription,
@@ -627,8 +643,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (PlaceholderLyrics.isPlaceholderOnly(winner.lines)) return null
         // The delivery judgement, applied at the player's door as well:
         // a result whose word timings this track's duration proves
-        // belong to a different recording is shown as honest line sync,
-        // never as word sync. Repository deliveries already passed it;
+        // belong to a different recording (non-TTML and AI timings — a
+        // TTML source's are verified by source) is shown as honest line
+        // sync, never as word sync. Repository deliveries already passed it;
         // results that reach here by another road (a cache entry read
         // for a downloaded track) have not. Idempotent — a fitting
         // result passes through as the same instance.

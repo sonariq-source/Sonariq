@@ -15,12 +15,12 @@ enum class AccentColor(
 ) {
     // Identifiers retained for preference compatibility; the actual palette
     // is the emerald family, from deep emerald to pale mint.
-    LIME(0xFF1DB954, 0xFF147A3D),
-    EMERALD(0xFF35E887, 0xFF0E7A44),
-    TEAL(0xFF3ECF8E, 0xFF177A52),
-    GREEN(0xFF8EF5BD, 0xFF2E7D46),
-    YELLOW(0xFFB9E769, 0xFF5F7A12),
-    AMBER(0xFF7ED491, 0xFF3E7A34),
+    LIME(0xFFFFFFFF, 0xFF111111),
+    EMERALD(0xFFE5E5E5, 0xFF1A1A1A),
+    TEAL(0xFFCCCCCC, 0xFF242424),
+    GREEN(0xFFBFBFBF, 0xFF2E2E2E),
+    YELLOW(0xFFA6A6A6, 0xFF383838),
+    AMBER(0xFF8C8C8C, 0xFF424242),
 }
 /**
  * Stored name back to an accent. Anything unknown — a fresh install, a

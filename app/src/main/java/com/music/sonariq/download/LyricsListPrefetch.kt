@@ -109,6 +109,13 @@ object LyricsListPrefetch {
                                     durationMs = candidate.durationMs,
                                     immediate = false,
                                 )
+                                VocalSync.maybeMeasure(
+                                    videoId = candidate.videoId,
+                                    title = candidate.title,
+                                    artist = candidate.artist,
+                                    durationMs = candidate.durationMs,
+                                    immediate = false,
+                                )
                             }
                             // A settled nothing — every provider missed,
                             // or answered with a placeholder — is offered

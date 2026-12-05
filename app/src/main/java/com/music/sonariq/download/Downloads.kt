@@ -68,6 +68,51 @@ sealed interface DownloadState {
  * file it names — which is why every read of it goes through [savedUri], and
  * why that verifies before it answers.
  */
+
+/** Where a whole collection sits between "not on this device" and "on it". */
+enum class DownloadAllPhase { IDLE, DOWNLOADING, SAVED }
+
+/**
+ * The download-all state of one collection, aggregated from the real
+ * download store: how many of its tracks are saved, and whether any of
+ * the tracks it asked for are still queued or running.
+ */
+data class DownloadAllState(
+    val phase: DownloadAllPhase,
+    val savedCount: Int,
+    val total: Int,
+)
+
+/**
+ * Aggregates a collection's download-all state from the store's own maps.
+ * A collection counts as SAVED only when every one of its tracks is in
+ * [saved]; DOWNLOADING only while a track *this collection asked for*
+ * (present in [requestedIds]) is queued or running — a shared track being
+ * fetched for another collection does not mark this one. Failed entries
+ * are not a wait.
+ */
+fun downloadAllState(
+    trackIds: Collection<String>,
+    saved: Set<String>,
+    active: Map<String, DownloadState>,
+    requestedIds: Set<String>,
+): DownloadAllState {
+    val ids = trackIds.toSet()
+    val savedCount = ids.count { it in saved }
+    val waiting = requestedIds.any { id ->
+        id in ids && when (active[id]) {
+            is DownloadState.Queued, is DownloadState.Running -> true
+            else -> false
+        }
+    }
+    val phase = when {
+        waiting -> DownloadAllPhase.DOWNLOADING
+        ids.isNotEmpty() && savedCount == ids.size -> DownloadAllPhase.SAVED
+        else -> DownloadAllPhase.IDLE
+    }
+    return DownloadAllState(phase = phase, savedCount = savedCount, total = ids.size)
+}
+
 object Downloads {
 
     private const val TAG = "Sonariq"

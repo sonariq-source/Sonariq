@@ -293,7 +293,7 @@ private fun Stage(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color(0xFF0D1511))
+            .background(Color(0xFF0A0A0A))
             .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = {

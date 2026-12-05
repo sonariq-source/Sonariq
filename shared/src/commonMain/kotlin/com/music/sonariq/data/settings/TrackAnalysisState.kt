@@ -1,5 +1,7 @@
 package com.music.sonariq.data.settings
 
+import com.music.sonariq.playback.smart.AiDjStyle
+
 /*
  * Shared between the Android and desktop players: both run the same analyser
  * and both report the same states from it, so the vocabulary lives in one
@@ -64,6 +66,14 @@ data class SmartAnalysis(
     val nextKey: String = "",
     /** Whether the two trusted keys are Camelot-compatible; null when either is unknown. */
     val keysCompatible: Boolean? = null,
+    /**
+     * The AI-chosen style actually applied to the published plan, or null
+     * when the local planner's plan stands — because no directive was
+     * cached for this pair, the service was off or unreachable, or the
+     * directive was refused. Only ever set from a real application, so
+     * seeing a style here means that style is what will be rendered.
+     */
+    val aiDjStyle: AiDjStyle? = null,
 )
 
 /**

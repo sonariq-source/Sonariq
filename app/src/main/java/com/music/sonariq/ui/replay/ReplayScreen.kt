@@ -74,7 +74,6 @@ import com.music.sonariq.ui.player.rememberArtworkColors
 import com.music.sonariq.ui.stats.renderStatsCard
 import com.music.sonariq.ui.stats.shareStatsCard
 import com.music.sonariq.ui.theme.AccentRed
-import java.time.LocalDate
 import kotlinx.coroutines.launch
 
 /** Whether the Replay page is being shown in dark mode (vs light). */
@@ -117,8 +116,6 @@ fun ReplayScreen(
     onOpenArtist: (String?, String) -> Unit,
     onOpenAlbum: (String?, String, String?, String?) -> Unit,
     onShare: () -> Unit,
-    /** Opens the Annual Wrapped story for the current calendar year. */
-    onOpenWrapped: () -> Unit = {},
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
@@ -201,10 +198,6 @@ fun ReplayScreen(
                             onOpenStory(ReplayStoryPage.INTRO)
                         }
                     }
-                    item("wrapped") {
-                        WrappedEntryCard(dark = dark, onClick = onOpenWrapped)
-                    }
-
                     chart(
                         key = "songs",
                         title = topSongs,
@@ -505,58 +498,6 @@ private fun ReplayActionRow(icon: ImageVector, label: String, dark: Boolean, onC
             tint = textColor.copy(alpha = 0.5f),
             modifier = Modifier.size(16.dp),
         )
-    }
-}
-
-/**
- * The way in to the Annual Wrapped: a glass emerald card — the glass tone
- * with an emerald edge and the year set large in the headline style, no
- * gradient composition. It sits with the Replay's own action rows rather
- * than in the charts because it is a destination, not a chart.
- */
-@Composable
-private fun WrappedEntryCard(dark: Boolean, onClick: () -> Unit) {
-    val year = LocalDate.now().year
-    val textColor = if (dark) Color.White else Color.Black
-    val shape = RoundedCornerShape(20.dp)
-    Box(
-        Modifier
-            .padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 4.dp)
-            .fillMaxWidth()
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape)
-            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.wrapped).uppercase(),
-                    style = MaterialTheme.typography.labelLarge,
-                    letterSpacing = 3.sp,
-                    color = Color(0xFF1DB954),
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = year.toString(),
-                    style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.W800,
-                    color = textColor,
-                )
-                Text(
-                    text = stringResource(R.string.wrapped_entry_subtitle),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = textColor.copy(alpha = 0.6f),
-                )
-            }
-            Icon(
-                imageVector = SonariqIcons.ChevronRight,
-                contentDescription = null,
-                tint = textColor.copy(alpha = 0.5f),
-                modifier = Modifier.size(20.dp),
-            )
-        }
     }
 }
 

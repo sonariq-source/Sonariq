@@ -93,6 +93,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.MotionPhotosOff
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Palette
@@ -284,6 +285,7 @@ fun SettingsScreen(
     val djMix by AppSettings.djMixEnabled.collectAsStateWithLifecycle()
     val automixPerformance by AppSettings.automixPerformanceMode.collectAsStateWithLifecycle()
     val performanceModePreference by AppSettings.performanceModePreference.collectAsStateWithLifecycle()
+    val aiDjEnabled by AppSettings.aiDjEnabled.collectAsStateWithLifecycle()
     val skipSilence by AppSettings.skipSilence.collectAsStateWithLifecycle()
     val dolbyAtmos by AppSettings.dolbyAtmos.collectAsStateWithLifecycle()
     // A property of the hardware, so it is read once rather than remembered
@@ -317,6 +319,8 @@ fun SettingsScreen(
     val aiWifiOnly by AppSettings.aiWifiOnly.collectAsStateWithLifecycle()
     val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
     val accent by AppSettings.accentColor.collectAsStateWithLifecycle()
+    val playerStyle by AppSettings.playerStyle.collectAsStateWithLifecycle()
+    val liveTheme by AppSettings.liveTheme.collectAsStateWithLifecycle()
     val customAccentArgb by AppSettings.customAccentArgb.collectAsStateWithLifecycle()
     val dynamicTheme by AppSettings.dynamicTheme.collectAsStateWithLifecycle()
     val sessionId by AppSettings.audioSessionId.collectAsStateWithLifecycle()
@@ -348,6 +352,7 @@ fun SettingsScreen(
     val filterNonMusicAudio by AppSettings.filterNonMusicAudio.collectAsStateWithLifecycle()
     val localMusicFolderUri by AppSettings.localMusicFolderUri.collectAsStateWithLifecycle()
     val highPerformanceMode by AppSettings.highPerformanceMode.collectAsStateWithLifecycle()
+    val performanceModePreference by AppSettings.performanceModePreference.collectAsStateWithLifecycle()
     val performanceRefreshRate by AppSettings.performanceRefreshRate.collectAsStateWithLifecycle()
     val currentDisplay = LocalView.current.display
     val supportedRefreshRates = remember(currentDisplay) {
@@ -488,6 +493,8 @@ fun SettingsScreen(
     var showLibraryBackup by rememberSaveable { mutableStateOf(false) }
     var showLibraryCleanup by rememberSaveable { mutableStateOf(false) }
     var showAdmin by rememberSaveable { mutableStateOf(false) }
+    var showAiFix by rememberSaveable { mutableStateOf(false) }
+    var showAppLog by rememberSaveable { mutableStateOf(false) }
     // The settings reorganisation: the fifteen-odd groups below now sit
     // under seven categories, each with its own detail page. Null is the
     // category index; a typed search query bypasses the categories entirely
@@ -620,7 +627,11 @@ fun SettingsScreen(
         )
 
         if (!settingsSearching && activeSettingsCategory == null) {
-            SettingsCategoryIndex(onOpen = { activeSettingsCategory = it })
+            SettingsCategoryIndex(
+                onOpen = { activeSettingsCategory = it },
+                onOpenAiFix = { showAiFix = true },
+                onOpenAppLog = { showAppLog = true },
+            )
         }
 
         if (settingsCategoryVisible("accounts")) SearchableSettingsGroup(search) {
@@ -1174,6 +1185,25 @@ fun SettingsScreen(
                     onClick = { pickingAutomixPerformance = true },
                 )
             }
+            val aiDjTitle = stringResource(R.string.ai_dj_title)
+            row(aiDjTitle, "ai", "dj", "transition") {
+                SettingsRow(
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = aiDjTitle,
+                    subtitle = stringResource(R.string.ai_dj_subtitle),
+                    trailing = {
+                        Switch(
+                            checked = aiDjEnabled,
+                            onCheckedChange = { AppSettings.setAiDjEnabled(it) },
+                            colors = SwitchDefaults.colors(
+                                checkedTrackColor = MaterialTheme.colorScheme.primary,
+                                checkedBorderColor = MaterialTheme.colorScheme.primary,
+                            ),
+                        )
+                    },
+                    onClick = { AppSettings.setAiDjEnabled(!aiDjEnabled) },
+                )
+            }
             val skipSilenceTitle = stringResource(R.string.skip_silence)
             row(skipSilenceTitle, "silence") {
                 SettingsRow(
@@ -1585,98 +1615,27 @@ fun SettingsScreen(
         }
 
         if (settingsCategoryVisible("appearance")) SearchableSettingsGroup(search, header = stringResource(R.string.appearance), headerIcon = Icons.Rounded.Palette) {
-            val themeTitle = stringResource(R.string.theme)
-            row(themeTitle, "dark mode", "light mode") {
-                SettingsRow(icon = Icons.Rounded.Brightness4, title = themeTitle)
+            // Monochrome structure: no theme or colour pickers — the one
+            // black-and-white theme is not selectable or replaceable here.
+            val playerStyleTitle = stringResource(R.string.player_style)
+            row(playerStyleTitle, "player", "vinyl", "record", "now playing") {
+                SettingsRow(
+                    icon = Icons.Rounded.MusicNote,
+                    title = playerStyleTitle,
+                    subtitle = stringResource(R.string.player_style_subtitle),
+                )
                 SegmentedControl(
-                    options = ThemeMode.entries.map { it.localizedLabel() },
-                    selectedIndex = ThemeMode.entries.indexOf(theme),
-                    onSelect = { AppSettings.setThemeMode(ThemeMode.entries[it]) },
-                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
-                )
-            }
-            val accentColorTitle = stringResource(R.string.accent_color)
-            row(accentColorTitle, "accent", "color", "colour", "tint") {
-                SettingsRow(
-                    icon = Icons.Rounded.Palette,
-                    title = accentColorTitle,
-                    subtitle = customAccentArgb?.let {
-                        stringResource(R.string.custom) + " · #" + "%06X".format(0xFFFFFF and it)
-                    } ?: accent.localizedLabel(),
-                )
-                AccentPicker(
-                    selected = accent,
-                    onSelect = AppSettings::setAccentColor,
-                    darkTheme = when (theme) {
-                        ThemeMode.SYSTEM -> isSystemInDarkTheme()
-                        ThemeMode.LIGHT -> false
-                        ThemeMode.DARK -> true
-                    },
-                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
-                )
-            }
-            row(stringResource(R.string.custom_color), "custom", "picker", "hex", "any color") {
-                val darkForPicker = when (theme) {
-                    ThemeMode.SYSTEM -> isSystemInDarkTheme()
-                    ThemeMode.LIGHT -> false
-                    ThemeMode.DARK -> true
-                }
-                SettingsRow(
-                    icon = Icons.Rounded.Palette,
-                    title = stringResource(R.string.custom_color),
-                    subtitle = customAccentArgb?.let {
-                        "#" + "%06X".format(0xFFFFFF and it)
-                    } ?: stringResource(R.string.custom_color_subtitle),
-                    trailing = {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    customAccentArgb?.let { Color(it) }
-                                        ?: Color(
-                                            if (darkForPicker) accent.darkArgb else accent.lightArgb,
-                                        ),
-                                )
-                                .border(
-                                    1.dp,
-                                    MaterialTheme.colorScheme.outlineVariant,
-                                    CircleShape,
-                                ),
+                    options = listOf(
+                        stringResource(R.string.player_style_ambient),
+                        stringResource(R.string.player_style_vinyl),
+                    ),
+                    selectedIndex = com.music.sonariq.data.settings.PlayerStyle.entries.indexOf(playerStyle),
+                    onSelect = {
+                        AppSettings.setPlayerStyle(
+                            com.music.sonariq.data.settings.PlayerStyle.entries[it],
                         )
                     },
-                    onClick = { showColorPicker = true },
-                )
-            }
-            if (showColorPicker) {
-                val darkForPicker = when (theme) {
-                    ThemeMode.SYSTEM -> isSystemInDarkTheme()
-                    ThemeMode.LIGHT -> false
-                    ThemeMode.DARK -> true
-                }
-                ColorPickerDialog(
-                    initialArgb = customAccentArgb
-                        ?: if (darkForPicker) accent.darkArgb.toInt() else accent.lightArgb.toInt(),
-                    onDismiss = { showColorPicker = false },
-                )
-            }
-            val dynamicThemeTitle = stringResource(R.string.dynamic_theme)
-            row(dynamicThemeTitle, "dynamic", "artwork", "adaptive") {
-                SettingsRow(
-                    icon = Icons.Rounded.Gradient,
-                    title = dynamicThemeTitle,
-                    subtitle = stringResource(R.string.dynamic_theme_subtitle),
-                    trailing = {
-                        Switch(
-                            checked = dynamicTheme,
-                            onCheckedChange = AppSettings::setDynamicTheme,
-                            colors = SwitchDefaults.colors(
-                                checkedTrackColor = MaterialTheme.colorScheme.primary,
-                                checkedBorderColor = MaterialTheme.colorScheme.primary,
-                            ),
-                        )
-                    },
-                    onClick = { AppSettings.setDynamicTheme(!dynamicTheme) },
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
             val reduceAnimationTitle = stringResource(R.string.reduce_animation)
@@ -2191,6 +2150,29 @@ fun SettingsScreen(
         }
 
         if (settingsCategoryVisible("playback")) SearchableSettingsGroup(search, header = stringResource(R.string.performance), headerIcon = Icons.Rounded.Bolt) {
+            val performanceModeTitle = stringResource(R.string.performance_mode)
+            row(performanceModeTitle, "performance", "lite", "battery", "speed") {
+                SettingsRow(
+                    icon = SonariqIcons.Performance,
+                    title = performanceModeTitle,
+                    subtitle = stringResource(R.string.performance_mode_subtitle),
+                )
+                SegmentedControl(
+                    options = listOf(
+                        stringResource(R.string.perf_mode_auto),
+                        stringResource(R.string.perf_mode_full),
+                        stringResource(R.string.perf_mode_lite),
+                    ),
+                    selectedIndex = com.music.sonariq.data.settings.PerformanceModePreference.entries
+                        .indexOf(performanceModePreference),
+                    onSelect = {
+                        AppSettings.setPerformanceModePreference(
+                            com.music.sonariq.data.settings.PerformanceModePreference.entries[it],
+                        )
+                    },
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
             val highPerformanceModeTitle = stringResource(R.string.high_performance_mode)
             row(highPerformanceModeTitle, "frame rate", "refresh rate", "hz", "battery", "smooth") {
                 SettingsRow(
@@ -3229,6 +3211,16 @@ fun SettingsScreen(
             AdminScreen(onBack = { showAdmin = false })
         }
     }
+    if (showAiFix) {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            AiFixScreen(onBack = { showAiFix = false })
+        }
+    }
+    if (showAppLog) {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            AppLogScreen(onBack = { showAppLog = false })
+        }
+    }
     if (showLibraryCleanup) {
         // The songs this screen can honestly scan: the local playlists. The
         // destructive actions stay unwired — removing a duplicate or rewriting
@@ -3887,7 +3879,7 @@ private fun settingsCategoryTitle(id: String?): String = when (id) {
  * [SettingsScreen] behind the category gate).
  */
 @Composable
-private fun SettingsCategoryIndex(onOpen: (String) -> Unit) {
+private fun SettingsCategoryIndex(onOpen: (String) -> Unit, onOpenAiFix: () -> Unit = {}, onOpenAppLog: () -> Unit = {}) {
     Column(Modifier.fillMaxWidth().padding(top = 6.dp)) {
         SettingsCategoryCard(
             icon = Icons.Rounded.PlayArrow,
@@ -3930,6 +3922,18 @@ private fun SettingsCategoryIndex(onOpen: (String) -> Unit) {
             title = "App & updates",
             summary = "Updates, language and advanced options",
             onClick = { onOpen("app") },
+        )
+        SettingsCategoryCard(
+            icon = Icons.AutoMirrored.Rounded.Notes,
+            title = "App log",
+            summary = "Recorded crashes on this device, ready to share",
+            onClick = onOpenAppLog,
+        )
+        SettingsCategoryCard(
+            icon = Icons.Rounded.AutoAwesome,
+            title = "AI Fix",
+            summary = "Diagnose problems and repair them with AI help",
+            onClick = onOpenAiFix,
         )
     }
 }
@@ -4153,13 +4157,13 @@ internal fun SettingsGroup(
                     modifier = Modifier
                         .size(34.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                        .background(MaterialTheme.colorScheme.onBackground),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = headerIcon,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = MaterialTheme.colorScheme.background,
                         modifier = Modifier.size(19.dp),
                     )
                 }
@@ -4234,7 +4238,7 @@ internal fun SettingsRow(
             .fillMaxWidth()
             .then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier)
             .alpha(if (enabled) 1f else 0.45f)
-            .heightIn(min = 52.dp)
+            .heightIn(min = 58.dp)
             .padding(horizontal = ROW_INSET, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -4585,12 +4589,29 @@ private fun AccentPicker(
     darkTheme: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        AccentSwatchRow(
+            accents = AccentColor.entries,
+            selected = selected,
+            onSelect = onSelect,
+            darkTheme = darkTheme,
+        )
+    }
+}
+
+@Composable
+private fun AccentSwatchRow(
+    accents: List<AccentColor>,
+    selected: AccentColor,
+    onSelect: (AccentColor) -> Unit,
+    darkTheme: Boolean,
+) {
     val haptics = LocalHapticFeedback.current
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
     ) {
-        AccentColor.entries.forEach { accent ->
+        accents.forEach { accent ->
             val chosen = accent == selected
             val swatch = Color(if (darkTheme) accent.darkArgb else accent.lightArgb)
             val checkInk = if (darkTheme) Color(0xFF14110A) else Color.White
@@ -4773,11 +4794,6 @@ private fun StepperRow(
     }
 }
 
-/**
- * The workout energy curve: four options in two rows of pills, in the Smart
- * Downloads count treatment — four pills on one line would squeeze
- * "Peak & Coast" past reading.
- */
 @Composable
 private fun EnergyCurvePills(
     selected: Int,

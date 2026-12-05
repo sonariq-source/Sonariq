@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
  * [LyricsRepository.storeAiResult].
  *
  * Uses the same disk-cache harness as [LyricsDiskCacheTest]: seed entries
- * are written as raw gzipped payloads in the v1 shape, and the store's
+ * are written as raw gzipped payloads in the v2 shape, and the store's
  * answer is read back through [LyricsRepository.readCache], so what is
  * asserted is what a later lookup would actually see.
  */
@@ -66,7 +66,7 @@ class AiLyricsStoreTest {
     private fun aiResult(lines: List<LyricLine> = aiLines) =
         LyricsRepository.Result(LyricsSource.LRCLIB, lines)
 
-    /** Writes a cache entry as a raw v1 payload, as [LyricsDiskCacheTest] does. */
+    /** Writes a cache entry as a raw v2 payload, as [LyricsDiskCacheTest] does. */
     private fun seedCacheEntry(
         root: File,
         videoId: String,
@@ -77,7 +77,7 @@ class AiLyricsStoreTest {
         val directory = File(root, "lyrics_v1")
         check(directory.mkdirs() || directory.isDirectory)
         val payload = buildString {
-            append("""{"version":1,"source":"LRCLIB","timing":"${timing.name}","lines":""")
+            append("""{"version":2,"source":"LRCLIB","timing":"${timing.name}","lines":""")
             append(json.encodeToString(lines))
             append('}')
         }
@@ -164,7 +164,7 @@ class AiLyricsStoreTest {
     @Test
     fun aStaleAiEntryNoLongerBlocksAFreshMeasurement() = runBlocking {
         val root = tempRoot()
-        // Seeded in the v1 shape, with no alignment version in the payload
+        // Seeded in the v2 shape, with no alignment version in the payload
         // at all: a measurement from before the current alignment, which a
         // current-version store would normally be refused over — an entry
         // that already carries AI-measured timings is left alone.

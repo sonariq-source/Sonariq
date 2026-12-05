@@ -90,7 +90,7 @@ class AiTranscriptionStoreTest {
         return root
     }
 
-    /** Writes a cache entry as a raw v1 payload, as [AiLyricsStoreTest] does. */
+    /** Writes a cache entry as a raw v2 payload, as [AiLyricsStoreTest] does. */
     private fun seedCacheEntry(
         root: File,
         videoId: String,
@@ -102,7 +102,7 @@ class AiTranscriptionStoreTest {
         val directory = File(root, "lyrics_v1")
         check(directory.mkdirs() || directory.isDirectory)
         val payload = buildString {
-            append("""{"version":1,"source":"${source.name}","timing":"${timing.name}","lines":""")
+            append("""{"version":2,"source":"${source.name}","timing":"${timing.name}","lines":""")
             append(json.encodeToString(lines))
             append('}')
         }

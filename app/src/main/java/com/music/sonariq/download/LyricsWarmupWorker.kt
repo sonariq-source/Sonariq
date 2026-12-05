@@ -186,6 +186,18 @@ class LyricsWarmupWorker(
                                         durationMs = candidate.durationMs,
                                         immediate = false,
                                     )
+                                    // The key-free measurement of the
+                                    // same lines, offered alongside: it
+                                    // costs no transcription and fills
+                                    // the auto offset the AI job cannot
+                                    // reach in a keyless build.
+                                    VocalSync.maybeMeasure(
+                                        videoId = candidate.videoId,
+                                        title = candidate.title,
+                                        artist = candidate.artist,
+                                        durationMs = candidate.durationMs,
+                                        immediate = false,
+                                    )
                                 }
                             } else {
                                 // No provider had words for this one:
@@ -267,6 +279,13 @@ class LyricsWarmupWorker(
             val cachedTiming = LyricsRepository.readCache(song.videoId, null)?.timing
             if (!downloadNeedsAiOffer(embeddedTiming, cachedTiming)) continue
             AiWordSync.maybeAlign(
+                videoId = song.videoId,
+                title = song.title,
+                artist = song.artist,
+                durationMs = song.durationMillis(),
+                immediate = false,
+            )
+            VocalSync.maybeMeasure(
                 videoId = song.videoId,
                 title = song.title,
                 artist = song.artist,

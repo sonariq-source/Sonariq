@@ -45,6 +45,17 @@
     -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+    <!--
+      Wave-code scanning: the camera reads the wave code on a shared song's
+      card. Asked for only when the user opens the scanner from Search;
+      nothing else in the app uses it.
+    -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Not required: the TV build has no camera and nothing to scan with. -->
+    <uses-feature
+        android:name="android.hardware.camera.any"
+        android:required="false" />
+
     <!-- Reading local audio files across the device -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission

@@ -120,6 +120,10 @@ class SonariqApplication : Application(), SingletonImageLoader.Factory {
         // AI word sync's context, held the same way: its triggers include
         // callers with no context of their own to pass.
         com.music.sonariq.download.AiWordSync.init(this)
+        // Vocal sync's context, the same again: its triggers are
+        // AiWordSync's, and its bridge to the analyzer is installed by
+        // the playback service when that starts.
+        com.music.sonariq.download.VocalSync.init(this)
         // Massive update integrations: persisted state each subsystem owns,
         // read once before anything else needs it; the download schedulers
         // only arm when their switch is on.

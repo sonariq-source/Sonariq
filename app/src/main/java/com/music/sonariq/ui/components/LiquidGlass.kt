@@ -60,27 +60,26 @@ internal val LocalGlassExport = compositionLocalOf<LayerBackdrop?> { null }
  */
 fun isGlassSupported(sdkInt: Int = Build.VERSION.SDK_INT): Boolean = sdkInt >= Build.VERSION_CODES.S
 
-/** Apple-matched defaults (Echo's GlassEffectConfig()), tuned up for a more
- * luminous, liquid look: milkier blur, more vivid refraction, stronger lens
- * bend and a brighter rim. The resolution scale is unchanged, so the cost is
- * the same — the blur hides the upscale. */
-private const val VIBRANCY = 1.6f
-private const val BLUR_RADIUS_DP = 12f
-private const val LENS_HEIGHT = 0.65f
-private const val LENS_AMOUNT = 0.7f
+/** Liquid glass tuning: a luminous, liquid look — milkier blur, more vivid
+ * refraction, a stronger lens bend at the rim, a clearer pane and a brighter
+ * rim light. The resolution scale is unchanged, so the cost is the same —
+ * the blur hides the upscale. */
+private const val VIBRANCY = 1.9f
+private const val BLUR_RADIUS_DP = 14f
+private const val LENS_HEIGHT = 0.8f
+private const val LENS_AMOUNT = 0.85f
 private const val LENS_MAX_DP = 48f
-private const val SURFACE_OPACITY = 0.32f
+private const val SURFACE_OPACITY = 0.26f
 
 /**
  * Resolution fraction the glass surface records and processes its backdrop at.
  *
- * A third, which is what Echo's `glassResolutionScale` comes to at this blur
- * radius. It was briefly raised to a half while the sharp-text bug was being
+ * A quarter. It was briefly raised to a half while the sharp-text bug was being
  * chased — wrongly, as it turned out: the cause was a transparent backdrop, not
- * the resample (see MainActivity's `paintBackdrop`). A third is nine times fewer
- * pixels than full resolution through the colour matrix, the blur and the lens
- * shader, on as many as six surfaces at once in the middle of a fold, and the
- * blur is what hides the upscale.
+ * the resample (see MainActivity's `paintBackdrop`). A quarter is sixteen times
+ * fewer pixels than full resolution through the colour matrix, the blur and the
+ * lens shader, on as many as six surfaces at once in the middle of a fold, and
+ * the blur is what hides the upscale.
  */
 private const val GLASS_RESOLUTION_SCALE = 0.25f
 
@@ -100,7 +99,7 @@ internal val GLASS_EDGE_COLOR = Color.White.copy(alpha = 0.16f)
  * default hairline, so the glass edge catches the light like real glass.
  */
 internal val GLASS_HIGHLIGHT = Highlight(
-    width = 1.dp,
+    width = 1.25.dp,
     blurRadius = 0.75f.dp,
     alpha = 1f,
 )
@@ -111,7 +110,7 @@ internal val GLASS_HIGHLIGHT = Highlight(
  * Glass shows whatever is behind it rather than the theme's surface colour, so
  * the usual onSurface greys have nothing dependable to sit against. Pure black
  * or white off the theme's luminance is the only tint that holds against
- * arbitrary artwork, and it is what Echo's own glass nav bar uses.
+ * arbitrary artwork.
  */
 @Composable
 fun glassContentColor(): Color =
@@ -201,7 +200,7 @@ fun Modifier.liquidGlass(shape: CornerBasedShape, tint: Color? = null): Modifier
     val surfaceTintColor = tint ?: if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
         Color(0xFFFAFAFA)
     } else {
-        Color(0xFF17251D)
+        Color(0xFF1C1C1C)
     }
 
     return drawBackdrop(
@@ -231,7 +230,7 @@ fun Modifier.liquidGlass(shape: CornerBasedShape, tint: Color? = null): Modifier
             drawRect(
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = 0.10f),
+                        Color.White.copy(alpha = 0.14f),
                         Color.Transparent,
                     ),
                     startY = 0f,

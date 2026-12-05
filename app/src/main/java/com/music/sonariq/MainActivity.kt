@@ -72,11 +72,13 @@ import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Upgrade
 import com.music.sonariq.data.listentogether.ServerConnectionState
@@ -102,6 +104,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -330,7 +333,6 @@ import com.music.sonariq.ui.discovery.MonthlyRecapScreen
 import com.music.sonariq.ui.discovery.RadarScreen
 import com.music.sonariq.ui.discovery.Stats2Screen
 import com.music.sonariq.ui.replay.ReplayScreen
-import com.music.sonariq.ui.replay.WrappedScreen
 import com.music.sonariq.ui.replay.cards
 import com.music.sonariq.ui.replay.ReplayShareSheet
 import com.music.sonariq.ui.replay.ReplayStories
@@ -547,6 +549,8 @@ private fun SonariqApp(
     // on either way.
     val liquidGlassEnabled by AppSettings.liquidGlass.collectAsStateWithLifecycle()
     val glassActive = liquidGlassEnabled && isGlassSupported()
+    val liveTheme by AppSettings.liveTheme.collectAsStateWithLifecycle()
+    val isTvDevice = remember { com.music.sonariq.util.DeviceInfo.isTv }
     // "Reduce dynamic blur" keeps the glass bar's *shape* — the folding
     // now-playing-and-tabs component is a layout, not an effect, and dropping
     // back to the two stacked bars would be answering a question about material
@@ -639,8 +643,8 @@ private fun SonariqApp(
     var songShareLyrics by remember { mutableStateOf<List<String>?>(null) }
     /** Every lyric line of the shared track, in order — for the line picker. */
     var songShareAllLyrics by remember { mutableStateOf<List<String>?>(null) }
-    /** The Annual Wrapped story overlay. */
-    var showWrapped by rememberSaveable { mutableStateOf(false) }
+    /** The wave-code scanner overlay, opened from the Search tab's top bar. */
+    var showCodeScanner by remember { mutableStateOf(false) }
     // Track which sub-screen was opened from Settings so AnimatedContent keeps
     // SettingsSheet mounted underneath and back navigation restores scroll.
     // null = no sub-screen overlay; non-null = that key is rendered as overlay.
@@ -779,7 +783,7 @@ private fun SonariqApp(
     // The modal player owns light status glyphs and its own contrast scrim.
     // Every other surface follows the theme; Replay's page and stories remain
     // dark artwork either way.
-    SystemBarIcons(dark = !darkTheme && !showNowPlaying && !showReplay && replayStory == null && !showWrapped)
+    SystemBarIcons(dark = !darkTheme && !showNowPlaying && !showReplay && replayStory == null)
 
     val homeState by viewModel.home.collectAsStateWithLifecycle()
     // Friend-activity feed: what party members are playing, from the Listen
@@ -842,7 +846,6 @@ private fun SonariqApp(
         showReplay = false
         replayStory = null
         showReplayShare = false
-        showWrapped = false
         showAccountScrobbling = false
         showSources = false
         showEqualizer = false
@@ -1209,17 +1212,23 @@ private fun SonariqApp(
     val exploreLabel = stringResource(R.string.explore)
     val libraryLabel = stringResource(R.string.library)
     val searchLabel = stringResource(R.string.search)
+    val settingsLabel = stringResource(R.string.settings)
     val historyLabel = stringResource(R.string.history)
     val replayLabel = stringResource(R.string.replay)
     val insightsLabel = stringResource(R.string.discovery_insights_title)
     val queueLabel = stringResource(R.string.queue)
     val sharedLinkLabel = stringResource(R.string.shared_link)
-    val tabs = remember(homeLabel, exploreLabel, libraryLabel, searchLabel) {
+    // The dock: four destinations — Home, Library, Search and Settings.
+    // Explore is not a tab; its page still exists and stays reachable
+    // from inside the app. Settings is a destination, not a pager page:
+    // the tab handler below opens the same Settings page the account
+    // button opens.
+    val tabs = remember(homeLabel, libraryLabel, searchLabel, settingsLabel) {
         listOf(
             BottomTab(homeLabel, SonariqIcons.Home),
-            BottomTab(exploreLabel, SonariqIcons.TabExplore),
             BottomTab(libraryLabel, SonariqIcons.TabLibrary),
             BottomTab(searchLabel, SonariqIcons.TabSearch),
+            BottomTab(settingsLabel, Icons.Rounded.Settings),
         )
     }
 
@@ -1229,11 +1238,17 @@ private fun SonariqApp(
     // The list keeps the TAB_* index of each entry so the rest of the file —
     // which reasons in those constants — never has to change.
     val offlineMode by AppSettings.offlineMode.collectAsStateWithLifecycle()
+    // The dock's entries, mapped to the constants the rest of the file
+    // reasons in. Home, Library and Search are pager tabs; Settings
+    // carries the TAB_SETTINGS sentinel the tab handler intercepts.
+    // Search drops out of the dock while offline mode is on.
     val visibleTabs = remember(tabs, offlineMode) {
-        tabs.mapIndexedNotNull { index, tab ->
-            if (offlineMode && (index == TAB_EXPLORE || index == TAB_SEARCH)) null
-            else index to tab
-        }
+        listOfNotNull(
+            TAB_HOME to tabs[0],
+            TAB_LIBRARY to tabs[1],
+            if (offlineMode) null else TAB_SEARCH to tabs[2],
+            TAB_SETTINGS to tabs[3],
+        )
     }
     // Toggling the mode on while sitting on a hidden tab must not strand the
     // page on content that no longer exists.
@@ -2264,7 +2279,7 @@ private fun SonariqApp(
     // picture, so they cannot disagree. Read while any of them is on screen —
     // which includes the Library tab, since the cards live at the top of it.
     // See [rememberReplayState].
-    val replayOpen = showReplay || replayStory != null || showReplayShare || showWrapped ||
+    val replayOpen = showReplay || replayStory != null || showReplayShare ||
         (selectedTab == TAB_LIBRARY && detail == null && !showSettings)
     val (replay, setReplayPeriod) = rememberReplayState(replayOpen)
     val replayCards = remember(replay.summary) {
@@ -2330,6 +2345,7 @@ private fun SonariqApp(
                         it.memberId == playback.startedBy
                     }?.displayName?.takeIf(String::isNotBlank)
             }
+        Box(Modifier.fillMaxSize()) {
         NowPlayingScreen(
             song = displayedSong,
             playedBy = playedBy,
@@ -2595,6 +2611,11 @@ private fun SonariqApp(
                 }
             },
         )
+        // No live-theme layer over the player: the player's backdrop stays
+        // the clean neutral black the player itself draws, with nothing
+        // floating in front of or behind it. (Home keeps its own live
+        // theme, gated to the Home page below.)
+        }
     }
 
     Box(
@@ -2608,7 +2629,6 @@ private fun SonariqApp(
         // every other handler because they are drawn over everything else.
         BackHandler(enabled = showReplayShare) { showReplayShare = false }
         BackHandler(enabled = replayStory != null && !showReplayShare) { replayStory = null }
-        BackHandler(enabled = showWrapped && replayStory == null && !showReplayShare) { showWrapped = false }
         BackHandler(
             enabled = showReplay && replayStory == null && !showReplayShare,
         ) {
@@ -2924,7 +2944,6 @@ private fun SonariqApp(
                                 replaySharePage = null
                                 showReplayShare = true
                             },
-                            onOpenWrapped = { showWrapped = true },
                             contentPadding = listPadding,
                             listState = replayListState,
                             landingPage = replayLandingPage,
@@ -3230,6 +3249,21 @@ private fun SonariqApp(
                             // is where a whole release is asked for — and the tracks
                             // arrive stamped with the album they came off, which is what
                             // the download record groups them under.
+                            onDownloadAll = {
+                                startDownload(
+                                    ((page.songs as? UiState.Success)?.data.orEmpty()).map(withAlbum),
+                                    DownloadTarget(
+                                        id = page.browseId,
+                                        title = page.title,
+                                        subtitle = page.subtitle,
+                                        thumbnailUrl = page.thumbnailUrl,
+                                        playlist = page.type == BrowseType.PLAYLIST,
+                                    ),
+                                )
+                            }.takeIf {
+                                !page.browseId.startsWith("local:") &&
+                                    (page.type == BrowseType.ALBUM || page.type == BrowseType.PLAYLIST)
+                            },
                             onMore = { songs ->
                                 browseActions = BrowseTarget(
                                     browseId = page.browseId,
@@ -3792,7 +3826,6 @@ private fun SonariqApp(
                                         replaySharePage = null
                                         showReplayShare = true
                                     },
-                                    onOpenWrapped = { showWrapped = true },
                                     contentPadding = listPadding,
                                     listState = replayListState,
                                     landingPage = replayLandingPage,
@@ -3861,8 +3894,11 @@ private fun SonariqApp(
                         detail != null && detailActiveShelf != null -> detailActiveShelf?.title.orEmpty()
                         detail != null -> detail.title
                         selectedMoodGenre != null -> selectedMoodGenre?.title.orEmpty()
-                        else -> tabs[selectedTab].let {
-                            if (it.label == "Play") stringResource(R.string.listen_now) else it.label
+                        else -> when (selectedTab) {
+                            TAB_HOME -> homeLabel
+                            TAB_LIBRARY -> libraryLabel
+                            TAB_EXPLORE -> exploreLabel
+                            else -> searchLabel
                         }
                     },
                     // Every page, in either material, uses separated floating
@@ -4026,6 +4062,24 @@ private fun SonariqApp(
                             }
                         }
                         if (!showSettings && !showAccountScrobbling) {
+                            // Left of the account photo, and only on the Search
+                            // tab itself, with nothing pushed over it: the
+                            // wave-code scanner. A phone thing — the TV has no
+                            // camera to read a card with, so it never appears
+                            // on that form factor.
+                            if (!isTvDevice && !showSources && !showListenTogether &&
+                                !showEqualizer && !showDiscord && !showHistory && !showReplay &&
+                                detail == null && selectedMoodGenre == null &&
+                                libraryShowAll == null && selectedTab == TAB_SEARCH
+                            ) {
+                                IconButton(onClick = { showCodeScanner = true }) {
+                                    Icon(
+                                        Icons.Rounded.QrCodeScanner,
+                                        contentDescription = stringResource(R.string.scan_code),
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
                             // Left of the account photo, and only on Library itself:
                             // a history is a record of what was played, which reads
                             // as that tab's business rather than every tab's.
@@ -4166,6 +4220,13 @@ private fun SonariqApp(
                     val index = visibleTabs.getOrNull(visibleIndex)?.first ?: return@onTabSelected
                     viewModel.clearDetail()
                     viewModel.closeMoodGenre()
+                    if (index == TAB_SETTINGS) {
+                        // Settings is a dock destination: it opens the
+                        // same Settings page as the account button, over
+                        // whichever tab is showing.
+                        showSettings = true
+                        return@onTabSelected
+                    }
                     showSettings = false
                     showAccountScrobbling = false
                     showSources = false
@@ -4193,7 +4254,11 @@ private fun SonariqApp(
                 // the offline-mode filter above.
                 val barTabs = visibleTabs.map { it.second }
                 val barSelectedIndex =
-                    visibleTabs.indexOfFirst { it.first == selectedTab }.coerceAtLeast(0)
+                    if (showSettings) {
+                        visibleTabs.indexOfFirst { it.first == TAB_SETTINGS }.coerceAtLeast(0)
+                    } else {
+                        visibleTabs.indexOfFirst { it.first == selectedTab }.coerceAtLeast(0)
+                    }
 
                 // The bottom stack's glass tint: the playing track's artwork
                 // colour, handed to the mini player and the navigation bar
@@ -4223,6 +4288,16 @@ private fun SonariqApp(
                         ) {
                     QueueActionNoticeHost(queueNotice)
                     player.song?.let { song ->
+                        // One expand for the bar's tap and for its wide
+                        // form's lyrics and queue entries, which open the
+                        // player already standing on that page — the
+                        // player's own restore reads the page recorded
+                        // here, exactly as it does when reopened.
+                        val expandPlayer: () -> Unit = if (reducePlayerMotion) {
+                            { showNowPlaying = true }
+                        } else {
+                            playerSheetMotion::open
+                        }
                         MiniPlayer(
                             song = song,
                             isPlaying = player.isPlaying,
@@ -4233,17 +4308,47 @@ private fun SonariqApp(
                             },
                             onNext = { controller?.seekToNextMediaItem() },
                             onPrevious = { controller?.seekToPrevious() },
-                            onExpand = if (reducePlayerMotion) {
-                                { showNowPlaying = true }
-                            } else {
-                                playerSheetMotion::open
-                            },
+                            onExpand = expandPlayer,
                             controlsLocked = controlsLocked,
                             onBlockedControl = showHostOnlyNotice,
                             dock = activeDock,
                             pull = playerSheetMotion.takeIf { !reducePlayerMotion },
                             position = player.position,
                             durationMs = player.durationMs,
+                            shuffleEnabled = shuffleEnabled,
+                            repeatMode = player.repeatMode,
+                            onToggleShuffle = { controller?.toggleShuffle() },
+                            onCycleRepeat = {
+                                controller?.let {
+                                    val next = when (it.repeatMode) {
+                                        Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                                        Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                                        else -> Player.REPEAT_MODE_OFF
+                                    }
+                                    // Persisted, as the player's own cycle
+                                    // persists it — see there for why the
+                                    // service needs no telling.
+                                    AppSettings.setRepeatMode(next)
+                                    it.repeatMode = next
+                                }
+                            },
+                            onOpenMenu = {
+                                menuFromPlayer = false
+                                songMenuOrigin = null
+                                songActions = song
+                            },
+                            onOpenLyrics = {
+                                AppSettings.setLastPlayerScreen(
+                                    com.music.sonariq.data.settings.LastPlayerScreen.LYRICS,
+                                )
+                                expandPlayer()
+                            },
+                            onOpenQueue = {
+                                AppSettings.setLastPlayerScreen(
+                                    com.music.sonariq.data.settings.LastPlayerScreen.QUEUE,
+                                )
+                                expandPlayer()
+                            },
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -4258,6 +4363,18 @@ private fun SonariqApp(
                 }
             }
 
+        }
+
+        // The chosen live theme behind Home: Home page only, never on TV,
+        // never under reduced motion.
+        if (liveTheme != com.music.sonariq.data.settings.LiveTheme.OFF &&
+            !reducePlayerMotion && !isTvDevice &&
+            selectedTab == TAB_HOME && detail == null && !showNowPlaying
+        ) {
+            com.music.sonariq.ui.components.LiveThemeBackground(
+                theme = liveTheme,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
 
         val playerRaised = showNowPlaying && playerSong != null
@@ -4407,11 +4524,29 @@ private fun SonariqApp(
             }
         }
 
-        // ---- Annual Wrapped ----
-        // Mounted out here with the Replay stories: a story covers the window,
-        // so it lives above the panes rather than inside one.
-        if (showWrapped) {
-            WrappedScreen(onClose = { showWrapped = false })
+        // ---- Code scanner ----
+        // A scanned code's song is resolved and offered in the scanner's
+        // own result sheet first; playing it goes through the same relay
+        // a tapped song link uses, so it plays exactly as a shared link
+        // plays. Download and Add to playlist are the song menu's own
+        // actions, reached through the same entry points.
+        if (showCodeScanner) {
+            com.music.sonariq.ui.scan.CodeScannerScreen(
+                onClose = { showCodeScanner = false },
+                onScanned = { videoId ->
+                    showCodeScanner = false
+                    MusicLink.openTrack(videoId)
+                },
+                onDownloadSong = { song ->
+                    showCodeScanner = false
+                    startDownload(listOf(song), null)
+                },
+                onAddToPlaylistSong = { song ->
+                    showCodeScanner = false
+                    viewModel.loadPlaylists()
+                    playlistTarget = song
+                },
+            )
         }
 
         // ---- Share the Replay ----
@@ -4456,6 +4591,7 @@ private fun SonariqApp(
                         allLyricLines = songShareAllLyrics,
                         trackUrl = target.localUri?.let { null }
                             ?: SonariqLinks.songUrl(target.videoId),
+                        videoId = target.videoId,
                         onDismiss = { showSongShare = false },
                     )
                 }
@@ -4472,13 +4608,44 @@ private fun SonariqApp(
             // read off the player's own visibility any more, because on a
             // tablet the player is visible whatever the menu was opened from.
             val fromPlayer = menuFromPlayer
+            // Share opens the card sheet — the same state the player's own
+            // share button fills in, so a menu share lands on the card with
+            // its wave code, and the plain link lives inside the sheet as
+            // one row among the rest rather than as the whole of the share.
+            // The loaded lyrics belong to the playing song alone, so the
+            // snippet and the picker's lines ride along only when this
+            // menu's song is that song.
             val share: () -> Unit = {
-                val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, SonariqLinks.songUrl(song.videoId))
+                val isPlayingSong = player.song?.videoId == song.videoId
+                songShareTarget = song
+                songShareArtworkUrl = if (isPlayingSong) {
+                    player.song?.thumbnailUrl ?: song.thumbnailUrl
+                } else {
+                    song.thumbnailUrl
                 }
-                context.startActivity(Intent.createChooser(sendIntent, song.title))
+                songShareLyrics = if (isPlayingSong) {
+                    lyricSnippet(
+                        lyrics,
+                        player.position.positionMs + resolveLyricsOffsetMs(
+                            applicableAutoOffsetMs(
+                                AppSettings.lyricsAutoOffsets.value,
+                                song.videoId,
+                                lyrics,
+                            ),
+                        ),
+                    )
+                } else {
+                    null
+                }
+                songShareAllLyrics = if (isPlayingSong) {
+                    lyrics
+                        ?.mapNotNull { it.text.takeIf(String::isNotBlank) }
+                        ?.takeIf { it.isNotEmpty() }
+                } else {
+                    null
+                }
                 songActions = null
+                showSongShare = true
             }
             // Navigating has to take the player down with the sheet, or the
             // page it opens lands behind a still-covering player.
@@ -5840,6 +6007,9 @@ private const val TAB_HOME = 0
 private const val TAB_EXPLORE = 1
 private const val TAB_LIBRARY = 2
 private const val TAB_SEARCH = 3
+
+/** Dock-only sentinel for the Settings destination; never a pager tab. */
+private const val TAB_SETTINGS = 4
 
 /**
  * What a tab's key is prefixed with in the content switcher above.

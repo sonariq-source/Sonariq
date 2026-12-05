@@ -197,6 +197,7 @@ class AnalysisStore(
         val energyCurve: List<StoredEnergy> = emptyList(),
         val lowEnergyCurve: List<StoredEnergy> = emptyList(),
         val vocalActivityMask: List<Double> = emptyList(),
+        val vocalEnvelope: List<Double> = emptyList(),
         val vocalProbability: Double = 0.0,
         val loudnessLufs: Double = 0.0,
     ) {
@@ -224,6 +225,7 @@ class AnalysisStore(
             energyCurve = energyCurve.map { it.toSample() },
             lowEnergyCurve = lowEnergyCurve.map { it.toSample() },
             vocalActivityMask = vocalActivityMask,
+            vocalEnvelope = vocalEnvelope,
             vocalProbability = vocalProbability,
             loudnessLufs = loudnessLufs,
         )
@@ -251,6 +253,7 @@ class AnalysisStore(
                 energyCurve = analysis.energyCurve.map(StoredEnergy::of),
                 lowEnergyCurve = analysis.lowEnergyCurve.map(StoredEnergy::of),
                 vocalActivityMask = analysis.vocalActivityMask.map(::round),
+                vocalEnvelope = analysis.vocalEnvelope.map(::round),
                 vocalProbability = analysis.vocalProbability,
                 loudnessLufs = analysis.loudnessLufs,
             )
@@ -284,7 +287,7 @@ class AnalysisStore(
          * re-analysis costs seconds, and a beat grid interpreted under the wrong
          * assumptions is silently wrong for the life of the file.
          */
-        const val SCHEMA_VERSION = 1
+        const val SCHEMA_VERSION = 2
 
         /** A few thousand tracks' worth, at tens of kilobytes each. */
         const val MAX_ENTRIES = 2_000

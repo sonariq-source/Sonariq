@@ -12,17 +12,21 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
@@ -50,9 +54,13 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.music.sonariq.data.model.ROW_ART_PX
@@ -60,8 +68,18 @@ import com.music.sonariq.data.model.Song
 import com.music.sonariq.data.model.artworkAt
 import com.music.sonariq.data.settings.AppSettings
 import com.music.sonariq.playback.PlaybackPosition
+import androidx.media3.common.Player
 import com.music.sonariq.sharedui.resources.Res as SharedRes
 import com.music.sonariq.sharedui.resources.ic_player_next
+import com.music.sonariq.sharedui.resources.ic_player_previous
+import com.music.sonariq.sharedui.resources.open_lyrics
+import com.music.sonariq.sharedui.resources.repeat_all
+import com.music.sonariq.sharedui.resources.repeat_off
+import com.music.sonariq.sharedui.resources.repeat_one
+import com.music.sonariq.sharedui.resources.shuffle_off
+import com.music.sonariq.sharedui.resources.shuffle_on
+import com.music.sonariq.sharedui.resources.up_next
+import com.music.sonariq.ui.icons.SonariqIcons
 import com.music.sonariq.ui.components.thumbnailBorder
 import com.music.sonariq.ui.haptics.Haptic
 import com.music.sonariq.ui.player.GlassMode
@@ -346,6 +364,16 @@ internal fun Modifier.playerDockArt(dock: PlayerDock?, corner: Dp): Modifier {
         .graphicsLayer { alpha = if (dock.coversMiniArt) 0f else 1f }
 }
 
+/**
+ * The widest the wide bar ever gets. On a tablet in landscape the pill
+ * spans most of the width and stops there, centred — a bar stretched
+ * edge to edge would stop reading as a floating pill.
+ */
+private val WIDE_BAR_MAX_WIDTH = 920.dp
+
+/** From this window width up, a landscape window takes the wide bar. */
+private val WIDE_BAR_MIN_WIDTH = 900.dp
+
 /** Frosted mini player that rides just above the floating tab bar. */
 @Composable
 fun MiniPlayer(
@@ -372,25 +400,45 @@ fun MiniPlayer(
     position: PlaybackPosition? = null,
     /** The current track's duration, settling once per track. */
     durationMs: Long = 0L,
+    /** The wide bar's transport extras; the compact bar never draws them. */
+    shuffleEnabled: Boolean = false,
+    /** Media3's repeat values — the same ones the full player speaks. */
+    repeatMode: Int = 0,
+    onToggleShuffle: () -> Unit = {},
+    onCycleRepeat: () -> Unit = {},
+    /** The wide bar's right side: the song menu, and the player opened at a page. */
+    onOpenMenu: () -> Unit = {},
+    onOpenLyrics: () -> Unit = {},
+    onOpenQueue: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val reduceDynamicBlur by AppSettings.effectiveReduceDynamicBlur.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
-    // A glass card in its own right, sitting directly above the docked
-    // navigation bar: uniform 18 dp corners, the elevated glass surface and
-    // a hairline edge — a designed part of the bottom stack, not a pill
-    // floating inside the tab bar.
+    // Two form factors of one bar, chosen by the window it lands in: a
+    // phone's portrait window gets the compact pill — artwork, titles,
+    // play and next — and a tablet's landscape window the wide pill,
+    // which adds the full transport on its left and the menu, lyrics
+    // and queue entries on its right, the titles centred between them.
+    // Both float as their own pill directly above the dock, which is
+    // a separate part and never restyled by either form.
+    val windowInfo = LocalWindowInfo.current
+    val density = LocalDensity.current
+    val windowWidth = with(density) { windowInfo.containerSize.width.toDp() }
+    val windowHeight = with(density) { windowInfo.containerSize.height.toDp() }
+    val wideBar = windowWidth >= WIDE_BAR_MIN_WIDTH && windowWidth > windowHeight
+    // A true pill in both forms: the radius is half the bar's height
+    // whatever that height settles at.
     //
     // With Liquid Glass on at the real tier (Android 12+, dynamic blur
-    // allowed), the card's surface is the real refracting glass —
+    // allowed), the pill's surface is the real refracting glass —
     // [Modifier.liquidGlass] over the recorded page backdrop — so the
-    // page blurs, saturates and bends behind the card as it scrolls
+    // page blurs, saturates and bends behind the pill as it scrolls
     // under it, tinted by the playing track's artwork. Below that tier
-    // the card wears the shared glass material (see [glassSurface]):
+    // the pill wears the shared glass material (see [glassSurface]):
     // the graded, lit material with the travelling sheen on the
     // material-only tier. Off, it is the matte elevated surface with
     // the drawn hairline, exactly as before.
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(percent = 50)
     val mode = glassModeFor(
         enabled = LocalLiquidGlassEnabled.current,
         blurCapable = isGlassSupported(),
@@ -409,109 +457,277 @@ fun MiniPlayer(
         active = mode == GlassMode.MATERIAL_ONLY &&
             !reduceAnimation && !DeviceInfo.isTv,
     )
+    BoxWithConstraints(
+        modifier = modifier,
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Box(
+            modifier = (if (wideBar) {
+                Modifier.width(minOf(maxWidth, WIDE_BAR_MAX_WIDTH))
+            } else {
+                Modifier.fillMaxWidth()
+            })
+                .padding(horizontal = if (wideBar) 0.dp else 12.dp)
+                .padding(top = 6.dp, bottom = 8.dp)
+                .miniPlayerGestures(
+                    pull = pull,
+                    onNext = {
+                        haptics.play(Haptic.SkipNext)
+                        onNext()
+                    },
+                    onPrevious = {
+                        haptics.play(Haptic.SkipPrevious)
+                        onPrevious()
+                    },
+                    locked = controlsLocked,
+                    onBlocked = onBlockedControl,
+                )
+                .clip(shape)
+                .then(
+                    if (mode == GlassMode.REAL) {
+                        Modifier.liquidGlass(shape, tint = activeTint)
+                    } else {
+                        Modifier
+                            .glassSurface(
+                                shape = shape,
+                                mode = mode,
+                                tint = activeTint,
+                                tier = GlassTokens.playbackGlass,
+                                tierAlpha = GlassTokens.playbackGlassAlpha,
+                                solidColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                rim = false,
+                                sheenPhase = sheen,
+                            )
+                            .border(1.dp, Color.White.copy(alpha = 0.10f), shape)
+                    },
+                )
+                // The whole pill expands the player; transport controls keep their own click targets.
+                .clickable(onClick = onExpand),
+        ) {
+            if (wideBar) {
+                WideMiniPlayerRow(
+                    song = song,
+                    isPlaying = isPlaying,
+                    isLoading = isLoading,
+                    shuffleEnabled = shuffleEnabled,
+                    repeatMode = repeatMode,
+                    controlsLocked = controlsLocked,
+                    dock = dock,
+                    onPlayPause = onPlayPause,
+                    onNext = onNext,
+                    onPrevious = onPrevious,
+                    onToggleShuffle = onToggleShuffle,
+                    onCycleRepeat = onCycleRepeat,
+                    onOpenMenu = onOpenMenu,
+                    onOpenLyrics = onOpenLyrics,
+                    onOpenQueue = onOpenQueue,
+                )
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            horizontal = ROW_PADDING_HORIZONTAL,
+                            vertical = ROW_PADDING_VERTICAL,
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    MiniPlayerArtwork(song = song, dock = dock)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        MiniPlayerTitles(song = song)
+                    }
+                    MiniPlayerPlayButton(
+                        isPlaying = isPlaying,
+                        isLoading = isLoading,
+                        onPlayPause = onPlayPause,
+                    )
+                    Spacer(Modifier.width(TRANSPORT_GAP))
+                    // Faded and inert rather than removed while the host holds the
+                    // controls, so the bar keeps its shape — see [controlsLocked].
+                    IconButton(
+                        onClick = {
+                            haptics.play(Haptic.SkipNext)
+                            onNext()
+                        },
+                        enabled = !controlsLocked,
+                        modifier = Modifier.size(GLYPH_SLOT),
+                    ) {
+                        MiniPlayerNextGlyph(
+                            tint = MaterialTheme.colorScheme.onBackground
+                                .copy(alpha = if (controlsLocked) 0.3f else 1f),
+                        )
+                    }
+                }
+            }
+            if (position != null) {
+                // The progress line runs along the pill's own bottom edge, full
+                // width, clipped by the pill's curve.
+                MiniPlayerProgress(
+                    position = position,
+                    durationMs = durationMs,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+/** The bar's cover, shared by both form factors — see [playerDockArt]. */
+@Composable
+private fun MiniPlayerArtwork(song: Song, dock: PlayerDock?) {
+    AsyncImage(
+        model = rememberRemoteArtworkUrl(song)?.artworkAt(ROW_ART_PX),
+        contentDescription = null,
+        modifier = Modifier
+            .size(46.dp)
+            .playerDockArt(dock, ART_CORNER)
+            .clip(RoundedCornerShape(ART_CORNER))
+            .thumbnailBorder(RoundedCornerShape(ART_CORNER))
+            .background(MaterialTheme.colorScheme.surfaceVariant),
+    )
+}
+
+/** Title over artist, the way both form factors stack them. */
+@Composable
+private fun MiniPlayerTitles(song: Song) {
+    ExplicitSongTitle(
+        song = song,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onBackground,
+    )
+    Text(
+        text = song.artist,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+/**
+ * The play key, shared by both form factors: the spinner while the stream
+ * resolves, else the primary disc with the glyph on it.
+ */
+@Composable
+private fun MiniPlayerPlayButton(
+    isPlaying: Boolean,
+    isLoading: Boolean,
+    onPlayPause: () -> Unit,
+) {
+    val haptics = rememberHaptics()
+    if (isLoading) {
+        Box(Modifier.size(GLYPH_SLOT), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(
+                color = MaterialTheme.colorScheme.onBackground,
+                strokeWidth = 2.dp,
+                modifier = Modifier.size(SPINNER_SIZE),
+            )
+        }
+    } else {
+        IconButton(
+            onClick = {
+                haptics.play(if (isPlaying) Haptic.Pause else Haptic.Resume)
+                onPlayPause()
+            },
+            modifier = Modifier
+                .size(GLYPH_SLOT)
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .background(MaterialTheme.colorScheme.primary),
+        ) {
+            Icon(
+                imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(GLYPH_SIZE),
+            )
+        }
+    }
+}
+
+/**
+ * The wide bar's row: the full transport on the left (shuffle, previous,
+ * play, next, repeat), the cover and titles centred, and the menu, lyrics
+ * and queue entries on the right — the full player's own controls, at the
+ * bar's scale, wired to the same callbacks the player uses.
+ *
+ * Three overlays in one box rather than a row with weighted spacers, so
+ * the centre is the pill's centre whatever the two clusters measure.
+ */
+@Composable
+private fun WideMiniPlayerRow(
+    song: Song,
+    isPlaying: Boolean,
+    isLoading: Boolean,
+    shuffleEnabled: Boolean,
+    repeatMode: Int,
+    controlsLocked: Boolean,
+    dock: PlayerDock?,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeat: () -> Unit,
+    onOpenMenu: () -> Unit,
+    onOpenLyrics: () -> Unit,
+    onOpenQueue: () -> Unit,
+) {
+    val haptics = rememberHaptics()
+    val contentTint = MaterialTheme.colorScheme.onBackground
+    // Faded and inert rather than removed while the host holds the
+    // controls, so the cluster keeps its shape — see [controlsLocked].
+    val lockedTint = contentTint.copy(alpha = 0.3f)
+    val transportTint = if (controlsLocked) lockedTint else contentTint
     Box(
-        modifier = modifier
-            .padding(horizontal = 12.dp)
-            .padding(top = 6.dp, bottom = 8.dp)
-            .miniPlayerGestures(
-                pull = pull,
-                onNext = {
-                    haptics.play(Haptic.SkipNext)
-                    onNext()
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                horizontal = 18.dp,
+                vertical = ROW_PADDING_VERTICAL,
+            ),
+    ) {
+        Row(
+            modifier = Modifier.align(Alignment.CenterStart),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(
+                onClick = {
+                    haptics.play(if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn)
+                    onToggleShuffle()
                 },
-                onPrevious = {
+                enabled = !controlsLocked,
+                modifier = Modifier.size(GLYPH_SLOT),
+            ) {
+                Icon(
+                    imageVector = SonariqIcons.Shuffle,
+                    contentDescription = org.jetbrains.compose.resources.stringResource(
+                        if (shuffleEnabled) SharedRes.string.shuffle_on else SharedRes.string.shuffle_off,
+                    ),
+                    tint = when {
+                        controlsLocked -> lockedTint
+                        shuffleEnabled -> contentTint
+                        else -> contentTint.copy(alpha = 0.45f)
+                    },
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            IconButton(
+                onClick = {
                     haptics.play(Haptic.SkipPrevious)
                     onPrevious()
                 },
-                locked = controlsLocked,
-                onBlocked = onBlockedControl,
-            )
-            .clip(shape)
-            .then(
-                if (mode == GlassMode.REAL) {
-                    Modifier.liquidGlass(shape, tint = activeTint)
-                } else {
-                    Modifier
-                        .glassSurface(
-                            shape = shape,
-                            mode = mode,
-                            tint = activeTint,
-                            tier = GlassTokens.playbackGlass,
-                            tierAlpha = GlassTokens.playbackGlassAlpha,
-                            solidColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            rim = false,
-                            sheenPhase = sheen,
-                        )
-                        .border(1.dp, Color.White.copy(alpha = 0.10f), shape)
-                },
-            )
-            // The whole card expands the player; transport controls keep their own click targets.
-            .clickable(onClick = onExpand),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = ROW_PADDING_HORIZONTAL,
-                    vertical = ROW_PADDING_VERTICAL,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AsyncImage(
-                model = rememberRemoteArtworkUrl(song)?.artworkAt(ROW_ART_PX),
-                contentDescription = null,
-                modifier = Modifier
-                    .size(46.dp)
-                    .playerDockArt(dock, ART_CORNER)
-                    .clip(RoundedCornerShape(ART_CORNER))
-                    .thumbnailBorder(RoundedCornerShape(ART_CORNER))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-            )
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                ExplicitSongTitle(
-                    song = song,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
-                Text(
-                    text = song.artist,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                enabled = !controlsLocked,
+                modifier = Modifier.size(GLYPH_SLOT),
+            ) {
+                MiniPlayerPreviousGlyph(tint = transportTint)
             }
-            if (isLoading) {
-                Box(Modifier.size(GLYPH_SLOT), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.onBackground,
-                        strokeWidth = 2.dp,
-                        modifier = Modifier.size(SPINNER_SIZE),
-                    )
-                }
-            } else {
-                IconButton(
-                    onClick = {
-                        haptics.play(if (isPlaying) Haptic.Pause else Haptic.Resume)
-                        onPlayPause()
-                    },
-                    modifier = Modifier
-                        .size(GLYPH_SLOT)
-                        .clip(androidx.compose.foundation.shape.CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
-                ) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(GLYPH_SIZE),
-                    )
-                }
-            }
-            Spacer(Modifier.width(TRANSPORT_GAP))
-            // Faded and inert rather than removed while the host holds the
-            // controls, so the bar keeps its shape — see [controlsLocked].
+            MiniPlayerPlayButton(
+                isPlaying = isPlaying,
+                isLoading = isLoading,
+                onPlayPause = onPlayPause,
+            )
             IconButton(
                 onClick = {
                     haptics.play(Haptic.SkipNext)
@@ -520,22 +736,115 @@ fun MiniPlayer(
                 enabled = !controlsLocked,
                 modifier = Modifier.size(GLYPH_SLOT),
             ) {
-                MiniPlayerNextGlyph(
-                    tint = MaterialTheme.colorScheme.onBackground
-                        .copy(alpha = if (controlsLocked) 0.3f else 1f),
-                )
+                MiniPlayerNextGlyph(tint = transportTint)
+            }
+            IconButton(
+                onClick = {
+                    haptics.play(
+                        when (repeatMode) {
+                            Player.REPEAT_MODE_OFF -> Haptic.ToggleOn
+                            Player.REPEAT_MODE_ONE -> Haptic.ToggleOff
+                            else -> Haptic.Select
+                        },
+                    )
+                    onCycleRepeat()
+                },
+                enabled = !controlsLocked,
+                modifier = Modifier.size(GLYPH_SLOT),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = SonariqIcons.Repeat,
+                        contentDescription = org.jetbrains.compose.resources.stringResource(
+                            when (repeatMode) {
+                                Player.REPEAT_MODE_ONE -> SharedRes.string.repeat_one
+                                Player.REPEAT_MODE_ALL -> SharedRes.string.repeat_all
+                                else -> SharedRes.string.repeat_off
+                            },
+                        ),
+                        tint = when {
+                            controlsLocked -> lockedTint
+                            repeatMode != Player.REPEAT_MODE_OFF -> contentTint
+                            else -> contentTint.copy(alpha = 0.45f)
+                        },
+                        modifier = Modifier.size(24.dp),
+                    )
+                    if (repeatMode == Player.REPEAT_MODE_ONE) {
+                        Text(
+                            text = "1",
+                            color = if (controlsLocked) lockedTint else contentTint,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .offset(x = 5.dp, y = 5.dp),
+                        )
+                    }
+                }
             }
         }
-        if (position != null) {
-            // The progress line runs along the card's own bottom edge, full
-            // width, clipped by the card's corners.
-            MiniPlayerProgress(
-                position = position,
-                durationMs = durationMs,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth(),
-            )
+        Row(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .widthIn(max = 360.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MiniPlayerArtwork(song = song, dock = dock)
+            Spacer(Modifier.width(10.dp))
+            Column {
+                MiniPlayerTitles(song = song)
+            }
+        }
+        Row(
+            modifier = Modifier.align(Alignment.CenterEnd),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(
+                onClick = {
+                    haptics.play(Haptic.Tap)
+                    onOpenMenu()
+                },
+                modifier = Modifier.size(GLYPH_SLOT),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.MoreHoriz,
+                    contentDescription = stringResource(R.string.more),
+                    tint = contentTint,
+                    modifier = Modifier.size(26.dp),
+                )
+            }
+            IconButton(
+                onClick = {
+                    haptics.play(Haptic.Tap)
+                    onOpenLyrics()
+                },
+                modifier = Modifier.size(GLYPH_SLOT),
+            ) {
+                Icon(
+                    imageVector = SonariqIcons.LyricsQuote,
+                    contentDescription = org.jetbrains.compose.resources.stringResource(
+                        SharedRes.string.open_lyrics,
+                    ),
+                    tint = contentTint,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+            IconButton(
+                onClick = {
+                    haptics.play(Haptic.Expand)
+                    onOpenQueue()
+                },
+                modifier = Modifier.size(GLYPH_SLOT),
+            ) {
+                Icon(
+                    imageVector = SonariqIcons.Queue,
+                    contentDescription = org.jetbrains.compose.resources.stringResource(
+                        SharedRes.string.up_next,
+                    ),
+                    tint = contentTint,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
         }
     }
 }
@@ -585,6 +894,19 @@ internal fun MiniPlayerNextGlyph(tint: Color) {
     Icon(
         painter = painterResource(SharedRes.drawable.ic_player_next),
         contentDescription = stringResource(R.string.widget_next),
+        tint = tint,
+        modifier = Modifier
+            .size(NEXT_GLYPH_SIZE)
+            .graphicsLayer { scaleY = 0.85f },
+    )
+}
+
+/** [MiniPlayerNextGlyph]'s twin, facing the other way. */
+@Composable
+internal fun MiniPlayerPreviousGlyph(tint: Color) {
+    Icon(
+        painter = painterResource(SharedRes.drawable.ic_player_previous),
+        contentDescription = stringResource(R.string.widget_previous),
         tint = tint,
         modifier = Modifier
             .size(NEXT_GLYPH_SIZE)

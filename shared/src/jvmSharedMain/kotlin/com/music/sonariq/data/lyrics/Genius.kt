@@ -170,12 +170,10 @@ object Genius {
     ): JsonObject? {
         if (candidates.isEmpty()) return null
         val normTitle = targetTitle.lowercase(Locale.ROOT)
-        val normArtist = targetArtist.lowercase(Locale.ROOT)
 
         val scored = candidates.mapNotNull { item ->
             val rawTitle = item["title"]?.jsonPrimitive?.contentOrNull ?: ""
-            val title = rawTitle.lowercase(Locale.ROOT)
-            val artist = item["artist_names"]?.jsonPrimitive?.contentOrNull?.lowercase(Locale.ROOT) ?: ""
+            val rawArtist = item["artist_names"]?.jsonPrimitive?.contentOrNull ?: ""
             var score = 0
 
             // A different recording of the song — the remix, the live
@@ -186,17 +184,31 @@ object Genius {
                 return@mapNotNull null
             }
 
-            val titleMatches = normTitle.isNotBlank() && (title == normTitle || title.contains(normTitle) || normTitle.contains(title))
-            val artistMatches = normArtist.isNotBlank() && (artist == normArtist || artist.contains(normArtist) || normArtist.contains(artist))
+            // Both halves of the identity must hold: a page for the
+            // right title by a stranger, or the right artist singing
+            // something else, is another song's page, and either one
+            // alone used to be enough to send the scraper to it.
+            val titleMatches = RecordingMatch.namesMatch(targetTitle, rawTitle)
+            val artistMatches = RecordingMatch.artistMatches(targetArtist, rawArtist)
 
-            if (!titleMatches && !artistMatches) return@mapNotNull null
+            if (!titleMatches || !artistMatches) return@mapNotNull null
 
-            if (title == normTitle) score += 50
-            else if (titleMatches) score += 25
+            if (RecordingMatch.normalizeName(rawTitle) ==
+                RecordingMatch.normalizeName(targetTitle)
+            ) {
+                score += 50
+            } else if (titleMatches) {
+                score += 25
+            }
 
             if (artistMatches) {
-                if (artist == normArtist) score += 40
-                else score += 20
+                if (RecordingMatch.normalizeName(rawArtist) ==
+                    RecordingMatch.normalizeName(targetArtist)
+                ) {
+                    score += 40
+                } else {
+                    score += 20
+                }
             }
 
             // Penalize translations / instrumentals / reviews unless specifically requested

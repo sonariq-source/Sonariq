@@ -76,6 +76,13 @@ data class LyricsShareRequest(
     /** Resolved sleeve — remote URL or local file, whatever the player found. */
     val artworkUrl: String?,
     val lines: List<LyricsShareLine>,
+    /**
+     * The song's id, drawn on the card as its wave code when the renderer
+     * is given one the code can carry. The player's own shares pass the
+     * playing song's; a share that cannot name its song leaves it null,
+     * and the card then carries no code rather than a wrong one.
+     */
+    val videoId: String? = null,
 )
 
 /**
@@ -264,7 +271,14 @@ internal fun rememberLyricsPicker(
         // An empty pick draws nothing worth sending, so it is simply left alone
         // rather than putting an empty card on screen to be dismissed.
         if (picked.isNotEmpty()) {
-            onCard(LyricsShareRequest(song = song, artworkUrl = artworkUrl, lines = picked))
+            onCard(
+                LyricsShareRequest(
+                    song = song,
+                    artworkUrl = artworkUrl,
+                    lines = picked,
+                    videoId = song.videoId,
+                ),
+            )
         }
         cancel()
     }
@@ -321,7 +335,7 @@ internal fun LyricsPickBar(
             .background(
                 artworkTintedSurface(
                     tint = LocalArtworkGlassTint.current,
-                    fallback = Color(0xFF121D17).copy(alpha = 0.92f),
+                    fallback = Color(0xFF141414).copy(alpha = 0.92f),
                     alpha = 0.92f,
                 ),
             )
@@ -393,7 +407,7 @@ private fun RowScope.PickAction(
     // The drawer's own base colour, so the label on the solid button reads as
     // cut out of it rather than as black paint laid over white.
     val foreground = if (accent) {
-        Color(0xFF17251D).copy(alpha = if (enabled) 1f else 0.4f)
+        Color(0xFF1C1C1C).copy(alpha = if (enabled) 1f else 0.4f)
     } else {
         Color.White.copy(alpha = if (enabled) 0.85f else 0.4f)
     }

@@ -22,16 +22,37 @@ import java.security.MessageDigest
  * set is never silently applied to another. [version] is the record's
  * own schema version; a record written by a newer shape is not read by
  * an older one.
+ *
+ * [source] says which measurement produced the record, because the two
+ * are not equals: an [AutoOffsetSource.AI] record was measured from
+ * transcribed words lined up against the lines, the sharpest evidence
+ * the app can get, while an [AutoOffsetSource.VOCAL] record comes from
+ * correlating the lines against the track's vocal-activity envelope —
+ * real, but coarser. An AI record for the same lines always wins: the
+ * vocal measurement never overwrites one, and an AI measurement
+ * landing later replaces a vocal one outright. Records written before
+ * the tag existed are AI records — the AI path was the only writer —
+ * which is why [AutoOffsetSource.AI] is the default.
  */
 data class LyricsAutoOffset(
     val offsetMs: Int,
     val fingerprint: String,
     val version: Int = CURRENT_VERSION,
+    val source: AutoOffsetSource = AutoOffsetSource.AI,
 ) {
     companion object {
         /** The record shape this build writes and reads. */
         const val CURRENT_VERSION = 1
     }
+}
+
+/** Which measurement produced a [LyricsAutoOffset]; see its doc. */
+enum class AutoOffsetSource {
+    /** Measured by the AI alignment path, from transcribed words. */
+    AI,
+
+    /** Measured on-device by [VocalSyncMeasurer], from the vocal envelope. */
+    VOCAL,
 }
 
 /**

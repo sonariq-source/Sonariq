@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntSize
 import com.music.sonariq.data.canvas.CanvasArtwork
 import com.music.sonariq.data.listentogether.PartyMember
+import com.music.sonariq.data.lyrics.AutoOffsetSource
 import com.music.sonariq.data.lyrics.LyricLine
 import com.music.sonariq.data.lyrics.LyricsAutoOffset
 import com.music.sonariq.data.lyrics.LyricsSource
@@ -143,9 +144,13 @@ private val DefaultLyricsHighlightIntensity = MutableStateFlow(DEFAULT_LYRICS_HI
 private val DefaultLyricsBackground = MutableStateFlow(LyricsBackground.ARTWORK)
 private val DefaultLyricsReducedMotion = MutableStateFlow(false)
 private val DefaultLyricsAutoOffsets = MutableStateFlow<Map<String, LyricsAutoOffset>>(emptyMap())
+private val DefaultLyricsSyncMeasuring = MutableStateFlow<Set<String>>(emptySet())
 private val DefaultLyricsRouteCalibrations =
     MutableStateFlow<Map<AudioOutputKind, Int>>(emptyMap())
 private val DefaultLiquidGlassEnabled = MutableStateFlow(true)
+
+private val DefaultPlayerStyle =
+    MutableStateFlow(com.music.sonariq.data.settings.PlayerStyle.VINYL)
 
 /** What the output drawer needs to know about casting to draw its row. */
 data class CastUi(
@@ -178,6 +183,9 @@ interface PlayerSettingsSource {
     val artworkGesturesEnabled: StateFlow<Boolean> get() = DefaultArtworkGesturesEnabled
     val canvasOverCellular: StateFlow<Boolean>
     val fullBleedArtwork: StateFlow<Boolean>
+    /** How the main player page presents the track; platforms without the setting keep the ambient page. */
+    val playerStyle: StateFlow<com.music.sonariq.data.settings.PlayerStyle> get() = DefaultPlayerStyle
+    fun setPlayerStyle(value: com.music.sonariq.data.settings.PlayerStyle) = Unit
     val hideSongStatus: StateFlow<Boolean>
     val hideVolumeBar: StateFlow<Boolean>
     val lastPlayerScreen: StateFlow<LastPlayerScreen>
@@ -204,6 +212,13 @@ interface PlayerSettingsSource {
      * empty default and its lyrics are never auto-shifted.
      */
     val lyricsAutoOffsets: StateFlow<Map<String, LyricsAutoOffset>> get() = DefaultLyricsAutoOffsets
+    /**
+     * Video ids whose vocal-sync measurement is in flight or waiting on
+     * the track's analysis right now — the lyrics sheet's "Measuring…"
+     * state. A platform with no on-device measurer keeps the empty
+     * default, and its sheet simply never shows that state.
+     */
+    val lyricsSyncMeasuring: StateFlow<Set<String>> get() = DefaultLyricsSyncMeasuring
     /**
      * The listener's per-route "Lyrics ms" values, route class to
      * offsetMs — the output-side half of the lyrics shift, kept per
@@ -345,27 +360,45 @@ private val LYRIC_OFFSET_VIDEO_ID = Regex("^[A-Za-z0-9_-]{11}$")
  * appear inside one; the record version rides in every entry so a
  * future shape retires old entries by reading, not by migration.
  * Capped like the overrides: the oldest measurements fall off first.
+ *
+ * A vocal-envelope record carries one more segment, `:v`, naming its
+ * [AutoOffsetSource] — the tag rides only where it is not the default,
+ * so every entry written before the tag existed (and every AI entry
+ * still) keeps the four-segment shape it has always had.
  */
 fun encodeLyricAutoOffsets(records: Map<String, LyricsAutoOffset>): String =
     records.entries
         .toList()
         .takeLast(MAX_LYRIC_OFFSET_OVERRIDES)
         .joinToString(",") { (videoId, record) ->
-            "$videoId:${record.version}:${record.offsetMs}:${record.fingerprint}"
+            val base = "$videoId:${record.version}:${record.offsetMs}:${record.fingerprint}"
+            if (record.source == AutoOffsetSource.VOCAL) {
+                "$base:v"
+            } else {
+                base
+            }
         }
 
 /**
  * The inverse of [encodeLyricAutoOffsets]; malformed entries — and any
  * written by a record version this build does not read — fall out
- * quietly.
+ * quietly. A four-segment entry is an AI record (the only kind there
+ * was before the tag); a fifth segment reads as the source tag.
  */
 fun decodeLyricAutoOffsets(stored: String): Map<String, LyricsAutoOffset> {
     if (stored.isBlank()) return emptyMap()
     return stored.split(",")
         .mapNotNull { entry ->
             val parts = entry.split(":")
-            if (parts.size != 4) return@mapNotNull null
+            if (parts.size != 4 && parts.size != 5) return@mapNotNull null
             val (videoId, version, offsetMs, fingerprint) = parts
+            val source = when {
+                parts.size == 4 ->
+                    AutoOffsetSource.AI
+                parts[4] == "v" ->
+                    AutoOffsetSource.VOCAL
+                else -> return@mapNotNull null
+            }
             if (!LYRIC_OFFSET_VIDEO_ID.matches(videoId)) return@mapNotNull null
             if (version.toIntOrNull() != LyricsAutoOffset.CURRENT_VERSION) {
                 return@mapNotNull null
@@ -378,6 +411,7 @@ fun decodeLyricAutoOffsets(stored: String): Map<String, LyricsAutoOffset> {
                 offsetMs = offset.coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS),
                 fingerprint = fingerprint,
                 version = LyricsAutoOffset.CURRENT_VERSION,
+                source = source,
             )
         }
         .take(MAX_LYRIC_OFFSET_OVERRIDES)

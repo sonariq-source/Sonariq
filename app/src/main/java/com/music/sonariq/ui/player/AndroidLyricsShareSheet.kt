@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.music.sonariq.R
 import com.music.sonariq.ui.haptics.Haptic
 import com.music.sonariq.ui.haptics.rememberHaptics
+import com.music.sonariq.ui.replay.MIME_JPEG
 import com.music.sonariq.ui.replay.ShareAction
 import com.music.sonariq.ui.replay.cacheForSharing
 import com.music.sonariq.ui.replay.saveToGallery
@@ -197,14 +198,18 @@ internal fun AndroidLyricsShareSheet(
                         if (drawn != null) {
                             haptics.play(Haptic.Tap)
                             scope.launch {
-                                val uri = cacheForSharing(context, drawn, LYRICS_FILE_NAME)
+                                // Shared as a JPEG, like the song card —
+                                // one format for every card that goes out.
+                                val uri = cacheForSharing(
+                                    context, drawn, LYRICS_FILE_NAME, Bitmap.CompressFormat.JPEG,
+                                )
                                 if (uri == null) {
                                     failed = true
                                     saved = false
                                 } else {
                                     context.startActivity(
                                         Intent.createChooser(
-                                            sendIntent(uri),
+                                            sendIntent(uri, MIME_JPEG),
                                             context.getString(R.string.share_your_lyrics),
                                         ),
                                     )
@@ -225,5 +230,5 @@ internal fun AndroidLyricsShareSheet(
  * other while the receiving app is still reading the first, and the gallery
  * prefix so a saved card in the pictures folder says which feature produced it.
  */
-private const val LYRICS_FILE_NAME = "lyrics.png"
+private const val LYRICS_FILE_NAME = "lyrics.jpg"
 private const val LYRICS_FILE_PREFIX = "sonariq-lyrics"

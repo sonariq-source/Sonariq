@@ -105,50 +105,6 @@ suspend fun renderStatsCard(context: Context, period: ReplayPeriod): Bitmap {
 }
 
 /**
- * The Annual Wrapped as a shareable 1080×1350 (4:5) picture: the year, total
- * minutes, top 5 songs, top artist and top genre — all from the real
- * [ListeningStats] year summary.
- *
- * Reuses the same offscreen composition machinery as [renderStatsCard]: the
- * card is a composable drawn into a bitmap with no window, and no artwork is
- * carried so the picture is complete the moment it is drawn.
- */
-suspend fun renderWrappedCard(context: Context, year: Int): Bitmap {
-    val summary = ListeningStats.summary(ReplayPeriod.THIS_YEAR)
-    val data = WrappedCardData(
-        title = context.getString(R.string.wrapped_card_title),
-        yearLabel = year.toString(),
-        minutes = grouped(summary.minutes),
-        minutesCaption = context.getString(R.string.minutes_listened),
-        topSongsCaption = context.getString(R.string.top_songs),
-        songs = summary.songs.take(WRAPPED_SONGS).mapIndexed { index, ranked ->
-            SongRow(
-                rank = index + 1,
-                title = ranked.song.title,
-                artist = ranked.song.artist,
-                minutes = context.getString(
-                    R.string.minutes_grouped_short,
-                    formatMinutes(ranked.ms),
-                ),
-            )
-        },
-        topArtistCaption = context.getString(R.string.top_artist),
-        topArtist = summary.artists.firstOrNull()?.title,
-        topGenreCaption = context.getString(R.string.top_genre),
-        topGenre = summary.genres.firstOrNull()?.title,
-        footer = context.getString(R.string.counted_on_device_with_sonariq),
-        empty = summary.isEmpty,
-        emptyTitle = context.getString(R.string.wrapped_empty_title),
-        emptyHint = context.getString(R.string.wrapped_empty_hint),
-    )
-    // Measure, layout and draw must happen on the main thread; the summary
-    // above already did its disk work on Dispatchers.IO internally.
-    return withContext(Dispatchers.Main.immediate) {
-        renderOffscreen(context) { WrappedCard(data) }
-    }
-}
-
-/**
  * Sends [bitmap] to the app of the user's choice.
  *
  * Written into the cache's `shared/` folder — the only cache path the
@@ -255,32 +211,14 @@ private data class SongRow(
     val minutes: String,
 )
 
-/** Everything the Wrapped card draws, resolved to plain strings up front. */
-private data class WrappedCardData(
-    val title: String,
-    val yearLabel: String,
-    val minutes: String,
-    val minutesCaption: String,
-    val topSongsCaption: String,
-    val songs: List<SongRow>,
-    val topArtistCaption: String,
-    val topArtist: String?,
-    val topGenreCaption: String,
-    val topGenre: String?,
-    val footer: String,
-    val empty: Boolean,
-    val emptyTitle: String,
-    val emptyHint: String,
-)
-
 /** The emerald share-card palette, matching the app's glass tone and accents. */
-private val DeepBase = Color(0xFF0D1511)
-private val GlassTone = Color(0xFF17251D)
-private val Emerald = Color(0xFF1DB954)
-private val Bright = Color(0xFF35E887)
-private val Mint = Color(0xFF8EF5BD)
+private val DeepBase = Color(0xFF0A0A0A)
+private val GlassTone = Color(0xFF1C1C1C)
+private val Emerald = Color(0xFFFFFFFF)
+private val Bright = Color(0xFFFFFFFF)
+private val Mint = Color(0xFFE8E8E8)
 private val Ink = Color.White
-private val InkDim = Color(0xFFA1B0A6)
+private val InkDim = Color(0xFF9E9E9E)
 private val InkFaint = Color(0xFF68766D)
 
 @Composable
@@ -290,7 +228,7 @@ private fun StatsCard(data: StatsCardData) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color(0xFF080D0B)),
+            .background(Color(0xFF000000)),
     ) {
         // Sonariq green wash: lime light from the top, deep green pooling at
         // the foot. Linear gradients need no measurement, so the backdrop is
@@ -301,7 +239,7 @@ private fun StatsCard(data: StatsCardData) {
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            Color(0xFF1DB954).copy(alpha = 0.22f),
+                            Color(0xFFFFFFFF).copy(alpha = 0.22f),
                             Color.Transparent,
                             Color(0xFF1A2E05).copy(alpha = 0.60f),
                         ),
@@ -314,9 +252,9 @@ private fun StatsCard(data: StatsCardData) {
                 .background(
                     Brush.horizontalGradient(
                         listOf(
-                            Color(0xFF1DB954).copy(alpha = 0.06f),
+                            Color(0xFFFFFFFF).copy(alpha = 0.06f),
                             Color.Transparent,
-                            Color(0xFF0E7A44).copy(alpha = 0.10f),
+                            Color(0xFFBFBFBF).copy(alpha = 0.10f),
                         ),
                     ),
                 ),
@@ -326,7 +264,7 @@ private fun StatsCard(data: StatsCardData) {
             Modifier
                 .fillMaxWidth()
                 .height(6.dp)
-                .background(Brush.horizontalGradient(listOf(Color(0xFF1DB954), Color(0xFF0E7A44)))),
+                .background(Brush.horizontalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFBFBFBF)))),
         )
 
         // The content sits in one glass panel with uniform 28dp corners
@@ -485,220 +423,12 @@ private fun Caption(text: String) {
     )
 }
 
-/**
- * The Wrapped card: the year, total minutes, top songs, top artist and top
- * genre on the same 4:5 frame as [StatsCard], in the same emerald language.
- *
- * Kept deliberately compact — the type is smaller than the Replay card's and
- * the song chart runs to three — so everything on it fits the frame instead
- * of being cut off at the foot.
- */
-@Composable
-private fun WrappedCard(data: WrappedCardData) {
-    CompositionLocalProvider(LocalTextStyle provides TextStyle(fontFamily = Inter)) {
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Color(0xFF080D0B)),
-    ) {
-        // Emerald wash: green light from the top, brighter green at the foot.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Emerald.copy(alpha = 0.20f),
-                            Color.Transparent,
-                            Bright.copy(alpha = 0.30f),
-                        ),
-                    ),
-                ),
-        )
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(
-                            Mint.copy(alpha = 0.05f),
-                            Color.Transparent,
-                            Bright.copy(alpha = 0.08f),
-                        ),
-                    ),
-                ),
-        )
-        // The brand bar: emerald into bright green, the Wrapped signature.
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .background(Brush.horizontalGradient(listOf(Emerald, Bright))),
-        )
-
-        val panelShape = RoundedCornerShape(28.dp)
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(36.dp)
-                .clip(panelShape)
-                .background(GlassTone, panelShape)
-                .border(1.dp, Emerald.copy(alpha = 0.45f), panelShape)
-                .padding(horizontal = 40.dp, vertical = 36.dp),
-        ) {
-            Text(
-                text = data.title.uppercase(),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 6.sp,
-                color = Mint.copy(alpha = 0.9f),
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = data.yearLabel,
-                fontSize = 40.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = Ink,
-                maxLines = 1,
-            )
-
-            if (data.empty) {
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = data.emptyTitle,
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Ink,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(14.dp))
-                Text(
-                    text = data.emptyHint,
-                    fontSize = 17.sp,
-                    color = InkDim,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.weight(1f))
-            } else {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = data.minutes,
-                    fontSize = 44.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Emerald,
-                    maxLines = 1,
-                )
-                Text(
-                    text = data.minutesCaption.uppercase(),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 4.sp,
-                    color = InkDim,
-                )
-                Spacer(Modifier.height(10.dp))
-                CaptionSmall(data.topSongsCaption)
-                Spacer(Modifier.height(6.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    data.songs.forEach { song ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = song.rank.toString(),
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = if (song.rank == 1) Emerald else InkFaint,
-                                modifier = Modifier.width(34.dp),
-                            )
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    text = song.title,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Ink,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = song.artist,
-                                    fontSize = 11.sp,
-                                    color = InkDim,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Text(
-                                text = song.minutes,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = Mint.copy(alpha = 0.85f),
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                data.topArtist?.let { artist ->
-                    CaptionSmall(data.topArtistCaption)
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = artist,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                }
-                data.topGenre?.let { genre ->
-                    CaptionSmall(data.topGenreCaption)
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = genre,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Spacer(Modifier.weight(1f))
-            }
-
-            Text(
-                text = data.footer,
-                fontSize = 11.sp,
-                color = InkFaint,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
-    }
-}
-
-@Composable
-private fun CaptionSmall(text: String) {
-    Text(
-        text = text.uppercase(),
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 4.sp,
-        color = InkDim,
-    )
-}
-
 /** 1080×1350, the 4:5 frame every share surface expects. */
 private const val CARD_W = 1080
 private const val CARD_H = 1350
 
 /** How far down the chart the card goes — the same five the Replay shows. */
 private const val TOP_SONGS = 5
-
-/** How far down the chart the Wrapped card goes — three, so it fits the frame. */
-private const val WRAPPED_SONGS = 3
 
 /** Frames awaited for the initial composition before measuring. */
 private const val MAX_FRAMES = 30

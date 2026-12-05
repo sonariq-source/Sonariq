@@ -299,7 +299,7 @@ private fun SpotifyLogin(
                     @Suppress("DEPRECATION")
                     settings.forceDark = WebSettings.FORCE_DARK_OFF
                 }
-                setBackgroundColor(0xFF17251D.toInt())
+                setBackgroundColor(0xFF1C1C1C.toInt())
                 CookieManager.getInstance().setAcceptCookie(true)
                 CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                 webViewClient = object : WebViewClient() {

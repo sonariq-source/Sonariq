@@ -100,13 +100,14 @@ object Musixmatch {
         if (!RecordingMatch.versionsCompatible(title, track.trackName)) return false
         val total = score(track, title, artist, seconds)
         if (total < ACCEPTANCE_FLOOR) return false
-        val name = track.trackName.trim().lowercase(Locale.ROOT)
-        val targetTitle = title.trim().lowercase(Locale.ROOT)
-        val titleRelated = name == targetTitle ||
-            name.contains(targetTitle) || targetTitle.contains(name)
-        if (!titleRelated) return false
-        val artistMatched = track.artistName.trim().lowercase(Locale.ROOT)
-            .contains(artist.trim().lowercase(Locale.ROOT))
+        if (!RecordingMatch.namesMatch(title, track.trackName)) return false
+        // A blank requested artist matches nobody, never everybody: an
+        // empty string is contained in every name, which used to let an
+        // artist-less request accept the first stranger with the title.
+        // Without an artist to match, acceptance rests on the strong
+        // floor alone.
+        val artistMatched = artist.isNotBlank() &&
+            RecordingMatch.artistMatches(artist, track.artistName)
         return artistMatched || total >= STRONG_MATCH_FLOOR
     }
 

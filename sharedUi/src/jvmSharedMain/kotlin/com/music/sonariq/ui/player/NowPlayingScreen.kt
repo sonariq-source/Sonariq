@@ -41,7 +41,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.movableContentOf
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,19 +55,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.music.sonariq.data.canvas.CanvasSource
 import com.music.sonariq.data.lyrics.LyricLine
+import com.music.sonariq.data.lyrics.LyricsAutoOffset
 import com.music.sonariq.data.lyrics.LyricsSource
+import com.music.sonariq.data.lyrics.lyricsLinesFingerprint
 import com.music.sonariq.data.model.LikeStatus
 import com.music.sonariq.data.model.PLAYER_ART_PX
 import com.music.sonariq.data.model.PlaybackSourceType
@@ -258,13 +256,13 @@ private fun VibeBadge(
 /**
  * Sonariq Now Playing, rebuilt to the reference player's presentation:
  * a compact header (small artwork thumbnail, bold title and dim artist,
- * star like toggle, ••• menu) over an ambient artwork-tinted blurred
- * backdrop; in portrait player mode, page dots under the header, faint
- * blurred lyric lines as ambience, and a
- * bottom block of scrubber, large transport, volume and a utility row;
- * in lyrics mode the panel fills the screen under the same header; in
- * landscape a big artwork card on the left and the header, lyrics and
- * controls grouped in the right column.
+ * star like toggle, ••• menu) over a clean neutral black backdrop; in
+ * portrait player mode, one large square artwork card, under it the
+ * header without its thumbnail — bold title, dim artist, the current
+ * lyric line beneath — and a bottom block of scrubber, large transport,
+ * volume and a utility row; in lyrics mode the panel fills the screen
+ * under the same header; in landscape a big artwork card on the left
+ * and the header, lyrics and controls grouped in the right column.
  *
  * Every callback and every piece of playback, lyrics, queue, output and
  * party wiring is the wiring this screen has always had — only the
@@ -467,6 +465,19 @@ fun NowPlayingScreen(
     val autoOffsetMs = remember(song.videoId, lyrics, lyricsAutoOffsets) {
         applicableAutoOffsetMs(lyricsAutoOffsets, song.videoId, lyrics)
     }
+    // The record behind [autoOffsetMs], where one applies to the lines
+    // on screen — the sheet shows it as the track's automatic value,
+    // and its absence is what separates "measured zero" from "not
+    // measured yet", which [autoOffsetMs] alone cannot say.
+    val autoOffsetRecord = remember(song.videoId, lyrics, lyricsAutoOffsets) {
+        val record = lyricsAutoOffsets[song.videoId] ?: return@remember null
+        if (record.version != LyricsAutoOffset.CURRENT_VERSION) return@remember null
+        val currentLines = lyrics
+        if (currentLines.isNullOrEmpty()) return@remember null
+        record.takeIf { it.fingerprint == lyricsLinesFingerprint(currentLines) }
+    }
+    val lyricsSyncMeasuring by PlayerSettings.lyricsSyncMeasuring
+        .collectAsStateWithLifecycle()
     // A lambda, not a value: read by the lyric strip and panel in scopes of
     // their own, so a tick recomposes them and not the player around them.
     val lyricsPlayhead = rememberLyricPlayhead(position, song.videoId, autoOffsetMs)
@@ -487,26 +498,18 @@ fun NowPlayingScreen(
     }
     val hideVolumeBar by PlayerSettings.hideVolumeBar.collectAsStateWithLifecycle()
     val hideSongStatus by PlayerSettings.hideSongStatus.collectAsStateWithLifecycle()
-    val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val lyricsBlurSetting by PlayerSettings.lyricsBlur.collectAsStateWithLifecycle()
-    // The ambient lines blur only while the same settings that gate the
-    // panel's depth blur allow any blur at all.
-    val ambientBlurEnabled = lyricsBlurSetting && !reduceDynamicBlur && renderEffectBlurSupported
 
     // Animated cover art: the looping video some labels publish alongside a
     // release. A miss is the normal answer — see CanvasRepository, which is
     // also where the "is this actually the right track" check lives. In the
-    // rebuilt player the clip is the portrait backdrop itself (and the
-    // landscape artwork card's picture), rather than a sleeve treatment.
+    // rebuilt player the clip is the artwork card's picture in both
+    // shapes — the portrait page's square card and the landscape sleeve —
+    // rather than a sleeve treatment or a backdrop.
     val mixing by PlayerSettings.smartMixInProgress.collectAsStateWithLifecycle()
     val canvas = rememberCanvasArtwork(song)
-    var canvasAspect by remember(canvas) { mutableFloatStateOf(0f) }
     val canvasRenderedState = remember(canvas?.url) { mutableStateOf(false) }
     var canvasRendered by canvasRenderedState
     var canvasFrame by remember(canvas?.url) { mutableStateOf<ImageBitmap?>(null) }
-    // How much of the still artwork the clip is covering, reported by the clip
-    // itself — used for the scrim over a portrait clip.
-    val canvasCover = remember(canvas?.url) { mutableFloatStateOf(0f) }
     // v1.5's backdrop, kept behind a switch — see [PlayerSettings.legacyMeshGradient].
     val legacyMesh by PlayerSettings.legacyMeshGradient.collectAsStateWithLifecycle()
     // The animated canvas backdrop — see [CanvasBackdrop].
@@ -527,7 +530,7 @@ fun NowPlayingScreen(
     }
     val volume = rememberPlayerVolume()
     // The live visualizer: the artwork area's alternate face, reached by
-    // tapping the ambient area or from the header's overflow.
+    // tapping the artwork area or from the header's overflow.
     var visualizerShown by remember { mutableStateOf(false) }
     val visualizerCanRun = rememberVisualizerCanRun()
 
@@ -667,7 +670,7 @@ fun NowPlayingScreen(
     // card alone (the right column there is full of horizontal sliders and
     // a lyric list that should not be one stray sideways drag away from
     // changing the song). The sleeve used to slide with the finger; the
-    // ambient area now carries the hint glyph instead.
+    // artwork area now carries the hint glyph instead.
     val swipeThreshold = with(density) { 72.dp.toPx() }
     val swipeSettle = remember { Animatable(0f) }
     val swipeTargets = remember { Channel<Float>(Channel.CONFLATED) }
@@ -736,58 +739,34 @@ fun NowPlayingScreen(
         }
     }
 
-    val fullBleedArt by PlayerSettings.fullBleedArtwork.collectAsStateWithLifecycle()
+    val playerStyle by PlayerSettings.playerStyle.collectAsStateWithLifecycle()
     val art = rememberPlayerArtwork(remoteArt)
-    val fullCoverShowing = fullBleedArt && art.loaded
-    val spotifyCanvasOnPhone = canvas?.source == CanvasSource.SPOTIFY &&
-        playerFillsWindow(windowWidth)
-    // The cached blurred-artwork bitmap: the backdrop in every mode of the
-    // rebuilt player, prepared once per cover and crossfaded as bitmaps —
-    // never a per-frame blur of live content.
-    val fullArtworkBlurImage = rememberFullArtworkBlurImage(
-        imageUrl = remoteArt,
-        artPx = ART_PX,
-        prepare = true,
-    )
-    val currentFullArtworkBlurImage = rememberUpdatedState(fullArtworkBlurImage)
-    val fullArtworkBlurContent = remember {
-        movableContentOf<Modifier> { backdropModifier ->
-            FullArtworkBlurBackdrop(
-                image = currentFullArtworkBlurImage.value,
-                modifier = backdropModifier,
-            )
-        }
-    }
-    val legacyMeshBackdrop = legacyMesh && !spotifyCanvasOnPhone
-    val canvasBackdropOn = canvasBackdropEnabled && canvas == null && !fullCoverShowing
-    var playerBounds by remember { mutableStateOf(IntSize.Zero) }
     val versionAligning by PlayerSettings.versionAlignmentInProgress.collectAsStateWithLifecycle()
     val versionSwitching = versionAligning || audioVersionSwitching
     val transitionWindow by PlayerSettings.smartTransitionWindow.collectAsStateWithLifecycle()
 
-    // The backdrop, shared by both shapes: the cached blurred artwork fills
-    // the whole screen behind header and controls (the sheets' frost source
-    // included), the legacy mesh and the animated canvas backdrop keep
-    // their switches, and a provider clip — where there is one — plays as
-    // the portrait backdrop itself. [showVideo] is portrait only: in
-    // landscape the clip lives in the artwork card instead, so it is never
-    // decoded twice.
-    val backdrop: @Composable (Boolean, Modifier) -> Unit = { showVideo, backdropModifier ->
+    // The backdrop, shared by both shapes: a clean neutral black stage
+    // behind header and controls (the sheets' frost source included) — no
+    // blurred artwork, no mesh or canvas wash, nothing tinted by the
+    // cover bleeding through as patches of colour. A provider clip —
+    // where there is one — plays inside the artwork card itself (the
+    // portrait page's square card, the landscape sleeve), presented in
+    // place of the still cover there, never as a wash over this stage.
+    val backdrop: @Composable (Modifier) -> Unit = { backdropModifier ->
         Box(Modifier.fillMaxSize()) {
-            fullArtworkBlurContent(backdropModifier.hazeSource(playerHaze))
-            if (legacyMeshBackdrop) {
-                MeshGradientBackground(
-                    palette = rememberArtworkColors(remoteArt, canvasFrame),
-                    trackKey = song.videoId,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else if (canvasBackdropOn) {
-                CanvasBackdrop(
-                    mesh = rememberArtworkMesh(imageUrl = remoteArt, canvasFrame = canvasFrame),
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-            // A legibility gradient over the blurred artwork: darker at the
+            Box(
+                backdropModifier
+                    .fillMaxSize()
+                    .hazeSource(playerHaze)
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color(0xFF101013),
+                            0.45f to Color.Black,
+                            1f to Color.Black,
+                        ),
+                    ),
+            )
+            // A legibility gradient over the backdrop: darker at the
             // foot, where the controls sit, in every mode.
             Box(
                 Modifier
@@ -800,47 +779,6 @@ fun NowPlayingScreen(
                         ),
                     ),
             )
-            if (showVideo && canvas != null && !lyricsOpen && !queueOpen) {
-                val clip = canvas
-                CanvasArtworkPlayer(
-                    canvas = clip,
-                    isPlaying = isPlaying,
-                    pausedForTransition = false,
-                    contentMode = if (spotifyCanvasOnPhone) {
-                        CanvasContentMode.CROP
-                    } else {
-                        CanvasContentMode.FIT_PORTRAIT
-                    },
-                    alignPortraitTop = !spotifyCanvasOnPhone,
-                    onAspectRatioChanged = { canvasAspect = it },
-                    portraitRevealBounds = playerBounds,
-                    presentationAlpha = { 1f },
-                    onRenderedChanged = { canvasRendered = it },
-                    onFrameCaptured = {
-                        if (legacyMesh) canvasFrame = it
-                    },
-                    refreshFrameEveryMs = if (legacyMesh) meshRefreshMs else null,
-                    onCoverChanged = { canvasCover.floatValue = it },
-                    bottomFade = if (spotifyCanvasOnPhone) 0f else 0.42f,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .hazeSource(playerHaze),
-                )
-                // A plain scrim over a portrait clip so the header and the
-                // bottom block read against any frame.
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .graphicsLayer { alpha = canvasCover.floatValue }
-                        .background(
-                            Brush.verticalGradient(
-                                0f to Color.Black.copy(alpha = 0.25f),
-                                0.40f to Color.Transparent,
-                                1f to Color.Black.copy(alpha = 0.55f),
-                            ),
-                        ),
-                )
-            }
         }
     }
 
@@ -848,9 +786,12 @@ fun NowPlayingScreen(
     // [ReferencePlayerHeader]. The ••• tap is the song menu as always;
     // its long-press overflow carries the player-local utilities
     // (share, audio pipeline, visualizer, Listen
-    // Together). The landscape name block below is the same header
-    // without its thumbnail, moved under the artwork card.
-    val header: @Composable () -> Unit = {
+    // Together). On the portrait player page the same header, without
+    // its thumbnail, is the title block under the artwork card; over
+    // the lyrics and queue pages it keeps the thumbnail, the big card
+    // being gone there. The landscape name block below is the same
+    // header without its thumbnail, moved under the artwork card.
+    val header: @Composable (Boolean) -> Unit = { showThumbnail ->
         ReferencePlayerHeader(
             song = song,
             artRequest = art.request,
@@ -884,6 +825,7 @@ fun NowPlayingScreen(
                     )
                 }
             },
+            showThumbnail = showThumbnail,
         )
     }
 
@@ -1133,6 +1075,9 @@ fun NowPlayingScreen(
             LyricsOffsetSheet(
                 hazeState = playerHaze,
                 onDismiss = onDismissLyricsOffset,
+                automaticMs = autoOffsetRecord?.offsetMs,
+                measuring = autoOffsetRecord == null &&
+                    song.videoId in lyricsSyncMeasuring,
             )
         }
         lyricsShare?.let { request ->
@@ -1311,6 +1256,60 @@ fun NowPlayingScreen(
                 },
             )
         }
+        val landscapeMiddleContent: @Composable () -> Unit = {
+                // The right column's two occupants trade places on the
+                // shared page travel: the queue slides over the words
+                // and back, on the same spring as the portrait pages,
+                // instead of cutting between them.
+                AnimatedContent(
+                    targetState = if (queueOpen) PlayerPage.QUEUE else PlayerPage.LYRICS,
+                    transitionSpec = { playerPageTransition(initialState, targetState) },
+                    label = "landscapePlayerPages",
+                    modifier = Modifier.fillMaxSize(),
+                ) { page ->
+                    when (page) {
+                        PlayerPage.QUEUE -> queueContent(false)
+                        else -> {
+                            if (lyricsOpen) {
+                                landscapeLyricsPane()
+                            } else {
+                                Box(Modifier.fillMaxSize()) {
+                                    if (visualizerShown && visualizerCanRun) {
+                                        PlayerVisualizerFull(
+                                            isPlaying = isPlaying,
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
+                                    } else {
+                                        // The whole sheet, not a preview of
+                                        // its first lines: every word is on
+                                        // the column from the first frame.
+                                        landscapeLyricsPane()
+                                    }
+                                    if (swipeHintShown) {
+                                        Icon(
+                                            imageVector = if (swipeHintNext) {
+                                                Icons.Rounded.FastForward
+                                            } else {
+                                                Icons.Rounded.FastRewind
+                                            },
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier
+                                                .align(Alignment.Center)
+                                                .size(20.dp)
+                                                .graphicsLayer {
+                                                    alpha = (abs(swipeSettle.value) / swipeThreshold)
+                                                        .coerceIn(0f, 1f) * 0.85f
+                                                },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            
+        }
         Box(
             modifier = modifier
                 .fillMaxSize()
@@ -1320,9 +1319,109 @@ fun NowPlayingScreen(
               LocalArtworkGlassTint provides glassTint,
               LocalTrackSlideDirection provides slideDirection,
           ) {
+          if (playerStyle == com.music.sonariq.data.settings.PlayerStyle.VINYL) {
+            // Vinyl in landscape gets its own purpose-built turntable
+            // layout: the record alone on the left, the shared vinyl
+            // chrome and this same middle content on the right. The
+            // standard layout's below-artwork fold does not apply here.
+            VinylLandscapePlayerScreen(
+                request = art.request,
+                trackKey = song.videoId,
+                title = song.title,
+                artist = song.artist,
+                position = position,
+                durationMs = durationMs,
+                isPlaying = isPlaying,
+                isLoading = isLoading || audioVersionSwitching,
+                previousEnabled = !controlsLocked && (hasPrevious || pastRestartPoint),
+                nextEnabled = !controlsLocked && hasNext,
+                shuffleEnabled = shuffleEnabled,
+                repeatMode = repeatMode,
+                lyricsOpen = lyricsOpen,
+                queueOpen = queueOpen,
+                showLike = signedIn && song.localUri == null,
+                liked = likeStatus == LikeStatus.LIKE,
+                hideVolumeBar = hideVolumeBar,
+                volumeLevel = { volume.level.value },
+                onPlayPause = onPlayPause,
+                onNext = onNext,
+                onPrevious = onPrevious,
+                onSeekFraction = onSeekFraction,
+                onToggleShuffle = onToggleShuffle,
+                onCycleRepeat = onCycleRepeat,
+                onToggleLyrics = toggleLyrics,
+                onToggleQueue = toggleQueue,
+                onToggleLike = onToggleLike,
+                onOpenMenu = onOpenMenu,
+                onVolumeChange = onVolumeChange,
+                onVolumeChangeFinished = onVolumeChangeFinished,
+                backdrop = { backdrop(Modifier.fillMaxSize()) },
+                middleContent = landscapeMiddleContent,
+                overlays = playerOverlays,
+                sceneModifier = Modifier
+                    .then(skipSwipeGesture)
+                    .artworkDoubleTapSeek(
+                        enabled = artworkGesturesEnabled,
+                        onSeekBy = { deltaMs ->
+                            onSeek((position.positionMs + deltaMs).coerceAtLeast(0L))
+                        },
+                    ),
+            )
+          } else {
             LandscapePlayerLayout(
-                background = { backgroundModifier -> backdrop(false, backgroundModifier) },
+                background = { backgroundModifier -> backdrop(backgroundModifier) },
                 artwork = { artworkModifier ->
+                  if (playerStyle == com.music.sonariq.data.settings.PlayerStyle.VINYL) {
+                    // Vinyl in landscape: the left column's artwork card is
+                    // the real record instead, ring seek and all, sized to
+                    // the column by the same modifier the card would get.
+                    // The card's own gestures (swipe lockout, double-tap
+                    // seek, tap to close a panel) ride on the record too.
+                    Box(
+                        modifier = artworkModifier
+                            .then(skipSwipeGesture)
+                            .artworkDoubleTapSeek(
+                                enabled = artworkGesturesEnabled,
+                                onSeekBy = { deltaMs ->
+                                    onSeek((position.positionMs + deltaMs).coerceAtLeast(0L))
+                                },
+                            )
+                            .clickable(
+                                enabled = panelOpen,
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) {
+                                queueOpen = false
+                                closeLyrics()
+                            },
+                    ) {
+                        VinylRecord(
+                            request = art.request,
+                            position = position,
+                            durationMs = durationMs,
+                            isPlaying = isPlaying && position.advancing,
+                            onSeekFraction = onSeekFraction,
+                            trackKey = song.videoId,
+                            title = song.title,
+                            artist = song.artist,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        if (visualizerShown && visualizerCanRun) {
+                            PlayerVisualizerFull(
+                                isPlaying = isPlaying,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                        if (!panelOpen) {
+                            SleeveNerdStats(
+                                song = song,
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                            )
+                        }
+                    }
+                  } else {
                     LandscapeArtwork(
                         artRequest = art.request,
                         artLoaded = art.loaded,
@@ -1364,61 +1463,10 @@ fun NowPlayingScreen(
                             )
                         }
                     }
+                  }
                 },
                 belowArtwork = landscapeBelowArtwork,
-                middle = {
-                    // The right column's two occupants trade places on the
-                    // shared page travel: the queue slides over the words
-                    // and back, on the same spring as the portrait pages,
-                    // instead of cutting between them.
-                    AnimatedContent(
-                        targetState = if (queueOpen) PlayerPage.QUEUE else PlayerPage.LYRICS,
-                        transitionSpec = { playerPageTransition(initialState, targetState) },
-                        label = "landscapePlayerPages",
-                        modifier = Modifier.fillMaxSize(),
-                    ) { page ->
-                        when (page) {
-                            PlayerPage.QUEUE -> queueContent(false)
-                            else -> {
-                                if (lyricsOpen) {
-                                    landscapeLyricsPane()
-                                } else {
-                                    Box(Modifier.fillMaxSize()) {
-                                        if (visualizerShown && visualizerCanRun) {
-                                            PlayerVisualizerFull(
-                                                isPlaying = isPlaying,
-                                                modifier = Modifier.fillMaxSize(),
-                                            )
-                                        } else {
-                                            // The whole sheet, not a preview of
-                                            // its first lines: every word is on
-                                            // the column from the first frame.
-                                            landscapeLyricsPane()
-                                        }
-                                        if (swipeHintShown) {
-                                            Icon(
-                                                imageVector = if (swipeHintNext) {
-                                                    Icons.Rounded.FastForward
-                                                } else {
-                                                    Icons.Rounded.FastRewind
-                                                },
-                                                contentDescription = null,
-                                                tint = Color.White,
-                                                modifier = Modifier
-                                                    .align(Alignment.Center)
-                                                    .size(20.dp)
-                                                    .graphicsLayer {
-                                                        alpha = (abs(swipeSettle.value) / swipeThreshold)
-                                                            .coerceIn(0f, 1f) * 0.85f
-                                                    },
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
+                middle = landscapeMiddleContent,
                 // Lyrics open in landscape is the owner's composition:
                 // the artwork card and the words, nothing else — the
                 // name block and the whole control cluster step aside
@@ -1427,6 +1475,7 @@ fun NowPlayingScreen(
                 // way back to the player.
                 showBelowArtwork = !lyricsOpen,
             )
+          }
             playerOverlays()
           }
         }
@@ -1465,17 +1514,21 @@ fun NowPlayingScreen(
         else -> true
     }
 
+    // ---- Portrait: the standard square-artwork page ----
+    // In this structure the vinyl style is a landscape-only presentation:
+    // portrait always takes the standard page below, whatever the player
+    // style says. The landscape branch above keeps the turntable.
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .onSizeChanged { playerBounds = it }
             .background(Color.Black),
     ) {
       CompositionLocalProvider(
           LocalArtworkGlassTint provides glassTint,
           LocalTrackSlideDirection provides slideDirection,
       ) {
-        backdrop(true, Modifier.fillMaxSize())
+        backdrop(Modifier.fillMaxSize())
         // The status-bar scrim: a transparent top gradient whose opacity
         // follows the artwork's own top band.
         Box(
@@ -1522,7 +1575,12 @@ fun NowPlayingScreen(
                     )
                     Spacer(Modifier.height(6.dp))
                 }
-                header()
+                // Over the lyrics and queue pages the header keeps its
+                // thumbnail form. On the player page itself it moves
+                // below the artwork card instead — see the page below.
+                if (lyricsOpen || queueOpen) {
+                    header(true)
+                }
                 // The three pages travel rather than cut: a page change
                 // slides the incoming page in on the shared spring page
                 // travel (see [playerPageTransition]) while the outgoing
@@ -1555,21 +1613,11 @@ fun NowPlayingScreen(
                         }
                         PlayerPage.PLAYER -> {
                             Column(Modifier.fillMaxSize()) {
-                                Spacer(Modifier.height(14.dp))
-                                ReferencePageDots(
-                                    pageCount = 3,
-                                    activePage = 0,
-                                    onSelectPage = { selected ->
-                                        when (selected) {
-                                            1 -> openLyrics()
-                                            2 -> openQueue()
-                                        }
-                                    },
-                                )
-                                // The middle area: ambient lyric lines over the
-                                // backdrop (or the visualizer in their place). A
-                                // tap toggles the visualizer where it can run; the
-                                // lines themselves take no touches.
+                                Spacer(Modifier.height(10.dp))
+                                // The artwork area: the big square card
+                                // (or the visualizer in its place). A tap
+                                // toggles the visualizer where it can run;
+                                // the card itself takes no touches.
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
@@ -1589,15 +1637,19 @@ fun NowPlayingScreen(
                                             modifier = Modifier.fillMaxSize(),
                                         )
                                     } else {
-                                        AmbientLyricLines(
-                                            lines = lyricsTranslation.displayedLyrics,
-                                            playhead = lyricsPlayhead,
-                                            loadingText = lyricsLoadingText,
-                                            lyricsUnavailable = lyricsUnavailable,
-                                            blurEnabled = ambientBlurEnabled,
-                                            modifier = Modifier
-                                                .align(Alignment.CenterStart)
-                                                .fillMaxWidth(),
+                                        PortraitArtworkCard(
+                                            artRequest = art.request,
+                                            artLoaded = art.loaded,
+                                            onArtState = art::onState,
+                                            canvas = canvas,
+                                            canvasRendered = canvasRendered,
+                                            isPlaying = isPlaying,
+                                            onCanvasRenderedChange = { canvasRendered = it },
+                                            onFrameCaptured = {
+                                                if (legacyMesh) canvasFrame = it
+                                            },
+                                            frameRefreshMs = if (legacyMesh) meshRefreshMs else null,
+                                            modifier = Modifier.fillMaxSize(),
                                         )
                                     }
                                     if (swipeHintShown) {
@@ -1618,9 +1670,8 @@ fun NowPlayingScreen(
                                                 },
                                         )
                                     }
-                                    // The nerd-stats line's new home: the foot of
-                                    // the ambient area, where the sleeve's bottom
-                                    // used to carry it.
+                                    // The nerd-stats line: the foot of the
+                                    // artwork area, where it has always sat.
                                     SleeveNerdStats(
                                         song = song,
                                         modifier = Modifier
@@ -1628,6 +1679,17 @@ fun NowPlayingScreen(
                                             .padding(bottom = 10.dp),
                                     )
                                 }
+                                Spacer(Modifier.height(14.dp))
+                                // The title block: the shared header
+                                // without its thumbnail — the card above
+                                // already shows the cover — and under
+                                // the artist the current lyric line.
+                                header(false)
+                                PlayerCurrentLyricLine(
+                                    lines = lyricsTranslation.displayedLyrics,
+                                    playhead = lyricsPlayhead,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
                             }
                         }
                     }

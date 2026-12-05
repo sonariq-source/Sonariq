@@ -109,6 +109,7 @@ import com.music.sonariq.data.listentogether.PartyMember
 import com.music.sonariq.data.settings.TrackAnalysisState
 import com.music.sonariq.data.settings.SmartAnalysis
 import com.music.sonariq.data.settings.TransitionMethod
+import com.music.sonariq.playback.smart.AiDjStyle
 import com.music.sonariq.data.settings.AudioQuality
 import com.music.sonariq.data.model.Song
 import java.util.Locale
@@ -430,15 +431,33 @@ internal fun SleeveNerdStats(song: Song, modifier: Modifier = Modifier) {
 @Composable
 private fun transitionDetailText(analysis: SmartAnalysis): String? {
     val method = analysis.transitionMethod ?: return null
-    val label = stringResource(
-        when (method) {
-            TransitionMethod.BEATMATCHED -> Res.string.transition_method_beatmatched
-            TransitionMethod.HARMONIC_BLEND -> Res.string.transition_method_harmonic
-            TransitionMethod.INSTRUMENTAL -> Res.string.transition_method_instrumental
-            TransitionMethod.AMBIENT -> Res.string.transition_method_ambient
-            TransitionMethod.STANDARD_CROSSFADE -> Res.string.transition_method_crossfade
-        },
-    )
+    val aiDjStyle = analysis.aiDjStyle
+    val label = if (aiDjStyle != null) {
+        stringResource(
+            Res.string.ai_dj_transition_format,
+            stringResource(
+                when (aiDjStyle) {
+                    AiDjStyle.BLEND -> Res.string.ai_dj_style_blend
+                    AiDjStyle.BEATMATCH_BLEND -> Res.string.ai_dj_style_beatmatch_blend
+                    AiDjStyle.CUT -> Res.string.ai_dj_style_cut
+                    AiDjStyle.ECHO_OUT -> Res.string.ai_dj_style_echo_out
+                    AiDjStyle.FILTER_SWEEP -> Res.string.ai_dj_style_filter_sweep
+                    AiDjStyle.BASS_SWAP -> Res.string.ai_dj_style_bass_swap
+                    AiDjStyle.DROP_SWAP -> Res.string.ai_dj_style_drop_swap
+                },
+            ),
+        )
+    } else {
+        stringResource(
+            when (method) {
+                TransitionMethod.BEATMATCHED -> Res.string.transition_method_beatmatched
+                TransitionMethod.HARMONIC_BLEND -> Res.string.transition_method_harmonic
+                TransitionMethod.INSTRUMENTAL -> Res.string.transition_method_instrumental
+                TransitionMethod.AMBIENT -> Res.string.transition_method_ambient
+                TransitionMethod.STANDARD_CROSSFADE -> Res.string.transition_method_crossfade
+            },
+        )
+    }
     val parts = mutableListOf(label)
     if (analysis.currentBpm > 0 && analysis.nextBpm > 0) {
         parts += stringResource(
@@ -517,7 +536,7 @@ internal fun TransportRow(
                 CircularProgressIndicator(
                     // SonariqLime, mirrored here because sharedUi cannot see
                     // the app module's theme.
-                    color = Color(0xFF1DB954),
+                    color = Color(0xFFFFFFFF),
                     strokeWidth = 3.dp,
                     modifier = Modifier.size(if (compact) 30.dp else 38.dp),
                 )
@@ -530,7 +549,7 @@ internal fun TransportRow(
                     modifier = Modifier
                         .size(80.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF1DB954)),
+                        .background(Color(0xFFFFFFFF)),
                     contentAlignment = Alignment.Center,
                 ) {
                     TransportGlyph(
@@ -540,7 +559,7 @@ internal fun TransportRow(
                         touchSize = 80.dp,
                         onClick = onPlayPause,
                         haptic = if (isPlaying) Haptic.Pause else Haptic.Resume,
-                        tint = Color(0xFF04140B),
+                        tint = Color(0xFF000000),
                     )
                 }
             }
@@ -634,7 +653,7 @@ internal fun AppleTransportRow(
                 CircularProgressIndicator(
                     // SonariqLime, mirrored here because sharedUi cannot see
                     // the app module's theme.
-                    color = Color(0xFF1DB954),
+                    color = Color(0xFFFFFFFF),
                     strokeWidth = 3.dp,
                     modifier = Modifier.size(if (compact) 30.dp else 38.dp),
                 )
@@ -647,7 +666,7 @@ internal fun AppleTransportRow(
                     modifier = Modifier
                         .size(playDisc)
                         .clip(CircleShape)
-                        .background(Color(0xFF1DB954)),
+                        .background(Color(0xFFFFFFFF)),
                     contentAlignment = Alignment.Center,
                 ) {
                     TransportGlyph(
@@ -657,7 +676,7 @@ internal fun AppleTransportRow(
                         touchSize = playDisc,
                         onClick = onPlayPause,
                         haptic = if (isPlaying) Haptic.Pause else Haptic.Resume,
-                        tint = Color(0xFF04140B),
+                        tint = Color(0xFF000000),
                     )
                 }
             }
@@ -726,7 +745,7 @@ private fun TransportVectorGlyph(
     val lastTap = remember { mutableLongStateOf(-tapWindowMs) }
     // SonariqLime, mirrored here because sharedUi cannot see the app module's
     // theme — the same stop the old pill's highlight used.
-    val tint = if (highlighted) Color(0xFF1DB954) else Color.White.copy(alpha = 0.92f)
+    val tint = if (highlighted) Color(0xFFFFFFFF) else Color.White.copy(alpha = 0.92f)
     Box(
         modifier = Modifier
             .size(touchSize)
