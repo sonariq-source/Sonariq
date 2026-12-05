@@ -5,9 +5,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -38,14 +40,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImagePainter
 import coil3.request.ImageRequest
 import com.music.sonariq.data.lyrics.LyricLine
 import com.music.sonariq.data.model.LikeStatus
@@ -57,8 +60,8 @@ import com.music.sonariq.ui.icons.SonariqIcons
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The reference player's chrome: the compact header, the page dots, the
- * ambient lyric lines and the bottom utility
+ * The reference player's chrome: the compact header, the portrait
+ * artwork card, the current lyric line and the bottom utility
  * row — the pieces the rebuilt Now Playing is composed from, in the
  * Emerald Living Sound material (see [GlassTokens]) rather than in the
  * reference's own colours, which belonged to its artwork.
@@ -267,65 +270,20 @@ internal fun ReferencePlayerHeader(
 }
 
 /**
- * The page dots under the header in player mode: one per page the
- * player's own state machine models — player, lyrics, queue — with the
- * current page lit. Tapping a dot goes to that page.
- */
-@Composable
-internal fun ReferencePageDots(
-    pageCount: Int,
-    activePage: Int,
-    onSelectPage: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(modifier = modifier) {
-        repeat(pageCount) { page ->
-            Box(
-                modifier = Modifier
-                    .size(20.dp)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) { onSelectPage(page) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (page == activePage) {
-                                Color.White
-                            } else {
-                                Color.White.copy(alpha = 0.30f)
-                            },
-                        ),
-                )
-            }
-            if (page < pageCount - 1) Spacer(Modifier.width(2.dp))
-        }
-    }
-}
-
-/**
- * The player mode's middle area: the lyric lines around the playing one,
- * rendered large, blurred and faint as ambience over the artwork
- * backdrop — the reference's blurred-line field, at the depth model's
- * own values with a floor of blur so even the current line reads as
- * atmosphere rather than as the lyrics panel.
+ * The one lyric line under the portrait player's artist: the line being
+ * sung right now, read off the same playhead the full lyrics panel
+ * reads, in a smaller muted voice under the title block.
  *
- * Purely decorative: nothing here takes a touch (no clickable, no
- * pointerInput), so the gestures on the area around it — swipe to skip,
- * double-tap to seek, tap for the visualizer — pass straight through to
- * the container the caller puts this in.
+ * Real timings only: the line is whichever the synced lines say is
+ * current, and where there is nothing synced to read — no lines yet, a
+ * plain-text set with no stamps, the run-up before the first line, an
+ * instrumental gap — the slot simply stays empty. Its height is held
+ * either way, so the seek bar below never jumps as lines come and go.
  */
 @Composable
-internal fun AmbientLyricLines(
+internal fun PlayerCurrentLyricLine(
     lines: List<LyricLine>,
     playhead: LyricPlayhead,
-    loadingText: String,
-    lyricsUnavailable: Boolean,
-    blurEnabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val isSynced = remember(lines) { lines.any { it.timeMs > 0L } }
@@ -334,54 +292,109 @@ internal fun AmbientLyricLines(
             if (!isSynced) -1 else lines.lineIndexAt(playhead.positionMs)
         }
     }
-    Column(modifier = modifier) {
-        if (lines.isEmpty()) {
+    val current = lines.getOrNull(activeIndex)
+        ?.takeUnless { it.isGap || it.text.isBlank() }
+    Box(
+        modifier = modifier.height(24.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        if (current != null) {
             Text(
-                text = if (lyricsUnavailable) {
-                    stringResource(Res.string.lyrics_not_available)
-                } else {
-                    loadingText
-                },
-                style = MaterialTheme.typography.titleMedium,
-                color = Color.White.copy(alpha = 0.40f),
-                maxLines = 2,
+                text = current.text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.55f),
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            return@Column
         }
-        val centre = if (activeIndex >= 0) activeIndex else 0
-        val from = (centre - 1).coerceAtLeast(0)
-        val to = (centre + 3).coerceAtMost(lines.size)
-        for (index in from until to) {
-            val line = lines[index]
-            if (line.isGap) continue
-            val depth = LyricDepth.forDistance(index - centre)
-            // Ambience, not reading: even the playing line stays faint,
-            // and every line carries at least a breath of blur.
-            val blurDp = if (blurEnabled) {
-                maxOf(depth.blurDp, if (index == centre) 3f else 5f)
-            } else {
-                0f
-            }
-            Text(
-                text = line.text,
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontWeight = FontWeight.ExtraBold,
-                ),
-                color = Color.White,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+    }
+}
+
+/**
+ * The portrait player page's artwork: one large square card, the cover
+ * edge to edge inside it, and over the still cover the track's animated
+ * clip where there is one — the same arrangement the landscape sleeve
+ * uses, so the clip is presented in the card rather than as a backdrop.
+ *
+ * The card is as large as the area it is given allows a square to be:
+ * the smaller of the area's width and height, centred at its top. It
+ * draws from the screen's own [artRequest] rather than a request of its
+ * own, so it shares the player's bitmap, retries and loaded state.
+ */
+@Composable
+internal fun PortraitArtworkCard(
+    artRequest: ImageRequest,
+    artLoaded: Boolean,
+    onArtState: (AsyncImagePainter.State) -> Unit,
+    canvas: CanvasArtwork?,
+    canvasRendered: Boolean,
+    isPlaying: Boolean,
+    onCanvasRenderedChange: (Boolean) -> Unit,
+    /** A frame off a playing clip, for the legacy mesh backdrop's palette. */
+    onFrameCaptured: (ImageBitmap) -> Unit,
+    /** How often that frame is taken; null takes none. */
+    frameRefreshMs: Long?,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val side = minOf(maxWidth, maxHeight)
+        val casts = artLoaded || canvasRendered
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .size(side),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
                 modifier = Modifier
-                    .padding(vertical = 10.dp)
-                    .alpha((depth.alpha * 0.5f).coerceAtMost(0.5f))
-                    .then(
-                        if (blurDp > 0f) {
-                            Modifier.blur(blurDp.dp, BlurredEdgeTreatment.Unbounded)
-                        } else {
-                            Modifier
-                        },
-                    ),
-            )
+                    .fillMaxSize()
+                    // The landscape sleeve's treatment, at card scale: a
+                    // soft shadow once there is a picture to cast it, the
+                    // hero shape clipping the cover edge to edge.
+                    .graphicsLayer {
+                        shadowElevation = if (casts) 14.dp.toPx() else 0f
+                        shape = GlassTokens.heroShape
+                        clip = casts
+                    }
+                    .graphicsLayer {
+                        shape = GlassTokens.heroShape
+                        clip = true
+                    }
+                    .background(Color.Black.copy(alpha = 0.18f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (!artLoaded && !canvasRendered) {
+                    Icon(
+                        imageVector = SonariqIcons.MusicNote,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.35f),
+                        modifier = Modifier.fillMaxSize(0.36f),
+                    )
+                }
+                // The cover travels on a track change, like every other
+                // drawing of it — see [SlidingArtworkImage].
+                SlidingArtworkImage(
+                    request = artRequest,
+                    onState = onArtState,
+                    // Not drawn under a clip that got there first — the
+                    // landscape sleeve's guard against TextureView
+                    // stacking, for the same reason.
+                    layerModifier = Modifier.drawWithContent {
+                        if (artLoaded || !canvasRendered) drawContent()
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+                canvas?.let { clip ->
+                    CanvasArtworkPlayer(
+                        canvas = clip,
+                        isPlaying = isPlaying,
+                        onRenderedChanged = onCanvasRenderedChange,
+                        onFrameCaptured = onFrameCaptured,
+                        refreshFrameEveryMs = frameRefreshMs,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
         }
     }
 }
