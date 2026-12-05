@@ -1744,4 +1744,13 @@
     <string name="app_log_empty">Сбоев не записано. Когда приложение неожиданно закрывается, сведения остаются здесь.</string>
     <string name="app_log_clear">Очистить журнал</string>
     <!-- Wrapped BETA17: trading cards, crate, status, place, receipts, party -->
+
+    <string name="performance_mode">Режим производительности</string>
+    <string name="performance_mode_subtitle">Автоматически адаптирует эффекты и фоновую работу к этому устройству</string>
+    <string name="perf_mode_auto">Авто</string>
+    <string name="perf_mode_auto_subtitle">Облегчённый на слабых устройствах, полное качество на мощных</string>
+    <string name="perf_mode_full">Полный</string>
+    <string name="perf_mode_full_subtitle">Всегда полное качество, на любом устройстве</string>
+    <string name="perf_mode_lite">Облегчённый</string>
+    <string name="perf_mode_lite_subtitle">Более лёгкие эффекты, меньшие кэши изображений, меньше фоновой работы</string>
 </resources>

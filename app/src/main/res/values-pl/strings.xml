@@ -1751,4 +1751,13 @@
     <string name="app_log_empty">Brak zapisanych awarii. Gdy aplikacja zamknie się niespodziewanie, szczegóły zostaną tutaj.</string>
     <string name="app_log_clear">Wyczyść dziennik</string>
     <!-- Wrapped BETA17: trading cards, crate, status, place, receipts, party -->
+
+    <string name="performance_mode">Tryb wydajności</string>
+    <string name="performance_mode_subtitle">Automatycznie dopasowuje efekty i pracę w tle do tego urządzenia</string>
+    <string name="perf_mode_auto">Automatyczny</string>
+    <string name="perf_mode_auto_subtitle">Lżejszy na słabszych urządzeniach, pełna jakość na mocniejszych</string>
+    <string name="perf_mode_full">Pełny</string>
+    <string name="perf_mode_full_subtitle">Zawsze pełna jakość, na każdym urządzeniu</string>
+    <string name="perf_mode_lite">Lekki</string>
+    <string name="perf_mode_lite_subtitle">Lżejsze efekty, mniejsze pamięci podręczne obrazów, mniej pracy w tle</string>
 </resources>

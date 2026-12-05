@@ -1695,4 +1695,13 @@
     <string name="app_log_empty">ไม่มีข้อขัดข้องที่บันทึกไว้ เมื่อแอปปิดโดยไม่คาดคิด รายละเอียดจะถูกเก็บไว้ที่นี่</string>
     <string name="app_log_clear">ล้างบันทึก</string>
     <!-- Wrapped BETA17: trading cards, crate, status, place, receipts, party -->
+
+    <string name="performance_mode">โหมดประสิทธิภาพ</string>
+    <string name="performance_mode_subtitle">ปรับเอฟเฟกต์และงานเบื้องหลังให้เหมาะกับอุปกรณ์นี้โดยอัตโนมัติ</string>
+    <string name="perf_mode_auto">อัตโนมัติ</string>
+    <string name="perf_mode_auto_subtitle">เบาลงบนอุปกรณ์ที่ช้ากว่า คุณภาพเต็มบนอุปกรณ์ที่แรงกว่า</string>
+    <string name="perf_mode_full">เต็ม</string>
+    <string name="perf_mode_full_subtitle">คุณภาพเต็มเสมอ บนทุกอุปกรณ์</string>
+    <string name="perf_mode_lite">เบา</string>
+    <string name="perf_mode_lite_subtitle">เอฟเฟกต์เบากว่า แคชรูปภาพเล็กลง งานเบื้องหลังน้อยลง</string>
 </resources>

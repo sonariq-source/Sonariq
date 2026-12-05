@@ -1531,4 +1531,13 @@
     <string name="app_log_empty">No crashes recorded. When the app closes unexpectedly, the details are kept here.</string>
     <string name="app_log_clear">Clear log</string>
     <!-- Wrapped BETA17: trading cards, crate, status, place, receipts, party -->
+
+    <string name="performance_mode">Performance mode</string>
+    <string name="performance_mode_subtitle">Auto adapts effects and background work to this device</string>
+    <string name="perf_mode_auto">Auto</string>
+    <string name="perf_mode_auto_subtitle">Lite on weaker devices, full quality on stronger ones</string>
+    <string name="perf_mode_full">Full</string>
+    <string name="perf_mode_full_subtitle">Always full quality, on every device</string>
+    <string name="perf_mode_lite">Lite</string>
+    <string name="perf_mode_lite_subtitle">Lighter effects, smaller image caches, less background work</string>
 </resources>

@@ -1713,4 +1713,13 @@
     <string name="app_log_empty">Aucun plantage enregistré. Quand l\'app se ferme de façon inattendue, les détails restent ici.</string>
     <string name="app_log_clear">Effacer le journal</string>
     <!-- Wrapped BETA17: trading cards, crate, status, place, receipts, party -->
+
+    <string name="performance_mode">Mode de performance</string>
+    <string name="performance_mode_subtitle">Adapte automatiquement les effets et le travail en arrière-plan à cet appareil</string>
+    <string name="perf_mode_auto">Automatique</string>
+    <string name="perf_mode_auto_subtitle">Réduit sur les appareils plus faibles, qualité complète sur les plus puissants</string>
+    <string name="perf_mode_full">Complet</string>
+    <string name="perf_mode_full_subtitle">Toujours la qualité complète, sur tout appareil</string>
+    <string name="perf_mode_lite">Réduit</string>
+    <string name="perf_mode_lite_subtitle">Effets plus légers, caches d\'images plus petits, moins de travail en arrière-plan</string>
 </resources>

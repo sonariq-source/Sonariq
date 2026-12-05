@@ -1689,4 +1689,13 @@
     <string name="app_log_empty">Tidak ada crash tercatat. Saat aplikasi tertutup tak terduga, detailnya disimpan di sini.</string>
     <string name="app_log_clear">Hapus log</string>
     <!-- Wrapped BETA17: trading cards, crate, status, place, receipts, party -->
+
+    <string name="performance_mode">Mode performa</string>
+    <string name="performance_mode_subtitle">Menyesuaikan efek dan pekerjaan latar otomatis ke perangkat ini</string>
+    <string name="perf_mode_auto">Otomatis</string>
+    <string name="perf_mode_auto_subtitle">Ringan di perangkat lemah, kualitas penuh di perangkat kuat</string>
+    <string name="perf_mode_full">Penuh</string>
+    <string name="perf_mode_full_subtitle">Selalu kualitas penuh, di perangkat apa pun</string>
+    <string name="perf_mode_lite">Ringan</string>
+    <string name="perf_mode_lite_subtitle">Efek lebih ringan, cache gambar lebih kecil, pekerjaan latar lebih sedikit</string>
 </resources>

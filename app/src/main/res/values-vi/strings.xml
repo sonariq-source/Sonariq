@@ -1628,4 +1628,13 @@
     <string name="app_log_empty">Chưa ghi sự cố nào. Khi ứng dụng đóng bất ngờ, chi tiết sẽ được giữ tại đây.</string>
     <string name="app_log_clear">Xóa nhật ký</string>
     <!-- Wrapped BETA17: trading cards, crate, status, place, receipts, party -->
+
+    <string name="performance_mode">Chế độ hiệu năng</string>
+    <string name="performance_mode_subtitle">Tự động điều chỉnh hiệu ứng và công việc nền cho thiết bị này</string>
+    <string name="perf_mode_auto">Tự động</string>
+    <string name="perf_mode_auto_subtitle">Nhẹ trên thiết bị yếu, chất lượng đầy đủ trên thiết bị mạnh</string>
+    <string name="perf_mode_full">Đầy đủ</string>
+    <string name="perf_mode_full_subtitle">Luôn chất lượng đầy đủ, trên mọi thiết bị</string>
+    <string name="perf_mode_lite">Nhẹ</string>
+    <string name="perf_mode_lite_subtitle">Hiệu ứng nhẹ hơn, bộ nhớ đệm hình ảnh nhỏ hơn, ít công việc nền hơn</string>
 </resources>

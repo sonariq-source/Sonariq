@@ -85,8 +85,8 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val meteredConnection get() = AppSettings.meteredConnection
         override val preferUsbDac get() = AppSettings.preferUsbDac
         override val prioritizeSpotifyCanvas get() = AppSettings.prioritizeSpotifyCanvas
-        override val reduceAnimation get() = AppSettings.reduceAnimation
-        override val reduceDynamicBlur get() = AppSettings.reduceDynamicBlur
+        override val reduceAnimation get() = AppSettings.effectiveReduceAnimation
+        override val reduceDynamicBlur get() = AppSettings.effectiveReduceDynamicBlur
         override val showNerdStats get() = AppSettings.showNerdStats
         override val smartAnalysis get() = AppSettings.smartAnalysis
         override val smartFadeEnabled get() = AppSettings.smartFadeEnabled

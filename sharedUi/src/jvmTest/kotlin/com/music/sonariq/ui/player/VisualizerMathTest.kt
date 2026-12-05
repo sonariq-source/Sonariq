@@ -186,4 +186,40 @@ class VisualizerMathTest {
         assertEquals(VisualizerStyle.SPECTRUM, VisualizerStyle.fromPersistedName(""))
         assertEquals(VisualizerStyle.SPECTRUM, VisualizerStyle.fromPersistedName("bars"))
     }
+
+    // ---- in-place variants (buffer reuse) ----
+
+    @Test
+    fun `in-place fft matches the allocating version`() {
+        val fft = ByteArray(64) { (it * 37 % 251 - 125).toByte() }
+        val expected = fftToBarMagnitudes(fft, 24)
+        val out = FloatArray(24) { 99f }
+        fftToBarMagnitudesInto(fft, out)
+        for (i in expected.indices) assertEquals(expected[i], out[i], 0.0001f)
+    }
+
+    @Test
+    fun `in-place waveform matches the allocating version`() {
+        val wave = ByteArray(1024) { (it * 13 % 256).toByte() }
+        val expected = waveformToAmplitudes(wave, 120)
+        val out = FloatArray(120) { 99f }
+        waveformToAmplitudesInto(wave, out)
+        for (i in expected.indices) assertEquals(expected[i], out[i], 0.0001f)
+    }
+
+    @Test
+    fun `in-place intensity matches the allocating version`() {
+        val values = floatArrayOf(0f, 0.25f, 0.5f, 1f, 2f)
+        val expected = applyVisualizerIntensity(values, 1.5f)
+        val out = values.copyOf()
+        applyVisualizerIntensityInPlace(out, 1.5f)
+        for (i in expected.indices) assertEquals(expected[i], out[i], 0.0001f)
+    }
+
+    @Test
+    fun `in-place fft clears a dirty buffer for silent captures`() {
+        val out = FloatArray(8) { 1f }
+        fftToBarMagnitudesInto(ByteArray(0), out)
+        assertTrue(out.all { it == 0f })
+    }
 }

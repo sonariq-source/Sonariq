@@ -940,6 +940,10 @@ class PlaybackService : MediaLibraryService() {
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            // Background work that must not compete with playback reads
+            // this (see PlaybackActivity): lyrics warmup and prefetch and
+            // background AI measurement defer while it holds.
+            PlaybackActivity.isPlaying = isPlaying
             // The player this fired on, which is by definition the one the
             // session is currently pointed at.
             val exoPlayer = player ?: return

@@ -1684,4 +1684,13 @@
     <string name="app_log_empty">No hay fallos registrados. Cuando la app se cierra inesperadamente, los detalles quedan aquí.</string>
     <string name="app_log_clear">Borrar registro</string>
     <!-- Wrapped BETA17: trading cards, crate, status, place, receipts, party -->
+
+    <string name="performance_mode">Modo de rendimiento</string>
+    <string name="performance_mode_subtitle">Adapta automáticamente los efectos y el trabajo en segundo plano a este dispositivo</string>
+    <string name="perf_mode_auto">Automático</string>
+    <string name="perf_mode_auto_subtitle">Reducido en dispositivos más débiles, calidad completa en los más potentes</string>
+    <string name="perf_mode_full">Completo</string>
+    <string name="perf_mode_full_subtitle">Siempre calidad completa, en cualquier dispositivo</string>
+    <string name="perf_mode_lite">Reducido</string>
+    <string name="perf_mode_lite_subtitle">Efectos más ligeros, cachés de imágenes más pequeñas, menos trabajo en segundo plano</string>
 </resources>

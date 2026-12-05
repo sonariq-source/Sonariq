@@ -28,7 +28,10 @@ import com.music.sonariq.data.lyrics.lyricTiming
 import com.music.sonariq.data.lyrics.toEnhancedLrc
 import com.music.sonariq.data.lyrics.toLrc
 import com.music.sonariq.data.settings.AppSettings
+import com.music.sonariq.data.settings.shouldDeferBackgroundWork
+import com.music.sonariq.playback.PlaybackActivity
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -341,6 +344,36 @@ object AiWordSync {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    /** How often a deferred background job re-checks the foreground. */
+    private const val BACKGROUND_DEFER_POLL_MS = 15_000L
+
+    /**
+     * The longest a background job waits for the foreground to go idle
+     * before it runs anyway: deferral is a courtesy to playback and to the
+     * listener's hands, not a starvation sentence — the daily warmup's
+     * offers still land the same day.
+     */
+    private const val BACKGROUND_DEFER_MAX_MS = 10 * 60_000L
+
+    /**
+     * Waits while the foreground owns the device — music playing or the
+     * listener interacting — up to [BACKGROUND_DEFER_MAX_MS]. Only
+     * background offers (immediate = false) wait: the playing track's own
+     * measurement is work the listener is waiting on and never defers.
+     */
+    private suspend fun awaitForegroundIdle() {
+        var waitedMs = 0L
+        while (
+            shouldDeferBackgroundWork(
+                isPlaying = PlaybackActivity.isPlaying,
+                userInteracting = PlaybackActivity.userInteracting(),
+            ) && waitedMs < BACKGROUND_DEFER_MAX_MS
+        ) {
+            delay(BACKGROUND_DEFER_POLL_MS)
+            waitedMs += BACKGROUND_DEFER_POLL_MS
+        }
+    }
+
     /** Video ids with a job running, so a track is only ever measured once at a time. */
     private val inFlight: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
@@ -408,6 +441,7 @@ object AiWordSync {
         if (!inFlight.add(videoId)) return
         scope.launch {
             try {
+                if (!immediate) awaitForegroundIdle()
                 runAlign(context, videoId, title, artist, durationMs, isrc, localAudio, key, onAligned)
             } catch (e: CancellationException) {
                 throw e
@@ -472,6 +506,7 @@ object AiWordSync {
         if (!inFlight.add(videoId)) return
         scope.launch {
             try {
+                if (!immediate) awaitForegroundIdle()
                 runTranscribe(context, videoId, durationMs, isrc, localAudio, key, onTranscribed)
             } catch (e: CancellationException) {
                 throw e

@@ -94,6 +94,54 @@ fun applyVisualizerIntensity(values: FloatArray, intensity: Float): FloatArray {
 }
 
 /**
+ * [fftToBarMagnitudes] writing into a caller-owned [out] array instead of
+ * allocating one. The live visualizer runs this per capture frame, and a
+ * fresh array per frame is garbage the collector has to chase while music
+ * plays; the caller keeps one buffer across frames and reuses it. The
+ * numbers are identical to the allocating version.
+ */
+fun fftToBarMagnitudesInto(fft: ByteArray, out: FloatArray) {
+    require(out.isNotEmpty()) { "barCount must be positive" }
+    out.fill(0f)
+    val bins = fft.size / 2 - 1
+    if (bins <= 0) return
+    val fullScale = hypot(127.0, 127.0).toFloat()
+    for (k in 1..bins) {
+        val re = fft[2 * k].toInt()
+        val im = fft[2 * k + 1].toInt()
+        val magnitude = hypot(re.toDouble(), im.toDouble()).toFloat() / fullScale
+        val bar = binToBar(k, bins, out.size)
+        if (magnitude > out[bar]) out[bar] = magnitude
+    }
+    for (i in out.indices) out[i] = sqrt(out[i]).coerceIn(0f, 1f)
+}
+
+/** [waveformToAmplitudes] writing into a caller-owned [out] array; see [fftToBarMagnitudesInto]. */
+fun waveformToAmplitudesInto(waveform: ByteArray, out: FloatArray) {
+    require(out.isNotEmpty()) { "sampleCount must be positive" }
+    out.fill(0f)
+    if (waveform.isEmpty()) return
+    val sampleCount = out.size
+    for (i in 0 until sampleCount) {
+        val from = (i.toLong() * waveform.size / sampleCount).toInt()
+        val to = ((i + 1).toLong() * waveform.size / sampleCount)
+            .toInt()
+            .coerceIn(from + 1, waveform.size)
+        var sum = 0
+        for (j in from until to) sum += waveform[j].toInt() and 0xFF
+        val mean = sum.toFloat() / (to - from)
+        out[i] = ((mean - 128f) / 128f).coerceIn(-1f, 1f)
+    }
+}
+
+/** [applyVisualizerIntensity] in place on [values]; see [fftToBarMagnitudesInto]. */
+fun applyVisualizerIntensityInPlace(values: FloatArray, intensity: Float) {
+    for (i in values.indices) {
+        values[i] = (values[i] * intensity).coerceIn(0f, 1f)
+    }
+}
+
+/**
  * One-pole smoothing between capture frames: rises fast ([attack]) so
  * beats land, falls slow ([release]) so the bars decay instead of
  * flickering. Writes into [previous] and returns it — the caller keeps one

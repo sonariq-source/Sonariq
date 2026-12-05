@@ -54,6 +54,19 @@ class LyricsWarmupWorker(
             Log.d(TAG, "lyrics warmup: feature off, nothing to do")
             return Result.success()
         }
+        // Deferrable background work: if the listener is playing music or
+        // actively using the app right now, hand the run back to
+        // WorkManager, whose backoff reschedules it for a quieter moment
+        // instead of competing with the foreground.
+        if (
+            com.music.sonariq.data.settings.shouldDeferBackgroundWork(
+                isPlaying = com.music.sonariq.playback.PlaybackActivity.isPlaying,
+                userInteracting = com.music.sonariq.playback.PlaybackActivity.userInteracting(),
+            )
+        ) {
+            Log.d(TAG, "lyrics warmup: foreground active, deferring to a later run")
+            return Result.retry()
+        }
         val sources = AppSettings.lyricsSources.value
         if (sources.isEmpty()) {
             Log.d(TAG, "lyrics warmup: no sources enabled, nothing to do")

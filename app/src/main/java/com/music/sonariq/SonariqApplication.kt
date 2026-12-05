@@ -215,18 +215,31 @@ class SonariqApplication : Application(), SingletonImageLoader.Factory {
             }
             .memoryCache {
                 MemoryCache.Builder()
-                    .maxSizePercent(context, 0.20)
+                    .maxSizePercent(
+                        context,
+                        com.music.sonariq.data.settings.imageMemoryCachePercent(
+                            AppSettings.litePerformanceActive.value,
+                        ),
+                    )
                     .build()
             }
             .diskCache {
                 DiskCache.Builder()
                     .directory(cacheDir.resolve("image_cache"))
-                    .maxSizeBytes(100L * 1024 * 1024)
+                    .maxSizeBytes(
+                        com.music.sonariq.data.settings.imageDiskCacheBytes(
+                            AppSettings.litePerformanceActive.value,
+                        ),
+                    )
                     .build()
             }
             // Covers arriving with a hard cut read as the list flickering as
             // it scrolls; a short fade reads as them developing.
-            .crossfade(200)
+            .crossfade(
+                com.music.sonariq.data.settings.artworkCrossfadeMs(
+                    AppSettings.litePerformanceActive.value,
+                ),
+            )
             .build()
 
     private fun initLastfm() {

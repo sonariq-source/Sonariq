@@ -1690,4 +1690,13 @@
     <string name="app_log_empty">クラッシュは記録されていません。アプリが予期せず終了すると、詳細がここに残ります。</string>
     <string name="app_log_clear">ログを消去</string>
     <!-- Wrapped BETA17: trading cards, crate, status, place, receipts, party -->
+
+    <string name="performance_mode">パフォーマンスモード</string>
+    <string name="performance_mode_subtitle">このデバイスに合わせて効果とバックグラウンド処理を自動調整します</string>
+    <string name="perf_mode_auto">自動</string>
+    <string name="perf_mode_auto_subtitle">性能の低いデバイスでは軽量に、高いデバイスではフル品質に</string>
+    <string name="perf_mode_full">フル</string>
+    <string name="perf_mode_full_subtitle">すべてのデバイスで常にフル品質</string>
+    <string name="perf_mode_lite">ライト</string>
+    <string name="perf_mode_lite_subtitle">軽い効果、小さな画像キャッシュ、少ないバックグラウンド処理</string>
 </resources>

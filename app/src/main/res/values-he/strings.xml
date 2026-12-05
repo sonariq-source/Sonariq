@@ -1716,4 +1716,13 @@
     <string name="app_log_empty">לא נרשמו קריסות. כשהאפליקציה נסגרת באופן בלתי צפוי, הפרטים נשמרים כאן.</string>
     <string name="app_log_clear">ניקוי היומן</string>
     <!-- Wrapped BETA17: trading cards, crate, status, place, receipts, party -->
+
+    <string name="performance_mode">מצב ביצועים</string>
+    <string name="performance_mode_subtitle">מתאים אוטומטית אפקטים ועבודת רקע למכשיר זה</string>
+    <string name="perf_mode_auto">אוטומטי</string>
+    <string name="perf_mode_auto_subtitle">מופחת במכשירים חלשים יותר, איכות מלאה בחזקים יותר</string>
+    <string name="perf_mode_full">מלא</string>
+    <string name="perf_mode_full_subtitle">תמיד איכות מלאה, בכל מכשיר</string>
+    <string name="perf_mode_lite">מופחת</string>
+    <string name="perf_mode_lite_subtitle">אפקטים קלים יותר, מטמוני תמונות קטנים יותר, פחות עבודת רקע</string>
 </resources>

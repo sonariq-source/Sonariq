@@ -1712,4 +1712,13 @@
     <string name="app_log_empty">Keine Abstürze aufgezeichnet. Wenn die App unerwartet schließt, bleiben die Details hier.</string>
     <string name="app_log_clear">Protokoll leeren</string>
     <!-- Wrapped BETA17: trading cards, crate, status, place, receipts, party -->
+
+    <string name="performance_mode">Leistungsmodus</string>
+    <string name="performance_mode_subtitle">Passt Effekte und Hintergrundarbeit automatisch an dieses Gerät an</string>
+    <string name="perf_mode_auto">Automatisch</string>
+    <string name="perf_mode_auto_subtitle">Reduziert auf schwächeren Geräten, volle Qualität auf stärkeren</string>
+    <string name="perf_mode_full">Voll</string>
+    <string name="perf_mode_full_subtitle">Immer volle Qualität, auf jedem Gerät</string>
+    <string name="perf_mode_lite">Reduziert</string>
+    <string name="perf_mode_lite_subtitle">Leichtere Effekte, kleinere Bild-Caches, weniger Hintergrundarbeit</string>
 </resources>

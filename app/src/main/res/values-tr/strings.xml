@@ -1669,4 +1669,13 @@
     <string name="app_log_empty">Kaydedilen çökme yok. Uygulama beklenmedik şekilde kapanırsa ayrıntılar burada tutulur.</string>
     <string name="app_log_clear">Günlüğü temizle</string>
     <!-- Wrapped BETA17: trading cards, crate, status, place, receipts, party -->
+
+    <string name="performance_mode">Performans modu</string>
+    <string name="performance_mode_subtitle">Efektleri ve arka plan çalışmasını bu cihaza otomatik uyarlar</string>
+    <string name="perf_mode_auto">Otomatik</string>
+    <string name="perf_mode_auto_subtitle">Zayıf cihazlarda hafif, güçlülerde tam kalite</string>
+    <string name="perf_mode_full">Tam</string>
+    <string name="perf_mode_full_subtitle">Her cihazda her zaman tam kalite</string>
+    <string name="perf_mode_lite">Hafif</string>
+    <string name="perf_mode_lite_subtitle">Daha hafif efektler, daha küçük resim önbellekleri, daha az arka plan çalışması</string>
 </resources>
