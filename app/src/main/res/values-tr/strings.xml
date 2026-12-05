@@ -1379,9 +1379,6 @@
     <string name="visualizer_style_waveform">Waveform</string>
     <string name="week_of">Week of %1$s</string>
     <string name="accent_amber">Violet</string>
-    <string name="accent_pine">Çam</string>
-    <string name="accent_cranberry">Kızılcık</string>
-    <string name="accent_gold">Altın</string>
     <string name="accent_emerald">Kelp</string>
     <string name="accent_green">Anemone</string>
     <string name="accent_lime">Amber</string>
@@ -1621,7 +1618,6 @@
     <string name="live_theme_subtitle">Ana sayfa ve Şimdi Çalınan arkasında animasyonlu arka plan</string>
     <string name="live_theme_off">Kapalı</string>
     <string name="live_theme_smoke">Duman</string>
-    <string name="live_theme_snow">Kar</string>
     <string name="live_theme_sakura">Sakura</string>
     <string name="live_theme_aurora">Aurora</string>
     <string name="live_theme_rain">Yağmur</string>

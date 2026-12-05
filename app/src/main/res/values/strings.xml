@@ -369,9 +369,6 @@
     <string name="show_nerd_stats_subtitle">Codec, bitrate and sample rate on the player</string>
     <string name="theme">Theme</string>
     <string name="accent_amber">Violet</string>
-    <string name="accent_pine">Pine</string>
-    <string name="accent_cranberry">Cranberry</string>
-    <string name="accent_gold">Gold</string>
     <string name="accent_emerald">Kelp</string>
     <string name="accent_green">Anemone</string>
     <string name="accent_lime">Amber</string>
@@ -1518,7 +1515,6 @@
     <string name="live_theme_subtitle">Animated background behind Home and Now Playing</string>
     <string name="live_theme_off">Off</string>
     <string name="live_theme_smoke">Smoke</string>
-    <string name="live_theme_snow">Snow</string>
     <string name="live_theme_sakura">Sakura</string>
     <string name="live_theme_aurora">Aurora</string>
     <string name="live_theme_rain">Rain</string>

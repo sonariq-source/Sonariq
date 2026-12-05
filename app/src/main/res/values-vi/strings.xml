@@ -1338,9 +1338,6 @@
     <string name="visualizer_style_waveform">Waveform</string>
     <string name="week_of">Week of %1$s</string>
     <string name="accent_amber">Violet</string>
-    <string name="accent_pine">Thông</string>
-    <string name="accent_cranberry">Nam việt quất</string>
-    <string name="accent_gold">Vàng</string>
     <string name="accent_emerald">Kelp</string>
     <string name="accent_green">Anemone</string>
     <string name="accent_lime">Amber</string>
@@ -1580,7 +1577,6 @@
     <string name="live_theme_subtitle">Nền động phía sau Trang chủ và Đang phát</string>
     <string name="live_theme_off">Tắt</string>
     <string name="live_theme_smoke">Khói</string>
-    <string name="live_theme_snow">Tuyết</string>
     <string name="live_theme_sakura">Anh đào</string>
     <string name="live_theme_aurora">Cực quang</string>
     <string name="live_theme_rain">Mưa</string>

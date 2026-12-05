@@ -1399,9 +1399,6 @@
     <string name="visualizer_style_waveform">Waveform</string>
     <string name="week_of">Week of %1$s</string>
     <string name="accent_amber">Violet</string>
-    <string name="accent_pine">松树</string>
-    <string name="accent_cranberry">蔓越莓</string>
-    <string name="accent_gold">金色</string>
     <string name="accent_emerald">Kelp</string>
     <string name="accent_green">Anemone</string>
     <string name="accent_lime">Amber</string>
@@ -1641,7 +1638,6 @@
     <string name="live_theme_subtitle">主页和正在播放背后的动态背景</string>
     <string name="live_theme_off">关闭</string>
     <string name="live_theme_smoke">烟雾</string>
-    <string name="live_theme_snow">雪</string>
     <string name="live_theme_sakura">樱花</string>
     <string name="live_theme_aurora">极光</string>
     <string name="live_theme_rain">雨</string>

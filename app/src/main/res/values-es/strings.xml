@@ -1394,9 +1394,6 @@
     <string name="visualizer_style_waveform">Waveform</string>
     <string name="week_of">Week of %1$s</string>
     <string name="accent_amber">Violet</string>
-    <string name="accent_pine">Pino</string>
-    <string name="accent_cranberry">Arándano rojo</string>
-    <string name="accent_gold">Oro</string>
     <string name="accent_emerald">Kelp</string>
     <string name="accent_green">Anemone</string>
     <string name="accent_lime">Amber</string>
@@ -1636,7 +1633,6 @@
     <string name="live_theme_subtitle">Fondo animado detrás de Inicio y Reproduciendo</string>
     <string name="live_theme_off">Desactivado</string>
     <string name="live_theme_smoke">Humo</string>
-    <string name="live_theme_snow">Nieve</string>
     <string name="live_theme_sakura">Sakura</string>
     <string name="live_theme_aurora">Aurora</string>
     <string name="live_theme_rain">Lluvia</string>

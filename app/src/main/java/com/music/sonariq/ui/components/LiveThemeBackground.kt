@@ -25,18 +25,12 @@ import kotlinx.coroutines.delay
  * and a particle budget fixed by the theme itself (see [LiveTheme.particleCap]).
  *
  * The clock is a float read only inside the draw block, so a tick invalidates
- * this canvas and nothing else — the same arrangement as the December
- * snowfall this generalises. The loop idles while the app is not resumed
+ * this canvas and nothing else. The loop idles while the app is not resumed
  * (backgrounded or screen off), and callers never compose it at all under
  * reduced motion or on a television.
  */
 @Composable
 fun LiveThemeBackground(theme: LiveTheme, modifier: Modifier = Modifier) {
-    // Monochrome structure (beta18): coloured live themes are inactive —
-    // only the white Snow theme may still render. Every other stored
-    // choice draws nothing until a future structure restores them. The
-    // picker is hidden in Settings; the themes themselves are kept.
-    if (theme != LiveTheme.SNOW) return
     if (theme == LiveTheme.OFF) return
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val particles = remember(theme) {
@@ -66,20 +60,28 @@ fun LiveThemeBackground(theme: LiveTheme, modifier: Modifier = Modifier) {
             }
         }
     }
-    val tint = remember(theme) { Color(theme.tintArgb.toInt()) }
+    // The app's monochrome structure: every theme renders, but in greys —
+    // each theme's own tint is desaturated to its luminance, so the themes
+    // still differ in brightness and motion, never in colour.
+    val tint = remember(theme) { Color(theme.tintArgb.toInt()).desaturated() }
     Canvas(modifier) {
         val t = timeSec
         when (theme) {
-            LiveTheme.SNOW -> drawFalling(t, particles, tint, speedScale = 0.05f, asStreaks = false, sway = 10f)
             LiveTheme.RAIN -> drawFalling(t, particles, tint, speedScale = 0.9f, asStreaks = true, sway = 0f)
             LiveTheme.SAKURA -> drawFalling(t, particles, tint, speedScale = 0.035f, asStreaks = false, sway = 26f)
             LiveTheme.SMOKE -> drawSmoke(t, particles, tint)
             LiveTheme.STARRY -> drawStarry(t, particles, tint)
-            LiveTheme.AURORA -> drawGradientMotion(t, tint, secondary = Color(0xFF7A5CFF))
-            LiveTheme.NEON -> drawGradientMotion(t, tint, secondary = Color(0xFF00E5FF))
+            LiveTheme.AURORA -> drawGradientMotion(t, tint, secondary = Color(0xFF7A5CFF).desaturated())
+            LiveTheme.NEON -> drawGradientMotion(t, tint, secondary = Color(0xFF00E5FF).desaturated())
             LiveTheme.OFF -> Unit
         }
     }
+}
+
+/** This colour with its hue removed: the same lightness, as a plain grey. */
+private fun Color.desaturated(): Color {
+    val grey = luminance()
+    return Color(grey, grey, grey, alpha)
 }
 
 private data class LiveParticle(

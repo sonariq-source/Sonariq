@@ -1422,9 +1422,6 @@
     <string name="visualizer_style_waveform">Waveform</string>
     <string name="week_of">Week of %1$s</string>
     <string name="accent_amber">Violet</string>
-    <string name="accent_pine">चीड़</string>
-    <string name="accent_cranberry">क्रैनबेरी</string>
-    <string name="accent_gold">सोना</string>
     <string name="accent_emerald">Kelp</string>
     <string name="accent_green">Anemone</string>
     <string name="accent_lime">Amber</string>
@@ -1664,7 +1661,6 @@
     <string name="live_theme_subtitle">होम और Now Playing के पीछे एनिमेटेड पृष्ठभूमि</string>
     <string name="live_theme_off">बंद</string>
     <string name="live_theme_smoke">धुआं</string>
-    <string name="live_theme_snow">बर्फ़</string>
     <string name="live_theme_sakura">सकुरा</string>
     <string name="live_theme_aurora">ऑरोरा</string>
     <string name="live_theme_rain">बारिश</string>

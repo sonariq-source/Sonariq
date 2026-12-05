@@ -1426,9 +1426,6 @@
     <string name="visualizer_style_waveform">Waveform</string>
     <string name="week_of">Week of %1$s</string>
     <string name="accent_amber">Violet</string>
-    <string name="accent_pine">אורן</string>
-    <string name="accent_cranberry">חמוציות</string>
-    <string name="accent_gold">זהב</string>
     <string name="accent_emerald">Kelp</string>
     <string name="accent_green">Anemone</string>
     <string name="accent_lime">Amber</string>
@@ -1668,7 +1665,6 @@
     <string name="live_theme_subtitle">רקע מונפש מאחורי הבית ומסך הניגון</string>
     <string name="live_theme_off">כבוי</string>
     <string name="live_theme_smoke">עשן</string>
-    <string name="live_theme_snow">שלג</string>
     <string name="live_theme_sakura">סאקורה</string>
     <string name="live_theme_aurora">זוהר</string>
     <string name="live_theme_rain">גשם</string>

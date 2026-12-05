@@ -1400,9 +1400,6 @@
     <string name="visualizer_style_waveform">Waveform</string>
     <string name="week_of">Week of %1$s</string>
     <string name="accent_amber">Violet</string>
-    <string name="accent_pine">松</string>
-    <string name="accent_cranberry">クランベリー</string>
-    <string name="accent_gold">ゴールド</string>
     <string name="accent_emerald">Kelp</string>
     <string name="accent_green">Anemone</string>
     <string name="accent_lime">Amber</string>
@@ -1642,7 +1639,6 @@
     <string name="live_theme_subtitle">ホームと再生中画面の背景アニメーション</string>
     <string name="live_theme_off">オフ</string>
     <string name="live_theme_smoke">スモーク</string>
-    <string name="live_theme_snow">雪</string>
     <string name="live_theme_sakura">桜</string>
     <string name="live_theme_aurora">オーロラ</string>
     <string name="live_theme_rain">雨</string>

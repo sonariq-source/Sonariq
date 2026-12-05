@@ -15,7 +15,6 @@ enum class LiveTheme(
 ) {
     OFF(0, 0x00000000),
     SMOKE(26, 0xFF8E9AAF),
-    SNOW(48, 0xFFFFFFFF),
     SAKURA(30, 0xFFF7A8B8),
     AURORA(0, 0xFF64FFC8),
     RAIN(64, 0xFF9DB8D2),
