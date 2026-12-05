@@ -549,13 +549,6 @@ private fun SonariqApp(
     // on either way.
     val liquidGlassEnabled by AppSettings.liquidGlass.collectAsStateWithLifecycle()
     val glassActive = liquidGlassEnabled && isGlassSupported()
-    // The December season, decided by the one date helper over today's
-    // date. Everything seasonal in this activity — the Home snow and the
-    // December card — reads this single answer.
-    val decemberActive = com.music.sonariq.data.season.WinterSeason.isDecember(
-        java.time.LocalDate.now(),
-    )
-    val snowfallHomeEnabled by AppSettings.snowfallHome.collectAsStateWithLifecycle()
     val liveTheme by AppSettings.liveTheme.collectAsStateWithLifecycle()
     val isTvDevice = remember { com.music.sonariq.util.DeviceInfo.isTv }
     // "Reduce dynamic blur" keeps the glass bar's *shape* — the folding
@@ -650,8 +643,6 @@ private fun SonariqApp(
     var songShareLyrics by remember { mutableStateOf<List<String>?>(null) }
     /** Every lyric line of the shared track, in order — for the line picker. */
     var songShareAllLyrics by remember { mutableStateOf<List<String>?>(null) }
-    /** The December room overlay (Advent, gifts, countdown). */
-    var showDecember by remember { mutableStateOf(false) }
     /** The wave-code scanner overlay, opened from the Search tab's top bar. */
     var showCodeScanner by remember { mutableStateOf(false) }
     // Track which sub-screen was opened from Settings so AnimatedContent keeps
@@ -2620,11 +2611,10 @@ private fun SonariqApp(
                 }
             },
         )
-        // No seasonal snowfall and no live-theme layer over the player:
-        // the player's backdrop stays the clean neutral black the player
-        // itself draws, with nothing floating in front of or behind it.
-        // (Home keeps its own snowfall and live theme, gated to the Home
-        // page below.)
+        // No live-theme layer over the player: the player's backdrop stays
+        // the clean neutral black the player itself draws, with nothing
+        // floating in front of or behind it. (Home keeps its own live
+        // theme, gated to the Home page below.)
         }
     }
 
@@ -2639,7 +2629,6 @@ private fun SonariqApp(
         // every other handler because they are drawn over everything else.
         BackHandler(enabled = showReplayShare) { showReplayShare = false }
         BackHandler(enabled = replayStory != null && !showReplayShare) { replayStory = null }
-        BackHandler(enabled = showDecember) { showDecember = false }
         BackHandler(
             enabled = showReplay && replayStory == null && !showReplayShare,
         ) {
@@ -3358,13 +3347,6 @@ private fun SonariqApp(
                             loadingMore = homeLoadingMore,
                             recentlyPlayedLoading = homeRecentlyPlayedLoading,
                             moodRow = {
-                                if (decemberActive) {
-                                    item {
-                                        com.music.sonariq.ui.season.DecemberHomeCard(
-                                            onClick = { showDecember = true },
-                                        )
-                                    }
-                                }
                                 item {
                                     MomentStationSection(
                                         onPlayStation = playMomentStation,
@@ -4306,6 +4288,16 @@ private fun SonariqApp(
                         ) {
                     QueueActionNoticeHost(queueNotice)
                     player.song?.let { song ->
+                        // One expand for the bar's tap and for its wide
+                        // form's lyrics and queue entries, which open the
+                        // player already standing on that page — the
+                        // player's own restore reads the page recorded
+                        // here, exactly as it does when reopened.
+                        val expandPlayer: () -> Unit = if (reducePlayerMotion) {
+                            { showNowPlaying = true }
+                        } else {
+                            playerSheetMotion::open
+                        }
                         MiniPlayer(
                             song = song,
                             isPlaying = player.isPlaying,
@@ -4316,17 +4308,47 @@ private fun SonariqApp(
                             },
                             onNext = { controller?.seekToNextMediaItem() },
                             onPrevious = { controller?.seekToPrevious() },
-                            onExpand = if (reducePlayerMotion) {
-                                { showNowPlaying = true }
-                            } else {
-                                playerSheetMotion::open
-                            },
+                            onExpand = expandPlayer,
                             controlsLocked = controlsLocked,
                             onBlockedControl = showHostOnlyNotice,
                             dock = activeDock,
                             pull = playerSheetMotion.takeIf { !reducePlayerMotion },
                             position = player.position,
                             durationMs = player.durationMs,
+                            shuffleEnabled = shuffleEnabled,
+                            repeatMode = player.repeatMode,
+                            onToggleShuffle = { controller?.toggleShuffle() },
+                            onCycleRepeat = {
+                                controller?.let {
+                                    val next = when (it.repeatMode) {
+                                        Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                                        Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                                        else -> Player.REPEAT_MODE_OFF
+                                    }
+                                    // Persisted, as the player's own cycle
+                                    // persists it — see there for why the
+                                    // service needs no telling.
+                                    AppSettings.setRepeatMode(next)
+                                    it.repeatMode = next
+                                }
+                            },
+                            onOpenMenu = {
+                                menuFromPlayer = false
+                                songMenuOrigin = null
+                                songActions = song
+                            },
+                            onOpenLyrics = {
+                                AppSettings.setLastPlayerScreen(
+                                    com.music.sonariq.data.settings.LastPlayerScreen.LYRICS,
+                                )
+                                expandPlayer()
+                            },
+                            onOpenQueue = {
+                                AppSettings.setLastPlayerScreen(
+                                    com.music.sonariq.data.settings.LastPlayerScreen.QUEUE,
+                                )
+                                expandPlayer()
+                            },
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -4343,18 +4365,8 @@ private fun SonariqApp(
 
         }
 
-        // December snow over the Home page: a root-level layer, so it falls
-        // over the page and its chrome alike. Gated to the plain Home page —
-        // detail pages replace the tab content it belongs to, and the
-        // overlays composed after this point (player, stories, December
-        // room) draw over it rather than under it.
-        if (decemberActive && snowfallHomeEnabled && !reducePlayerMotion && !isTvDevice &&
-            selectedTab == TAB_HOME && detail == null && !showNowPlaying
-        ) {
-            com.music.sonariq.ui.season.SnowfallOverlay(Modifier.fillMaxSize())
-        }
-        // The chosen live theme behind Home, gated like the snowfall it
-        // generalises: Home page only, never on TV, never under reduced motion.
+        // The chosen live theme behind Home: Home page only, never on TV,
+        // never under reduced motion.
         if (liveTheme != com.music.sonariq.data.settings.LiveTheme.OFF &&
             !reducePlayerMotion && !isTvDevice &&
             selectedTab == TAB_HOME && detail == null && !showNowPlaying
@@ -4510,26 +4522,6 @@ private fun SonariqApp(
                     paused = showReplayShare,
                 )
             }
-        }
-
-        // ---- December room ----
-        if (showDecember) {
-            com.music.sonariq.ui.season.DecemberScreen(
-                onClose = { showDecember = false },
-                onPlayCountdownSong = { song, fromMs ->
-                    // The countdown's moment: replace the queue with the one
-                    // song and start it at the planned position (0 when the
-                    // plan starts it from the top). Media3 holds a seek made
-                    // before the item is prepared and applies it when ready.
-                    scope.launch {
-                        val c = controller ?: return@launch
-                        c.playSongs(listOf(song), 0)
-                        if (fromMs > 0) c.seekTo(fromMs)
-                        showDecember = false
-                        showNowPlaying = true
-                    }
-                },
-            )
         }
 
         // ---- Code scanner ----
