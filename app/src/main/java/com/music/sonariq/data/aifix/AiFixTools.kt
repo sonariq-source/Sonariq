@@ -371,8 +371,6 @@ object AiFixToolsExecutor {
                 AppSettings.setAccentColor(AccentColor.LIME)
                 AppSettings.setCustomAccentArgb(null)
                 AppSettings.setDynamicTheme(false)
-                AppSettings.setSnowfallHome(true)
-                AppSettings.setSnowfallPlayer(true)
                 AppSettings.setLiquidGlass(true)
                 AppSettings.setReduceAnimation(false)
                 AppSettings.setReduceDynamicBlur(false)

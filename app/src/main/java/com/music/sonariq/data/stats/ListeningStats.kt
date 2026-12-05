@@ -402,8 +402,7 @@ object ListeningStats {
     /**
      * One month's tracks on their own — the same merge [allTracks] does,
      * scoped to a single bucket. A month with no listening reads as an empty
-     * list, never as another month's data: callers (the December throwbacks)
-     * hide themselves on empty rather than filling the space with anything.
+     * list, never as another month's data.
      */
     suspend fun tracksForMonth(month: java.time.YearMonth): List<TrackStats> =
         withContext(Dispatchers.IO) {

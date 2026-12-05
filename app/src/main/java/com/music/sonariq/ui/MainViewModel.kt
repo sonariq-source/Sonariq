@@ -1868,96 +1868,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
             }
-            if (decemberActive()) {
-                launch { loadSeasonalShelves(identity, generation) }
-            }
-        }
-    }
-
-    /** Whether the December season is in force right now — the one helper decides. */
-    private fun decemberActive(): Boolean =
-        com.music.sonariq.data.season.WinterSeason.isDecember(
-            java.time.LocalDate.now(),
-        )
-
-    /**
-     * The December shelves, loaded beside the ordinary feed while the season
-     * is in force and published through the same door as every other shelf.
-     *
-     * Two are fetched — the season's holiday songs and Filipino holiday
-     * songs, both plain searches, so what shows is what the catalogue
-     * actually has — and two are generated from the listener's own history.
-     * Every shelf here hides on empty rather than filling its space with
-     * anything else: no history for last December means no throwbacks shelf,
-     * and a failed search means no shelf at all.
-     */
-    private suspend fun loadSeasonalShelves(identity: String?, generation: Long) {
-        val seasonal = mutableListOf<HomeShelf>()
-
-        suspend fun searchShelf(title: String, query: String) {
-            YtMusicRepository.search(query, SearchFilter.SONGS).onSuccess { results ->
-                val items = results.mapNotNull { result ->
-                    when (result) {
-                        is SearchResult.TopTrack -> result.song
-                        is SearchResult.Track -> result.song
-                        else -> null
-                    }
-                }.distinctBy { it.videoId }.take(20).map { song ->
-                    ShelfItem(
-                        title = song.title,
-                        subtitle = song.artist,
-                        thumbnailUrl = song.thumbnailUrl,
-                        videoId = song.videoId,
-                        browseId = null,
-                    )
-                }
-                if (items.isNotEmpty()) seasonal += HomeShelf(title, items)
-            }
-        }
-        searchShelf("Christmas Hits", "christmas hits")
-        searchShelf("OPM Christmas", "OPM christmas songs")
-
-        val today = java.time.LocalDate.now()
-        val cozy = com.music.sonariq.data.season.SeasonalPlaylists.cozySelection(
-            ListeningStats.allTracks(),
-            today.dayOfYear,
-        )
-        if (cozy.isNotEmpty()) {
-            seasonal += HomeShelf(
-                title = "Cozy Winter Mix",
-                items = listOf(
-                    ShelfItem(
-                        title = "Cozy Winter Mix",
-                        subtitle = "Made from your evening listening",
-                        thumbnailUrl = cozy.firstOrNull()?.art,
-                        videoId = null,
-                        browseId = com.music.sonariq.data.season.SeasonalPlaylists.COZY_ID,
-                    ),
-                ),
-            )
-        }
-        val throwbacks = com.music.sonariq.data.season.SeasonalPlaylists.throwbackSelection(
-            ListeningStats.tracksForMonth(
-                com.music.sonariq.data.season.WinterSeason.lastDecember(today),
-            ),
-        )
-        if (throwbacks.isNotEmpty()) {
-            seasonal += HomeShelf(
-                title = "December Throwbacks",
-                items = throwbacks.take(12).map { track ->
-                    ShelfItem(
-                        title = track.title,
-                        subtitle = track.artist,
-                        thumbnailUrl = track.art,
-                        videoId = track.id,
-                        browseId = null,
-                    )
-                },
-                subtitle = "What you played last December",
-            )
-        }
-        if (seasonal.isNotEmpty() && isCurrentHomeLoad(identity, generation)) {
-            publishHomeShelves(seasonal, prepend = true)
         }
     }
 
@@ -2824,28 +2734,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     )
                     if (songs.isEmpty()) smartPlaylistEmpty(kind) else UiState.Success(songs)
                 }
-                com.music.sonariq.data.season.SeasonalPlaylists.isSeasonal(browseId) -> {
-                    // A seasonal generated list, rebuilt from history on
-                    // every open like the smart playlists above it.
-                    val songs = com.music.sonariq.data.season.SeasonalPlaylists
-                        .loadSongs(browseId)
-                    name = if (browseId ==
-                        com.music.sonariq.data.season.SeasonalPlaylists.COZY_ID
-                    ) {
-                        "Cozy Winter Mix"
-                    } else {
-                        "December Throwbacks"
-                    }
-                    credit = getApplication<Application>().getString(
-                        R.string.smart_playlist_subtitle,
-                        songs.size,
-                    )
-                    if (songs.isEmpty()) {
-                        UiState.Error(text(R.string.smart_empty_history))
-                    } else {
-                        UiState.Success(songs)
-                    }
-                }
                 localPlaylist != null -> {
                     name = localPlaylist.title
                     credit = getApplication<Application>().getString(R.string.local_playlist_subtitle, localPlaylist.songs.size)
@@ -3089,15 +2977,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     val kind = SmartPlaylists.kindOf(browseId)!!
                     val songs = smartPlaylistSongs(kind)
                     if (songs.isEmpty()) smartPlaylistEmpty(kind) else UiState.Success(songs)
-                }
-                com.music.sonariq.data.season.SeasonalPlaylists.isSeasonal(browseId) -> {
-                    val songs = com.music.sonariq.data.season.SeasonalPlaylists
-                        .loadSongs(browseId)
-                    if (songs.isEmpty()) {
-                        UiState.Error(text(R.string.smart_empty_history))
-                    } else {
-                        UiState.Success(songs)
-                    }
                 }
                 else -> return@launch
             }

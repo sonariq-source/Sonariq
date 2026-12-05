@@ -761,12 +761,6 @@ object AppSettings {
     /** Real backdrop-sampled glass (blur, lens refraction) on the floating nav bar, Android 12+ only. */
     val liquidGlass = MutableStateFlow(true)
 
-    /** Falling snow over the Home page during December. */
-    val snowfallHome = MutableStateFlow(true)
-
-    /** Gentle snow over the artwork in Now Playing during December. */
-    val snowfallPlayer = MutableStateFlow(true)
-
     /** How the Now Playing main page presents the track (ambient or vinyl record). */
     val playerStyle = MutableStateFlow(
         com.music.sonariq.data.settings.PlayerStyle.VINYL,
@@ -1209,8 +1203,6 @@ object AppSettings {
         prefs = context.getSharedPreferences("sonariq_settings", Context.MODE_PRIVATE)
         this.authStore = authStore
         com.music.sonariq.data.spotify.LocalPlaylistStore.init(context)
-        com.music.sonariq.data.season.DecemberStore.init(context)
-        com.music.sonariq.data.season.DecemberStore.loadForYear(java.time.LocalDate.now().year)
         detectDeviceTier(context)
         readAll()
         watchConnection(context)
@@ -1354,8 +1346,6 @@ object AppSettings {
         // refresh in this pass ran before it was read off disk.
         refreshEffectivePerformance()
         liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, true)
-        snowfallHome.value = prefs.getBoolean(KEY_SNOWFALL_HOME, true)
-        snowfallPlayer.value = prefs.getBoolean(KEY_SNOWFALL_PLAYER, true)
         playerStyle.value = PlayerStyle.fromPersistedName(
             prefs.getString(KEY_PLAYER_STYLE, null),
         )
@@ -2052,16 +2042,6 @@ object AppSettings {
         performanceModePreference.value = value
         prefs.edit().putString(KEY_PERFORMANCE_MODE, value.name).apply()
         refreshEffectivePerformance()
-    }
-
-    fun setSnowfallHome(value: Boolean) {
-        snowfallHome.value = value
-        prefs.edit().putBoolean(KEY_SNOWFALL_HOME, value).apply()
-    }
-
-    fun setSnowfallPlayer(value: Boolean) {
-        snowfallPlayer.value = value
-        prefs.edit().putBoolean(KEY_SNOWFALL_PLAYER, value).apply()
     }
 
     fun setPlayerStyle(value: PlayerStyle) {
@@ -3118,8 +3098,6 @@ object AppSettings {
     private const val KEY_REDUCE_BLUR = "reduce_dynamic_blur"
     private const val KEY_LIQUID_GLASS = "liquid_glass"
     private const val KEY_PERFORMANCE_MODE = "performance_mode_preference"
-    private const val KEY_SNOWFALL_HOME = "snowfall_home"
-    private const val KEY_SNOWFALL_PLAYER = "snowfall_player"
     private const val KEY_PLAYER_STYLE = "player_style"
     private const val KEY_LIVE_THEME = "live_theme"
     private const val KEY_LYRICS_BLUR = "lyrics_blur"
