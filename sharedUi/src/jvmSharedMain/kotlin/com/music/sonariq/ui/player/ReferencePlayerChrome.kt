@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
 import coil3.request.ImageRequest
+import com.music.sonariq.data.canvas.CanvasArtwork
 import com.music.sonariq.data.lyrics.LyricLine
 import com.music.sonariq.data.model.LikeStatus
 import com.music.sonariq.data.model.Song
