@@ -26,8 +26,8 @@ class NavPillGeometryTest {
     @Test
     fun tabWidthDividesTheContentInsideTheInset() {
         // A 980px pill — the 560dp cap at a tablet's 1.75 density, where the
-        // 6dp inset is 10.5px — split four ways.
-        assertEquals(244.75f, navTabWidthPx(980, 10.5f, 4), 0.001f)
+        // 6dp inset is 10.5px — split four ways: (980 - 21) / 4.
+        assertEquals(239.75f, navTabWidthPx(980, 10.5f, 4), 0.001f)
     }
 
     @Test
@@ -37,7 +37,7 @@ class NavPillGeometryTest {
 
     @Test
     fun indicatorWidthIsOneCellLessItsBreathingRoom() {
-        assertEquals(234.25f, navIndicatorWidthPx(244.75f, 5.25f), 0.001f)
+        assertEquals(229.25f, navIndicatorWidthPx(239.75f, 5.25f), 0.001f)
     }
 
     @Test
@@ -47,9 +47,9 @@ class NavPillGeometryTest {
 
     @Test
     fun indicatorOffsetTracksPositionInTabUnits() {
-        assertEquals(5.25f, navIndicatorOffsetPx(0f, 244.75f, 5.25f), 0.001f)
-        assertEquals(739.5f, navIndicatorOffsetPx(3f, 244.75f, 5.25f), 0.001f)
+        assertEquals(5.25f, navIndicatorOffsetPx(0f, 239.75f, 5.25f), 0.001f)
+        assertEquals(724.5f, navIndicatorOffsetPx(3f, 239.75f, 5.25f), 0.001f)
         // Mid-glide positions land between cells, which is the glide itself.
-        assertEquals(377.625f, navIndicatorOffsetPx(1.5f, 244.75f, 5.25f), 0.001f)
+        assertEquals(364.875f, navIndicatorOffsetPx(1.5f, 239.75f, 5.25f), 0.001f)
     }
 }
