@@ -40,9 +40,10 @@ class VinylLandscapeTest {
 
     @Test
     fun discDiameter_heightBound() {
-        // Height less padding on both sides is the tighter constraint.
+        // Height less padding on both sides is the tighter constraint,
+        // taken at the mid-small scale.
         assertEquals(
-            360f,
+            226.8f,
             VinylMath.vinylLandscapeDiscDiameterPx(
                 widthPx = 1600f, heightPx = 400f, leftColumnWidthPx = 900f, paddingPx = 20f,
             ),
@@ -52,9 +53,9 @@ class VinylLandscapeTest {
 
     @Test
     fun discDiameter_widthBound() {
-        // The left column is the tighter constraint.
+        // The left column is the tighter constraint, at the same scale.
         assertEquals(
-            500f,
+            315f,
             VinylMath.vinylLandscapeDiscDiameterPx(
                 widthPx = 1600f, heightPx = 900f, leftColumnWidthPx = 500f, paddingPx = 20f,
             ),
@@ -68,6 +69,20 @@ class VinylLandscapeTest {
             widthPx = 60f, heightPx = 30f, leftColumnWidthPx = 30f, paddingPx = 8f,
         )
         assertTrue(d > 0f)
-        assertEquals(14f, d, 0.001f)
+        assertEquals(8.82f, d, 0.001f)
+    }
+
+    @Test
+    fun discDiameter_scaleIsMidSmall() {
+        // The landscape record is deliberately mid-small: the scale sits in
+        // the 0.60-0.65 band, and the diameter follows it exactly.
+        assertTrue(VinylMath.LANDSCAPE_DISC_SCALE in 0.60f..0.65f)
+        assertEquals(
+            630f * VinylMath.LANDSCAPE_DISC_SCALE,
+            VinylMath.vinylLandscapeDiscDiameterPx(
+                widthPx = 1600f, heightPx = 670f, leftColumnWidthPx = 900f, paddingPx = 20f,
+            ),
+            0.001f,
+        )
     }
 }

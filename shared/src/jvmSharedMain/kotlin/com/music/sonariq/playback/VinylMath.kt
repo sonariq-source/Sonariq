@@ -177,10 +177,18 @@ object VinylMath {
         }
 
     /**
+     * The landscape disc's size against the space on offer: the record sits
+     * mid-small in its scene — centred, with clean breathing room around the
+     * deck — rather than filling the column edge to edge.
+     */
+    const val LANDSCAPE_DISC_SCALE = 0.63f
+
+    /**
      * The landscape turntable's disc diameter in pixels (record plus its
      * progress ring): sized by the height on offer — the full height less
      * [paddingPx] on both sides — and never wider than the left column
-     * ([leftColumnWidthPx]). Sane inputs always yield a positive diameter.
+     * ([leftColumnWidthPx]), then taken at [LANDSCAPE_DISC_SCALE] of that
+     * fit. Sane inputs always yield a positive diameter.
      */
     fun vinylLandscapeDiscDiameterPx(
         widthPx: Float,
@@ -190,7 +198,7 @@ object VinylMath {
     ): Float {
         val byHeight = (heightPx - 2f * paddingPx).coerceAtLeast(0f)
         val byWidth = leftColumnWidthPx.coerceAtLeast(0f)
-        val raw = min(byHeight, byWidth)
+        val raw = min(byHeight, byWidth) * LANDSCAPE_DISC_SCALE
         return if (raw > 0f) raw.coerceAtLeast(1f) else 0f
     }
 
