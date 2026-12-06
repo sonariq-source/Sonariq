@@ -202,6 +202,16 @@ Notes:
 - **Cast to TV** — audio casting plus synced lyrics on a custom receiver.
 - **Pluggable sources** — add, edit, test and health-check module sources.
 
+## Your accounts & privacy
+
+Sonariq can optionally connect to Spotify and Discord, and both connections are built to need as little trust as possible:
+
+- Connections happen only on the services' official sign-in pages, through their official sign-in flows. You never type a password into Sonariq.
+- Sonariq never asks for a Discord user token, a Spotify password, or a session cookie such as `sp_dc`. Those credentials are the account itself, so if any screen, message, or person asks for one in Sonariq's name, it is not from Sonariq.
+- Access tokens stay encrypted on your own device, and nothing about your listening is uploaded by these connections. You can disconnect at any time in Settings → Connections, which removes the stored tokens.
+- Spotify, when connected, lets you browse your playlists and import them into Sonariq.
+- Discord Rich Presence runs in the desktop app, where it shows your current song to your Discord friends while it is connected. On Android the Discord link only identifies your account: Discord does not offer apps a way to set a presence from a phone, so nothing is published from there.
+
 ---
 
 ## Sonariq TV
