@@ -57,8 +57,14 @@ jobs:
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
 
-    - name: Build Phone + TV Release APKs
-      run: ./gradlew :app:assembleProdPhoneRelease :app:assembleProdTvRelease --stacktrace
+    # Phone and TV assemble in separate Gradle invocations: run together,
+    # their R8 and packaging phases overlap and the packaging step failed
+    # intermittently (all ABI split workers at once) on identical inputs.
+    - name: Build Phone Release APK
+      run: ./gradlew :app:assembleProdPhoneRelease
+
+    - name: Build TV Release APK
+      run: ./gradlew :app:assembleProdTvRelease
 
     - name: Upload Phone APK Artifact
       uses: actions/upload-artifact@v4
