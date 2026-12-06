@@ -257,3 +257,27 @@ Sonariq is an independent, community-driven third-party audio player and client.
 ## License
 
 This project is licensed under the **GNU General Public License v3.0 (GPLv3)**. See the [LICENSE](LICENSE) file for details.
+
+---
+
+## Lyrics Providers
+
+Sonariq's synced lyrics come from independent third-party providers, asked in the order below — the order and the set can be changed in Settings. Word-synced providers return a timing for every word; line-synced providers return whole lines.
+
+| Provider | Sync | What it brings |
+| --- | --- | --- |
+| [lrc.red](https://lrc.red) | Word | Apple Music timings matched by recording, syllable by syllable |
+| BiniLyrics | Word | Apple Music timings, matched on the recording itself |
+| BetterLyrics | Word | Apple Music timings, word by word |
+| BetterLyrics Portato | Word | QQ Music karaoke timings through BetterLyrics |
+| [PaxSenix](https://lyrics.paxsenix.org) | Word | Apple Music timings through the keyless provider |
+| [PaxSenix: Spotify](https://lyrics.paxsenix.org) | Line | Spotify lyrics through PaxSenix; API key required |
+| [PaxSenix: Musixmatch](https://lyrics.paxsenix.org) | Word | Musixmatch timings through PaxSenix; API key required |
+| LyricsPlus | Word | Syllable-by-syllable timings, on community mirrors |
+| [Unison](https://unison.boidu.dev) | Word | Lyrics contributed by listeners |
+| [YouTube captions](https://www.youtube.com) | Word | Timed captions matched to the exact playing video |
+| [YouTube Music](https://music.youtube.com) | Line | Plain lyrics from the playing video's Lyrics tab |
+| [KuGou](https://www.kugou.com) | Word | KRC word timings with whole-line fallback, strong outside the English catalogue |
+| [LRCLIB](https://lrclib.net) | Line | Whole lines only, and always up |
+| [Musixmatch](https://www.musixmatch.com) | Word | Rich-sync word timings with whole-line fallback |
+| [Genius](https://genius.com) | Plain | Plain-text fallback with a massive web catalogue |
