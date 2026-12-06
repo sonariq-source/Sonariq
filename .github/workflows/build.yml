@@ -58,7 +58,7 @@ jobs:
       run: chmod +x gradlew
 
     - name: Build Phone + TV Release APKs
-      run: ./gradlew :app:assembleProdPhoneRelease :app:assembleProdTvRelease
+      run: ./gradlew :app:assembleProdPhoneRelease :app:assembleProdTvRelease --stacktrace
 
     - name: Upload Phone APK Artifact
       uses: actions/upload-artifact@v4
