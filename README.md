@@ -254,6 +254,12 @@ Sonariq is an independent, community-driven third-party audio player and client.
 * **No Ad-Blocking Guarantee:** While Sonariq focuses on providing a clean listening environment, it does not guarantee permanent bypasses or modifications to commercial third-party platform conditions.
 * **Copyleft:** Sonariq is free software under the GPLv3. The license does not let anyone forbid others from selling or redistributing copies, but any distribution must come with the Corresponding Source under the same license.
 
+---
+
+## Forks and unofficial builds
+
+Sonariq is open source under the GPL-3.0 licence, and forking is permitted under that licence. Forks, modified builds, and third-party distributions are independent projects, however: the Sonariq team is not responsible for them, and we do not provide support, updates, or assistance for forked or unofficial copies of Sonariq. For the official app, always use the releases published in this repository.
+
 ## License
 
 This project is licensed under the **GNU General Public License v3.0 (GPLv3)**. See the [LICENSE](LICENSE) file for details.
