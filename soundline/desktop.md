@@ -49,7 +49,7 @@ The Linux packages are built on Ubuntu 22.04 against its glibc, so they install 
 
 ## Building the packages yourself
 
-jpackage builds a package by driving the target platform's own tooling, so each one has to be built on the platform it is for. This is what CI does; see [`.github/workflows/release.yml`](.github/workflows/release.yml). For how releases are versioned and named, see [Desktop Releases](docs/DESKTOP_RELEASES.md).
+jpackage builds a package by driving the target platform's own tooling, so each one has to be built on the platform it is for. This is what CI does; see [`.github/workflows/release.yml`](../.github/workflows/release.yml). For how releases are versioned and named, see [Desktop Releases](desktop-releases.md).
 
 On Linux — `rpm`, `fakeroot` and `binutils` must be installed for the packages, and `file` for the AppImage:
 

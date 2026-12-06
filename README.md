@@ -46,7 +46,7 @@ Notes:
 
 - Sideloading the Android APKs requires enabling "Install unknown apps" for the app you download them with.
 - Prefer the cutting edge? Every push builds debug APKs automatically — find them under [Actions](https://github.com/sonariq-source/Sonariq/actions).
-- For the Linux desktop app and building the packages yourself, see [DESKTOP.md](DESKTOP.md).
+- For the Linux desktop app and building the packages yourself, see [the desktop guide](soundline/desktop.md).
 
 ---
 
@@ -241,7 +241,7 @@ Sonariq is free and made by Sonariq studio. If it soundtracks your days, conside
 
 We welcome contributions to Sonariq. Please review the [Contributing Guide](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md) before submitting a Pull Request.
 
-[**Contributing Guide**](CONTRIBUTING.md) · [**Code of Conduct**](CODE_OF_CONDUCT.md) · [**Maintainers**](MAINTAINERS.md) · [**Additional Docs**](ADDITIONAL.md)
+[**Contributing Guide**](CONTRIBUTING.md) · [**Code of Conduct**](CODE_OF_CONDUCT.md) · [**Maintainers**](MAINTAINERS.md) · [**Additional Docs**](soundline/README.md)
 
 ---
 
