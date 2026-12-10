@@ -1,0 +1,352 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A1B200000000000000000002 /* SonariqApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000001; };
+		A1B200000000000000000004 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000003; };
+		A1B200000000000000000006 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000005; };
+		A1B200000000000000000008 /* Song.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000007; };
+		A1B20000000000000000000A /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000009; };
+		A1B20000000000000000000C /* PlayerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B20000000000000000000B; };
+		A1B20000000000000000000E /* NowPlayingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B20000000000000000000D; };
+		A1B200000000000000000010 /* LyricsModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B20000000000000000000F; };
+		A1B200000000000000000012 /* LyricsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000011; };
+		A1B200000000000000000014 /* Equalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000013; };
+		A1B200000000000000000016 /* EqualizerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000015; };
+		A1B200000000000000000018 /* TtmlLyrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000017; };
+		A1B20000000000000000001A /* LrcRed.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000019; };
+		A1B20000000000000000001C /* LrcLib.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B20000000000000000001B; };
+		A1B20000000000000000001E /* LyricsEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B20000000000000000001D; };
+		A1B200000000000000000020 /* Glass.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B20000000000000000001F; };
+		A1B200000000000000000022 /* MediaLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000021; };
+		A1B200000000000000000024 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000023; };
+		A1B200000000000000000026 /* AlbumDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000025; };
+		A1B200000000000000000028 /* QueueView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000027; };
+		A1B20000000000000000002A /* LiveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000029; };
+		A1B20000000000000000002B /* LiveActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000029; };
+		A1B20000000000000000002D /* SonariqWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B20000000000000000002C; };
+		A1B20000000000000000002F /* NowPlayingLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B20000000000000000002E; };
+		A1B200000000000000000031 /* InnerTube.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000030; };
+		A1B200000000000000000033 /* StreamResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000032; };
+		A1B200000000000000000035 /* TrackCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000034; };
+		A1B200000000000000000037 /* RemoteArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000036; };
+		A1B200000000000000000039 /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000038; };
+		A1B20000000000000000003B /* BrowseDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B20000000000000000003A; };
+		A1B20000000000000000003D /* LiveTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B20000000000000000003C; };
+		A1B20000000000000000003F /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B20000000000000000003E; };
+		A1B200000000000000000041 /* VinylDiscView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000040; };
+		A1B200000000000000000043 /* CollectionDownloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000042; };
+		A1B200000000000000000045 /* ArtworkPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000044; };
+		A1B200000000000000000047 /* TrackAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000046; };
+		A1B200000000000000000049 /* TrackAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000048; };
+		A1B20000000000000000004B /* TransitionPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B20000000000000000004A; };
+		A1B20000000000000000004D /* AutoplayEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B20000000000000000004C; };
+		A1B20000000000000000004F /* ListeningStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B20000000000000000004E; };
+		A1B200000000000000000051 /* LyricsIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000050; };
+		A1B200000000000000000053 /* TranscriptionClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000052; };
+		A1B200000000000000000055 /* AiLyricsEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000054; };
+		A1B200000000000000000057 /* StatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000056; };
+		A1B200000000000000000059 /* MusicHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000058; };
+		A1B20000000000000000005B /* AppLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B20000000000000000005A; };
+		A1B20000000000000000005D /* PlaylistCover.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B20000000000000000005C; };
+		A1B200000000000000000079 /* SonariqWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = A1B200000000000000000062; settings = {ATTRIBUTES = (RemoveHeadersOnCopy,);}; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A1B200000000000000000001 /* SonariqApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SonariqApp.swift; sourceTree = "<group>"; };
+		A1B200000000000000000003 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		A1B200000000000000000005 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		A1B200000000000000000007 /* Song.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Song.swift; sourceTree = "<group>"; };
+		A1B200000000000000000009 /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
+		A1B20000000000000000000B /* PlayerService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerService.swift; sourceTree = "<group>"; };
+		A1B20000000000000000000D /* NowPlayingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingView.swift; sourceTree = "<group>"; };
+		A1B20000000000000000000F /* LyricsModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricsModel.swift; sourceTree = "<group>"; };
+		A1B200000000000000000011 /* LyricsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricsView.swift; sourceTree = "<group>"; };
+		A1B200000000000000000013 /* Equalizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Equalizer.swift; sourceTree = "<group>"; };
+		A1B200000000000000000015 /* EqualizerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EqualizerView.swift; sourceTree = "<group>"; };
+		A1B200000000000000000017 /* TtmlLyrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TtmlLyrics.swift; sourceTree = "<group>"; };
+		A1B200000000000000000019 /* LrcRed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LrcRed.swift; sourceTree = "<group>"; };
+		A1B20000000000000000001B /* LrcLib.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LrcLib.swift; sourceTree = "<group>"; };
+		A1B20000000000000000001D /* LyricsEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricsEngine.swift; sourceTree = "<group>"; };
+		A1B20000000000000000001F /* Glass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Glass.swift; sourceTree = "<group>"; };
+		A1B200000000000000000021 /* MediaLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaLibrary.swift; sourceTree = "<group>"; };
+		A1B200000000000000000023 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		A1B200000000000000000025 /* AlbumDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumDetailView.swift; sourceTree = "<group>"; };
+		A1B200000000000000000027 /* QueueView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueueView.swift; sourceTree = "<group>"; };
+		A1B200000000000000000029 /* LiveActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityAttributes.swift; sourceTree = "<group>"; };
+		A1B20000000000000000002C /* SonariqWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SonariqWidgetBundle.swift; sourceTree = "<group>"; };
+		A1B20000000000000000002E /* NowPlayingLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingLiveActivity.swift; sourceTree = "<group>"; };
+		A1B200000000000000000030 /* InnerTube.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InnerTube.swift; sourceTree = "<group>"; };
+		A1B200000000000000000032 /* StreamResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamResolver.swift; sourceTree = "<group>"; };
+		A1B200000000000000000034 /* TrackCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackCache.swift; sourceTree = "<group>"; };
+		A1B200000000000000000036 /* RemoteArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteArtwork.swift; sourceTree = "<group>"; };
+		A1B200000000000000000038 /* SearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchView.swift; sourceTree = "<group>"; };
+		A1B20000000000000000003A /* BrowseDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowseDetailView.swift; sourceTree = "<group>"; };
+		A1B20000000000000000003C /* LiveTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTheme.swift; sourceTree = "<group>"; };
+		A1B20000000000000000003E /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		A1B200000000000000000040 /* VinylDiscView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VinylDiscView.swift; sourceTree = "<group>"; };
+		A1B200000000000000000042 /* CollectionDownloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionDownloader.swift; sourceTree = "<group>"; };
+		A1B200000000000000000044 /* ArtworkPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkPalette.swift; sourceTree = "<group>"; };
+		A1B200000000000000000046 /* TrackAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackAnalysis.swift; sourceTree = "<group>"; };
+		A1B200000000000000000048 /* TrackAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackAnalyzer.swift; sourceTree = "<group>"; };
+		A1B20000000000000000004A /* TransitionPlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransitionPlanner.swift; sourceTree = "<group>"; };
+		A1B20000000000000000004C /* AutoplayEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoplayEngine.swift; sourceTree = "<group>"; };
+		A1B20000000000000000004E /* ListeningStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListeningStats.swift; sourceTree = "<group>"; };
+		A1B200000000000000000050 /* LyricsIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LyricsIdentity.swift; sourceTree = "<group>"; };
+		A1B200000000000000000052 /* TranscriptionClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptionClient.swift; sourceTree = "<group>"; };
+		A1B200000000000000000054 /* AiLyricsEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AiLyricsEngine.swift; sourceTree = "<group>"; };
+		A1B200000000000000000056 /* StatsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsView.swift; sourceTree = "<group>"; };
+		A1B200000000000000000058 /* MusicHaptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicHaptics.swift; sourceTree = "<group>"; };
+		A1B20000000000000000005A /* AppLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLock.swift; sourceTree = "<group>"; };
+		A1B20000000000000000005C /* PlaylistCover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaylistCover.swift; sourceTree = "<group>"; };
+		A1B20000000000000000005E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A1B20000000000000000005F /* Secrets.xcconfig.example */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.xcconfig.example; sourceTree = "<group>"; };
+		A1B200000000000000000088 /* Secrets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.xcconfig; sourceTree = "<group>"; };
+		A1B200000000000000000060 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A1B200000000000000000061 /* Sonariq.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sonariq.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1B200000000000000000062 /* SonariqWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SonariqWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXContainerItemProxy section */
+		A1B20000000000000000007C = {isa = PBXContainerItemProxy; containerPortal = A1B20000000000000000007E; proxyType = 1; remoteGlobalIDString = A1B20000000000000000007B; remoteInfo = SonariqWidget; };
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A1B200000000000000000075 /* Embed App Extensions */ = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (A1B200000000000000000079,); name = "Embed App Extensions"; runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A1B200000000000000000073 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A1B200000000000000000077 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A1B200000000000000000063 = {isa = PBXGroup; children = (A1B200000000000000000065, A1B200000000000000000066, A1B200000000000000000064,); sourceTree = "<group>"; };
+		A1B200000000000000000065 /* Sonariq */ = {isa = PBXGroup; children = (A1B200000000000000000001,A1B200000000000000000003,A1B200000000000000000005,A1B200000000000000000067,A1B200000000000000000068,A1B200000000000000000069,A1B20000000000000000006A,A1B20000000000000000006B,A1B20000000000000000006C,A1B20000000000000000006D,A1B20000000000000000006E,A1B20000000000000000006F,A1B200000000000000000070,A1B200000000000000000071,A1B20000000000000000005E,A1B20000000000000000005F,A1B200000000000000000088,); name = Sonariq; path = Sonariq; sourceTree = "<group>"; };
+		A1B200000000000000000067 /* Models */ = {isa = PBXGroup; children = (A1B200000000000000000007,); name = Models; path = Models; sourceTree = "<group>"; };
+		A1B200000000000000000068 /* Library */ = {isa = PBXGroup; children = (A1B200000000000000000009,A1B200000000000000000021,A1B20000000000000000005C,); name = Library; path = Library; sourceTree = "<group>"; };
+		A1B200000000000000000069 /* Player */ = {isa = PBXGroup; children = (A1B20000000000000000000B,A1B20000000000000000000D,A1B200000000000000000040,A1B200000000000000000058,); name = Player; path = Player; sourceTree = "<group>"; };
+		A1B20000000000000000006A /* Lyrics */ = {isa = PBXGroup; children = (A1B20000000000000000000F,A1B200000000000000000011,A1B200000000000000000017,A1B200000000000000000019,A1B20000000000000000001B,A1B20000000000000000001D,A1B200000000000000000050,A1B200000000000000000052,A1B200000000000000000054,); name = Lyrics; path = Lyrics; sourceTree = "<group>"; };
+		A1B20000000000000000006B /* Audio */ = {isa = PBXGroup; children = (A1B200000000000000000013,A1B200000000000000000015,); name = Audio; path = Audio; sourceTree = "<group>"; };
+		A1B20000000000000000006C /* UI */ = {isa = PBXGroup; children = (A1B20000000000000000001F,A1B200000000000000000036,A1B20000000000000000003C,A1B20000000000000000003E,A1B200000000000000000044,A1B200000000000000000056,A1B20000000000000000005A,); name = UI; path = UI; sourceTree = "<group>"; };
+		A1B20000000000000000006D /* Home */ = {isa = PBXGroup; children = (A1B200000000000000000023,A1B200000000000000000025,); name = Home; path = Home; sourceTree = "<group>"; };
+		A1B20000000000000000006E /* Queue */ = {isa = PBXGroup; children = (A1B200000000000000000027,); name = Queue; path = Queue; sourceTree = "<group>"; };
+		A1B20000000000000000006F /* LiveActivity */ = {isa = PBXGroup; children = (A1B200000000000000000029,); name = LiveActivity; path = LiveActivity; sourceTree = "<group>"; };
+		A1B200000000000000000070 /* Engine */ = {isa = PBXGroup; children = (A1B200000000000000000030,A1B200000000000000000032,A1B200000000000000000034,A1B200000000000000000042,A1B200000000000000000046,A1B200000000000000000048,A1B20000000000000000004A,A1B20000000000000000004C,A1B20000000000000000004E,); name = Engine; path = Engine; sourceTree = "<group>"; };
+		A1B200000000000000000071 /* Search */ = {isa = PBXGroup; children = (A1B200000000000000000038,A1B20000000000000000003A,); name = Search; path = Search; sourceTree = "<group>"; };
+		A1B200000000000000000066 /* SonariqWidget */ = {isa = PBXGroup; children = (A1B20000000000000000002C,A1B20000000000000000002E,A1B200000000000000000060,); name = SonariqWidget; path = SonariqWidget; sourceTree = "<group>"; };
+		A1B200000000000000000064 /* Products */ = {isa = PBXGroup; children = (A1B200000000000000000061, A1B200000000000000000062,); name = Products; sourceTree = "<group>"; };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A1B20000000000000000007A /* Sonariq */ = {isa = PBXNativeTarget; buildConfigurationList = A1B200000000000000000080 /* Build configuration list for PBXNativeTarget "Sonariq" */; buildPhases = (A1B200000000000000000072 /* Sources */, A1B200000000000000000073 /* Frameworks */, A1B200000000000000000074 /* Resources */, A1B200000000000000000075 /* Embed App Extensions */,); buildRules = (); dependencies = (A1B20000000000000000007D,); name = Sonariq; productName = Sonariq; productReference = A1B200000000000000000061 /* Sonariq.app */; productType = "com.apple.product-type.application"; };
+		A1B20000000000000000007B /* SonariqWidget */ = {isa = PBXNativeTarget; buildConfigurationList = A1B200000000000000000081 /* Build configuration list for PBXNativeTarget "SonariqWidget" */; buildPhases = (A1B200000000000000000076 /* Sources */, A1B200000000000000000077 /* Frameworks */, A1B200000000000000000078 /* Resources */,); buildRules = (); dependencies = (); name = SonariqWidget; productName = SonariqWidget; productReference = A1B200000000000000000062 /* SonariqWidget.appex */; productType = "com.apple.product-type.app-extension"; };
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A1B20000000000000000007E /* Project object */ = {isa = PBXProject; attributes = {LastUpgradeCheck = 1600;}; buildConfigurationList = A1B20000000000000000007F /* Build configuration list for PBXProject "Sonariq" */; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en,); mainGroup = A1B200000000000000000063; productRefGroup = A1B200000000000000000064 /* Products */; projectDirPath = ""; projectRoot = ""; targets = (A1B20000000000000000007A /* Sonariq */, A1B20000000000000000007B /* SonariqWidget */,); };
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A1B200000000000000000074 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A1B200000000000000000078 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A1B200000000000000000072 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A1B200000000000000000002,A1B200000000000000000004,A1B200000000000000000006,A1B200000000000000000008,A1B20000000000000000000A,A1B20000000000000000000C,A1B20000000000000000000E,A1B200000000000000000010,A1B200000000000000000012,A1B200000000000000000014,A1B200000000000000000016,A1B200000000000000000018,A1B20000000000000000001A,A1B20000000000000000001C,A1B20000000000000000001E,A1B200000000000000000020,A1B200000000000000000022,A1B200000000000000000024,A1B200000000000000000026,A1B200000000000000000028,A1B20000000000000000002A,A1B200000000000000000031,A1B200000000000000000033,A1B200000000000000000035,A1B200000000000000000037,A1B200000000000000000039,A1B20000000000000000003B,A1B20000000000000000003D,A1B20000000000000000003F,A1B200000000000000000041,A1B200000000000000000043,A1B200000000000000000045,A1B200000000000000000047,A1B200000000000000000049,A1B20000000000000000004B,A1B20000000000000000004D,A1B20000000000000000004F,A1B200000000000000000051,A1B200000000000000000053,A1B200000000000000000055,A1B200000000000000000057,A1B200000000000000000059,A1B20000000000000000005B,A1B20000000000000000005D,); runOnlyForDeploymentPostprocessing = 0; };
+		A1B200000000000000000076 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A1B20000000000000000002B,A1B20000000000000000002D,A1B20000000000000000002F,); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A1B20000000000000000007D /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = A1B20000000000000000007B /* SonariqWidget */; targetProxy = A1B20000000000000000007C /* PBXContainerItemProxy */; };
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		A1B200000000000000000082 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+			};
+			name = Debug;
+		};
+
+		A1B200000000000000000083 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				COPY_PHASE_STRIP = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+
+		A1B200000000000000000084 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A1B200000000000000000088 /* Secrets.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				INFOPLIST_FILE = Sonariq/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)","@executable_path/Frameworks",);
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sonariq.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = ("DEBUG=1","$(inherited)",);
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = (DEBUG,"$(inherited)",);
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+
+		A1B200000000000000000085 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A1B200000000000000000088 /* Secrets.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				INFOPLIST_FILE = Sonariq/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)","@executable_path/Frameworks",);
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.sonariq.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				COPY_PHASE_STRIP = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				GCC_OPTIMIZATION_LEVEL = s;
+				GCC_PREPROCESSOR_DEFINITIONS = ("$(inherited)",);
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = ("$(inherited)",);
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+
+		A1B200000000000000000086 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = SonariqWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)","@executable_path/Frameworks","@executable_path/../../Frameworks",);
+				PRODUCT_BUNDLE_IDENTIFIER = com.sonariq.app.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = ("DEBUG=1","$(inherited)",);
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = (DEBUG,"$(inherited)",);
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+
+		A1B200000000000000000087 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = SonariqWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)","@executable_path/Frameworks","@executable_path/../../Frameworks",);
+				PRODUCT_BUNDLE_IDENTIFIER = com.sonariq.app.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				COPY_PHASE_STRIP = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A1B20000000000000000007F /* Build configuration list for PBXProject "Sonariq" */ = {isa = XCConfigurationList; buildConfigurations = (A1B200000000000000000082 /* Debug */, A1B200000000000000000083 /* Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A1B200000000000000000080 /* Build configuration list for PBXNativeTarget "Sonariq" */ = {isa = XCConfigurationList; buildConfigurations = (A1B200000000000000000084 /* Debug */, A1B200000000000000000085 /* Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A1B200000000000000000081 /* Build configuration list for PBXNativeTarget "SonariqWidget" */ = {isa = XCConfigurationList; buildConfigurations = (A1B200000000000000000086 /* Debug */, A1B200000000000000000087 /* Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = A1B20000000000000000007E /* Project object */;
+}

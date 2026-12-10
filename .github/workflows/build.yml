@@ -7,6 +7,10 @@ name: Sonariq Release APK
 on:
   push:
     branches: [sonariq]
+    # iPhone-only pushes build through apple-ios.yml instead.
+    paths-ignore:
+      - 'apple/**'
+      - '.github/workflows/apple-ios.yml'
   workflow_dispatch:
 
 jobs:

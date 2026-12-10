@@ -1,0 +1,94 @@
+name: Sonariq for iPhone
+
+# Builds the native iPhone app from the apple/ folder. Scoped to apple/**
+# so iPhone-only pushes never trigger the Android build, and Android-only
+# pushes never trigger this.
+on:
+  push:
+    branches: [sonariq]
+    paths:
+      - 'apple/**'
+      - '.github/workflows/apple-ios.yml'
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: apple
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app
+          xcodebuild -version
+
+      - name: Prepare secrets (CI)
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          if [ ! -f Sonariq/Secrets.xcconfig ]; then
+            cp Sonariq/Secrets.xcconfig.example Sonariq/Secrets.xcconfig
+          fi
+          if [ -n "$GROQ_API_KEY" ]; then
+            printf '\nTRANSCRIPTION_API_KEY = %s\n' "$GROQ_API_KEY" >> Sonariq/Secrets.xcconfig
+          fi
+
+      - name: Build (simulator, unsigned)
+        run: >
+          xcodebuild
+          -project Sonariq.xcodeproj
+          -scheme Sonariq
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath build
+          CODE_SIGNING_ALLOWED=NO
+          build
+
+  package-ipa:
+    # Unsigned IPA for sideloading (sign it yourself with SideStore, Feather,
+    # or any certificate signer).
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app
+          xcodebuild -version
+
+      - name: Prepare secrets (CI)
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          if [ ! -f Sonariq/Secrets.xcconfig ]; then
+            cp Sonariq/Secrets.xcconfig.example Sonariq/Secrets.xcconfig
+          fi
+          if [ -n "$GROQ_API_KEY" ]; then
+            printf '\nTRANSCRIPTION_API_KEY = %s\n' "$GROQ_API_KEY" >> Sonariq/Secrets.xcconfig
+          fi
+
+      - name: Archive (device, unsigned)
+        run: >
+          xcodebuild archive
+          -project Sonariq.xcodeproj
+          -scheme Sonariq
+          -destination 'generic/platform=iOS'
+          -archivePath build/Sonariq.xcarchive
+          CODE_SIGNING_ALLOWED=NO
+          CODE_SIGNING_REQUIRED=NO
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p ipa/Payload
+          cp -r build/Sonariq.xcarchive/Products/Applications/Sonariq.app ipa/Payload/
+          cd ipa && zip -r ../Sonariq-unsigned.ipa Payload >/dev/null && cd ..
+          ls -la Sonariq-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sonariq-unsigned.ipa
+          path: apple/Sonariq-unsigned.ipa
+          if-no-files-found: error

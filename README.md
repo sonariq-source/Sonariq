@@ -40,7 +40,7 @@ Every Sonariq app ships on one release page. Pick your platform:
 | **Sonariq (Phone)** | The full Android app — player, synced lyrics, downloads, Listen Together and smart autoplay. | [Latest release](https://github.com/sonariq-source/Sonariq/releases/latest) |
 | **Sonariq TV** | The same music engine on the big screen, with a remote-friendly 10-foot interface. | [Latest release](https://github.com/sonariq-source/Sonariq/releases/latest) |
 | **Sonariq (Windows)** | The full desktop app: setup installer, MSI, and a portable zip. Each package carries its own runtime — nothing else to install first. | [Latest release](https://github.com/sonariq-source/Sonariq/releases/latest) |
-| **Sonariq for iPhone (Beta)** | A native iPhone app in beta, with a Liquid Glass interface, word-by-word synced lyrics, a 7-band equalizer, and Live Activity. | [Sonariq-iOS](https://github.com/sonariq-source/Sonariq-iOS) |
+| **Sonariq for iPhone** | The native iPhone app — Liquid Glass interface, vinyl and Pop player styles, word-by-word synced lyrics, a 7-band equalizer, app lock, music haptics, and Live Activity. Source lives in the [`apple/`](apple/) folder of this repo; every push touching it builds an unsigned IPA in Actions. | [`apple/`](apple/) |
 
 Notes:
 
