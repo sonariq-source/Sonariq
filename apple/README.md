@@ -39,9 +39,9 @@ Get **Sonariq-unsigned.ipa** from the [latest release](https://github.com/sonari
 
 ### Playback
 - **Search millions of songs** — a dedicated Search tab with filters for songs, albums, artists, and playlists. Tap anything and it plays.
-- **The Sonariq streaming engine** — the same engine as the Android app, ported to iOS: smart stream resolution with cipher handling, URL verification before playback, and downloads cached on-device so the next play is instant (and works offline).
+- **The Sonariq streaming engine** — the same engine as the Android app, ported to iOS: proof-of-origin token minting, a multi-identity stream ladder with last-working memory and fresh-session retry, cipher handling, URL verification before playback, and downloads cached on-device so the next play is instant (and works offline).
 - **Album, artist & playlist pages** — open any result and play the full track list.
-- **Your library, at home** — Home tab with stats, an albums shelf, and your playlists, all read live from the device.
+- **A real Home feed** — greeting, recently played, and live shelves for quick picks, new releases, charts and moods, all in glass. Your device library is an optional shelf; Home never waits on its permission.
 - **Queue** — its own tab: jump to any song, reorder, remove, or clear, with a live count badge. The next streamed track downloads ahead while you listen.
 - **Background audio** with lock-screen and Control Center controls.
 - **Live Activity** — now playing on the lock screen and the Dynamic Island, with artwork and progress.

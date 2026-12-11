@@ -43,9 +43,15 @@ struct LibraryView: View {
                         Text("Sonariq needs access to your music library to play your songs.")
                             .foregroundColor(Theme.textDim)
                             .multilineTextAlignment(.center)
-                        Button("Allow access") { requestAccess() }
-                            .buttonStyle(.borderedProminent)
-                            .tint(Theme.accent)
+                        Button { requestAccess() } label: {
+                            Text("Allow access")
+                                .bold()
+                                .foregroundColor(.black)
+                                .padding(.horizontal, 18)
+                                .padding(.vertical, 10)
+                                .background(Theme.accent, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
                     }
                     .padding()
                 }

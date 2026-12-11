@@ -174,6 +174,29 @@ struct BrowseResult {
     let tracks: [RemoteTrack]
 }
 
+
+/// One playable or browsable card/row in a live Home shelf.
+struct HomeItem: Identifiable, Hashable {
+    let id: String
+    let title: String
+    let subtitle: String
+    let artworkURL: URL?
+    let track: RemoteTrack?
+    let browseItem: BrowseItem?
+}
+
+/// A live Home shelf exactly as the service returned it. Titles are not
+/// invented locally: quick picks, releases, charts and mood shelves keep
+/// the service's own wording and order.
+struct HomeSection: Identifiable, Hashable {
+    let id: String
+    let title: String
+    let subtitle: String
+    let items: [HomeItem]
+
+    var tracks: [RemoteTrack] { items.compactMap(\.track) }
+}
+
 // MARK: - InnerTube client
 
 /// YouTube Music's internal API, as the app's engine speaks it: WEB_REMIX for
@@ -290,6 +313,17 @@ final class InnerTube {
         return Self.parseSearch(json, includeVideos: filter == .videos)
     }
 
+
+    /// Live Home feed: the service's own shelves (quick picks, new
+    /// releases, charts/trending, moods/genres and whatever else this
+    /// session is offered), parsed without inventing sections or content.
+    func homeFeed() async throws -> [HomeSection] {
+        let json = try await musicRequest(endpoint: "browse", body: ["browseId": "FEmusic_home"])
+        let sections = Self.parseHomeFeed(json)
+        guard !sections.isEmpty else { throw InnerTubeError.badResponse }
+        return sections
+    }
+
     /// Album / artist / playlist page: header plus its track list.
     func browse(browseId: String, country: String? = nil) async throws -> BrowseResult {
         let json = try await musicRequest(endpoint: "browse", body: ["browseId": browseId], country: country)
@@ -354,6 +388,201 @@ final class InnerTube {
         } catch {
             return []
         }
+    }
+
+
+    // MARK: Home feed parsing
+
+    private static func parseHomeFeed(_ json: [String: Any]) -> [HomeSection] {
+        var sections: [HomeSection] = []
+        var seenSectionIds = Set<String>()
+
+        func addSection(title: String, subtitle: String, contents: [Any]) {
+            var seenItems = Set<String>()
+            let items = contents.compactMap(parseHomeItem)
+                .filter { seenItems.insert($0.id).inserted }
+            guard !items.isEmpty else { return }
+            let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+            let resolvedTitle = cleanTitle.isEmpty ? "Discover" : cleanTitle
+            let id = "\(resolvedTitle.lowercased())|\(items.first?.id ?? "")"
+            guard seenSectionIds.insert(id).inserted else { return }
+            sections.append(HomeSection(
+                id: id,
+                title: resolvedTitle,
+                subtitle: subtitle.trimmingCharacters(in: .whitespacesAndNewlines),
+                items: Array(items.prefix(24))))
+        }
+
+        func shelfTitleAndSubtitle(_ shelf: [String: Any]) -> (String, String) {
+            var title = textValue(shelf["title"])
+            var subtitle = textValue(shelf["subtitle"])
+            if subtitle.isEmpty { subtitle = textValue(shelf["strapline"]) }
+            if let header = J.dict(shelf["header"]) {
+                for rendererName in [
+                    "musicCarouselShelfBasicHeaderRenderer",
+                    "musicImmersiveHeaderRenderer",
+                    "musicDetailHeaderRenderer",
+                    "itemSectionHeaderRenderer",
+                    "musicHeaderRenderer",
+                ] {
+                    guard let h = J.dict(header[rendererName]) else { continue }
+                    if title.isEmpty { title = textValue(h["title"]) }
+                    if subtitle.isEmpty { subtitle = textValue(h["strapline"]) }
+                    if subtitle.isEmpty { subtitle = textValue(h["subtitle"]) }
+                    break
+                }
+                if title.isEmpty { title = textValue(header["title"]) }
+            }
+            return (title, subtitle)
+        }
+
+        func walk(_ node: Any) {
+            if let dict = node as? [String: Any] {
+                for rendererName in [
+                    "musicCarouselShelfRenderer",
+                    "musicImmersiveCarouselShelfRenderer",
+                    "musicShelfRenderer",
+                    "musicCardShelfRenderer",
+                    "itemSectionRenderer",
+                ] {
+                    if let shelf = J.dict(dict[rendererName]) {
+                        let contents = J.arr(shelf["contents"]) ?? []
+                        let wrapsShelf = contents.contains { child in
+                            guard let childDict = J.dict(child) else { return false }
+                            return childDict.keys.contains { $0.hasSuffix("ShelfRenderer") }
+                        }
+                        if wrapsShelf {
+                            walk(contents)
+                        } else {
+                            let (title, subtitle) = shelfTitleAndSubtitle(shelf)
+                            addSection(title: title, subtitle: subtitle, contents: contents)
+                        }
+                        return
+                    }
+                }
+                // JSON dictionaries do not retain source order. Walk the
+                // structural keys that carry page order first, then the
+                // remaining keys deterministically.
+                let priority = [
+                    "contents", "tabs", "tabRenderer", "content",
+                    "sectionListRenderer", "singleColumnBrowseResultsRenderer",
+                    "twoColumnBrowseResultsRenderer", "secondaryContents",
+                    "musicResponsiveListItemRenderer", "musicTwoRowItemRenderer",
+                ]
+                for key in priority {
+                    if let child = dict[key] { walk(child) }
+                }
+                for key in dict.keys.sorted() where !priority.contains(key) {
+                    if let child = dict[key] { walk(child) }
+                }
+            } else if let array = node as? [Any] {
+                for child in array { walk(child) }
+            }
+        }
+
+        walk(json)
+        return sections
+    }
+
+    private static func textValue(_ node: Any?) -> String {
+        if let s = J.str(node) { return s }
+        let runs = J.runsText(node)
+        if !runs.isEmpty { return runs }
+        return J.str(J.dict(node)?["simpleText"]) ?? ""
+    }
+
+    private static func endpointInfo(_ endpoint: [String: Any]?)
+        -> (videoId: String?, browseId: String?, pageType: String) {
+        guard let endpoint else { return (nil, nil, "") }
+        let videoId = J.str(J.dict(endpoint["watchEndpoint"])?["videoId"])
+        let browse = J.dict(endpoint["browseEndpoint"])
+        let browseId = J.str(browse?["browseId"])
+        let configs = J.dict(browse?["browseEndpointContextSupportedConfigs"])
+        let musicConfig = J.dict(configs?["browseEndpointContextMusicConfig"])
+        let pageType = (J.str(musicConfig?["pageType"]) ?? "").uppercased()
+        return (videoId, browseId, pageType)
+    }
+
+    private static func titleEndpoint(_ titleNode: Any?) -> [String: Any]? {
+        guard let runs = J.arr(J.dict(titleNode)?["runs"]) else { return nil }
+        for run in runs {
+            if let endpoint = J.dict(J.dict(run)?["navigationEndpoint"]) {
+                return endpoint
+            }
+        }
+        return nil
+    }
+
+    private static func browseKind(pageType: String, subtitle: String) -> BrowseItem.Kind {
+        let sub = subtitle.lowercased()
+        if pageType.contains("ALBUM") || sub.hasPrefix("album") || sub.hasPrefix("single") || sub.hasPrefix("ep") {
+            return .album
+        }
+        if pageType.contains("ARTIST") || sub.hasPrefix("artist") { return .artist }
+        if pageType.contains("PLAYLIST") || sub.hasPrefix("playlist") { return .playlist }
+        return .other
+    }
+
+    private static func parseHomeItem(_ node: Any) -> HomeItem? {
+        guard let wrapper = J.dict(node) else { return nil }
+
+        if let r = J.dict(wrapper["musicResponsiveListItemRenderer"]) {
+            if let item = parseBrowseRow(r) {
+                return HomeItem(id: "browse:\(item.browseId)", title: item.title,
+                                subtitle: item.subtitle, artworkURL: item.artworkURL,
+                                track: nil, browseItem: item)
+            }
+            if let parsed = parseTrack(r) {
+                let track = parsed.track
+                return HomeItem(id: "track:\(track.videoId)", title: track.title,
+                                subtitle: track.artist, artworkURL: track.artworkURL,
+                                track: track, browseItem: nil)
+            }
+            return nil
+        }
+
+        if let r = J.dict(wrapper["musicNavigationButtonRenderer"]) {
+            let title = textValue(r["buttonText"])
+            let info = endpointInfo(J.dict(r["clickCommand"]) ?? J.dict(r["navigationEndpoint"]))
+            guard !title.isEmpty, let browseId = info.browseId else { return nil }
+            let item = BrowseItem(browseId: browseId, title: title, subtitle: "",
+                                  kind: .other, artworkURL: nil)
+            return HomeItem(id: "browse:\(browseId)", title: title, subtitle: "",
+                            artworkURL: nil, track: nil, browseItem: item)
+        }
+
+        let r = J.dict(wrapper["musicTwoRowItemRenderer"])
+            ?? J.dict(wrapper["musicMultiRowListItemRenderer"])
+            ?? J.dict(wrapper["musicCardShelfRenderer"])
+        guard let r else { return nil }
+
+        let title = textValue(r["title"])
+        guard !title.isEmpty else { return nil }
+        let subtitle = textValue(r["subtitle"])
+        let endpoint = J.dict(r["navigationEndpoint"]) ?? titleEndpoint(r["title"])
+        let info = endpointInfo(endpoint)
+        let playlistVideoId = J.str(J.dict(r["playlistItemData"])?["videoId"])
+        let artworkNode = r["thumbnailRenderer"] ?? r["thumbnail"]
+
+        if let browseId = info.browseId, !browseId.isEmpty {
+            let item = BrowseItem(
+                browseId: browseId, title: title, subtitle: subtitle,
+                kind: browseKind(pageType: info.pageType, subtitle: subtitle),
+                artworkURL: J.artworkURL(artworkNode))
+            return HomeItem(id: "browse:\(browseId)", title: title, subtitle: subtitle,
+                            artworkURL: item.artworkURL, track: nil, browseItem: item)
+        }
+
+        guard let videoId = info.videoId ?? playlistVideoId, !videoId.isEmpty else { return nil }
+        let (artist, duration) = parseSubtitle(subtitle)
+        let track = RemoteTrack(
+            videoId: videoId, title: title, artist: artist, album: "",
+            duration: duration,
+            artworkURL: J.artworkURL(artworkNode, videoId: videoId),
+            isExplicit: J.subtreeMentions(r, "MUSIC_EXPLICIT_BADGE"))
+        return HomeItem(id: "track:\(videoId)", title: title,
+                        subtitle: artist.isEmpty ? subtitle : artist,
+                        artworkURL: track.artworkURL, track: track, browseItem: nil)
     }
 
     // MARK: Search parsing

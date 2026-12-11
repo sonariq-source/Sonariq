@@ -16,6 +16,9 @@ struct ResolveFailure: Error, LocalizedError {
 private struct AttemptFailure: Error {
     let error: StreamError
     let code: String
+    var answered = false
+    var hardUnavailable = false
+    var unavailableReason: String?
 }
 
 /// A verified playable stream: the URL plus the exact headers its bytes must
@@ -63,6 +66,10 @@ actor StreamResolver {
         "com.google.android.apps.youtube.vr.oculus/1.43.32 (Linux; U; Android 12; en_US; Quest 3; Build/SQ3A.220605.009.A1; Cronet/107.0.5284.2)"
     private static let tvEmbeddedUA =
         "Mozilla/5.0 (PlayStation; PlayStation 4/12.02) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"
+    private static let tvUA =
+        "Mozilla/5.0(SMART-TV; Linux; Tizen 4.0.0.2) AppleWebkit/605.1.15 " +
+        "(KHTML, like Gecko) SamsungBrowser/9.2 TV Safari/605.1.15"
+    private static let webVersion = "2.20260708.00.00"
 
     private static let log = Logger(subsystem: "com.sonariq.app", category: "StreamResolver")
 
@@ -85,6 +92,9 @@ actor StreamResolver {
         var sendsPlaybackContext = false
         /// Web identities carry Origin/Referer on the player request.
         var webOrigin: String? = nil
+        /// Web/TV identities receive proof-of-origin tokens; native
+        /// identities are tried plain first, as on Android.
+        var usesPoToken = false
     }
 
     /// The ladder, most-preferred first. Every identity here is known to
@@ -95,24 +105,6 @@ actor StreamResolver {
     private static let ladder: [ClientIdentity] = [
         ClientIdentity(
             tag: "IOS",
-            name: "IOS", numericId: "5", version: "21.26.4",
-            userAgent: iosUA, host: "https://www.youtube.com",
-            context: [
-                "clientName": "IOS",
-                "clientVersion": "21.26.4",
-                "userAgent": iosUA,
-                "osName": "iOS",
-                "osVersion": "18.3.2.22D82",
-                "deviceMake": "Apple",
-                "deviceModel": "iPhone16,2",
-                "platform": "MOBILE",
-                "hl": "en",
-                "gl": "US",
-            ],
-            sendsPlaybackContext: true
-        ),
-        ClientIdentity(
-            tag: "IOS2",
             name: "IOS", numericId: "5", version: "21.29.1",
             userAgent: iosRecentUA, host: "https://www.youtube.com",
             context: [
@@ -128,74 +120,6 @@ actor StreamResolver {
                 "gl": "US",
             ],
             sendsPlaybackContext: true
-        ),
-        ClientIdentity(
-            tag: "VR",
-            name: "ANDROID_VR", numericId: "28", version: "1.65.10",
-            userAgent: androidVrUA, host: "https://www.youtube.com",
-            context: [
-                "clientName": "ANDROID_VR",
-                "clientVersion": "1.65.10",
-                "userAgent": androidVrUA,
-                "osName": "Android",
-                "osVersion": "12L",
-                "androidSdkVersion": 32,
-                "deviceMake": "Oculus",
-                "deviceModel": "Quest 3",
-                "platform": "MOBILE",
-                "hl": "en",
-                "gl": "US",
-            ]
-        ),
-        ClientIdentity(
-            tag: "VR1",
-            name: "ANDROID_VR", numericId: "28", version: "1.43.32",
-            userAgent: androidVrLegacyUA, host: "https://www.youtube.com",
-            context: [
-                "clientName": "ANDROID_VR",
-                "clientVersion": "1.43.32",
-                "userAgent": androidVrLegacyUA,
-                "osName": "Android",
-                "osVersion": "12",
-                "androidSdkVersion": 31,
-                "deviceMake": "Oculus",
-                "deviceModel": "Quest 3",
-                "platform": "MOBILE",
-                "hl": "en",
-                "gl": "US",
-            ]
-        ),
-        ClientIdentity(
-            tag: "TV",
-            name: "TVHTML5_SIMPLY_EMBEDDED_PLAYER", numericId: "85", version: "2.0",
-            userAgent: tvEmbeddedUA, host: "https://www.youtube.com",
-            context: [
-                "clientName": "TVHTML5_SIMPLY_EMBEDDED_PLAYER",
-                "clientVersion": "2.0",
-                "userAgent": tvEmbeddedUA,
-                "platform": "TV",
-                "hl": "en",
-                "gl": "US",
-            ],
-            embedUrl: "https://www.youtube.com/"
-        ),
-        ClientIdentity(
-            tag: "AM",
-            name: "ANDROID_MUSIC", numericId: "21", version: "8.39.42",
-            userAgent: androidMusicUA, host: "https://music.youtube.com",
-            context: [
-                "clientName": "ANDROID_MUSIC",
-                "clientVersion": "8.39.42",
-                "userAgent": androidMusicUA,
-                "osName": "Android",
-                "osVersion": "15",
-                "androidSdkVersion": 35,
-                "deviceMake": "Google",
-                "deviceModel": "Pixel 9 Pro",
-                "platform": "MOBILE",
-                "hl": "en",
-                "gl": "US",
-            ]
         ),
         ClientIdentity(
             tag: "AND",
@@ -216,6 +140,40 @@ actor StreamResolver {
             ]
         ),
         ClientIdentity(
+            tag: "TV",
+            name: "TVHTML5", numericId: "7", version: "7.20260707.07.00",
+            userAgent: tvUA, host: "https://www.youtube.com",
+            context: [
+                "clientName": "TVHTML5",
+                "clientVersion": "7.20260707.07.00",
+                "userAgent": tvUA,
+                "platform": "TV",
+                "hl": "en",
+                "gl": "US",
+            ],
+            sendsPlaybackContext: true,
+            webOrigin: "https://www.youtube.com",
+            usesPoToken: true
+        ),
+        ClientIdentity(
+            tag: "VR",
+            name: "ANDROID_VR", numericId: "28", version: "1.65.10",
+            userAgent: androidVrUA, host: "https://www.youtube.com",
+            context: [
+                "clientName": "ANDROID_VR",
+                "clientVersion": "1.65.10",
+                "userAgent": androidVrUA,
+                "osName": "Android",
+                "osVersion": "12L",
+                "androidSdkVersion": 32,
+                "deviceMake": "Oculus",
+                "deviceModel": "Quest 3",
+                "platform": "MOBILE",
+                "hl": "en",
+                "gl": "US",
+            ]
+        ),
+        ClientIdentity(
             tag: "WR",
             name: "WEB_REMIX", numericId: "67", version: InnerTube.webRemixVersion,
             userAgent: InnerTube.webRemixUA, host: "https://music.youtube.com",
@@ -228,14 +186,100 @@ actor StreamResolver {
                 "gl": "US",
             ],
             sendsPlaybackContext: true,
-            webOrigin: "https://music.youtube.com"
+            webOrigin: "https://music.youtube.com",
+            usesPoToken: true
+        ),
+        ClientIdentity(
+            tag: "WEB",
+            name: "WEB", numericId: "1", version: webVersion,
+            userAgent: InnerTube.webRemixUA, host: "https://www.youtube.com",
+            context: [
+                "clientName": "WEB",
+                "clientVersion": webVersion,
+                "userAgent": InnerTube.webRemixUA,
+                "platform": "DESKTOP",
+                "hl": "en",
+                "gl": "US",
+            ],
+            sendsPlaybackContext: true,
+            webOrigin: "https://www.youtube.com",
+            usesPoToken: true
+        ),
+        ClientIdentity(
+            tag: "IOS1",
+            name: "IOS", numericId: "5", version: "21.26.4",
+            userAgent: iosUA, host: "https://www.youtube.com",
+            context: [
+                "clientName": "IOS",
+                "clientVersion": "21.26.4",
+                "userAgent": iosUA,
+                "osName": "iOS",
+                "osVersion": "18.3.2.22D82",
+                "deviceMake": "Apple",
+                "deviceModel": "iPhone16,2",
+                "platform": "MOBILE",
+                "hl": "en",
+                "gl": "US",
+            ],
+            sendsPlaybackContext: true
+        ),
+        ClientIdentity(
+            tag: "AM",
+            name: "ANDROID_MUSIC", numericId: "21", version: "8.39.42",
+            userAgent: androidMusicUA, host: "https://music.youtube.com",
+            context: [
+                "clientName": "ANDROID_MUSIC",
+                "clientVersion": "8.39.42",
+                "userAgent": androidMusicUA,
+                "osName": "Android",
+                "osVersion": "15",
+                "androidSdkVersion": 35,
+                "deviceMake": "Google",
+                "deviceModel": "Pixel 9 Pro",
+                "platform": "MOBILE",
+                "hl": "en",
+                "gl": "US",
+            ]
+        ),
+        ClientIdentity(
+            tag: "TVE",
+            name: "TVHTML5_SIMPLY_EMBEDDED_PLAYER", numericId: "85", version: "2.0",
+            userAgent: tvEmbeddedUA, host: "https://www.youtube.com",
+            context: [
+                "clientName": "TVHTML5_SIMPLY_EMBEDDED_PLAYER",
+                "clientVersion": "2.0",
+                "userAgent": tvEmbeddedUA,
+                "platform": "TV",
+                "hl": "en",
+                "gl": "US",
+            ],
+            embedUrl: "https://www.youtube.com/",
+            usesPoToken: true
+        ),
+        ClientIdentity(
+            tag: "VR1",
+            name: "ANDROID_VR", numericId: "28", version: "1.43.32",
+            userAgent: androidVrLegacyUA, host: "https://www.youtube.com",
+            context: [
+                "clientName": "ANDROID_VR",
+                "clientVersion": "1.43.32",
+                "userAgent": androidVrLegacyUA,
+                "osName": "Android",
+                "osVersion": "12",
+                "androidSdkVersion": 31,
+                "deviceMake": "Oculus",
+                "deviceModel": "Quest 3",
+                "platform": "MOBILE",
+                "hl": "en",
+                "gl": "US",
+            ]
         ),
     ]
 
     private let session: URLSession = {
         let c = URLSessionConfiguration.default
-        c.timeoutIntervalForRequest = 10
-        c.timeoutIntervalForResource = 20
+        c.timeoutIntervalForRequest = 7
+        c.timeoutIntervalForResource = 14
         return URLSession(configuration: c)
     }()
 
@@ -260,82 +304,143 @@ actor StreamResolver {
                 underlying: .unplayable("This track isn't available right now."),
                 diagnostics: "CACHED-DEAD")
         }
+
+        // One overall budget: token minting runs beside the native
+        // identities, each identity gets about seven seconds, and a
+        // fresh-session retry only happens inside the same budget.
+        let deadline = Date().addingTimeInterval(28)
         let sts = await signatureTimestamp(for: videoId)
-        // The whole ladder gets a bounded budget so a fully walled network
-        // lands in the player's error state instead of spinning.
-        let deadline = Date().addingTimeInterval(35)
+        var visitor = await InnerTube.shared.ensureVisitorData()
+        var potTask = makePoTokenTask(videoId: videoId, visitorData: visitor)
+
+        let first = await resolvePass(videoId: videoId, sts: sts,
+                                      deadline: deadline, potTask: potTask)
+        switch first {
+        case .success(let stream):
+            return stream
+        case .failure(let failure):
+            if failure.isHardUnavailable {
+                deadUntil[videoId] = Date().addingTimeInterval(120)
+                throw ResolveFailure(underlying: failure.error,
+                                     diagnostics: failure.diagnostics)
+            }
+            // One fresh-session retry: a burned visitor session can wall
+            // every identity at once. Hard-unavailable tracks skip it —
+            // a new session cannot resurrect a removed/private track.
+            guard Date().addingTimeInterval(2) < deadline else {
+                throw ResolveFailure(underlying: failure.error,
+                                     diagnostics: failure.diagnostics)
+            }
+            Self.log.info("fresh-session retry for \(videoId, privacy: .public)")
+            visitor = await InnerTube.shared.refreshVisitorData()
+            potTask = makePoTokenTask(videoId: videoId, visitorData: visitor)
+            let second = await resolvePass(videoId: videoId, sts: sts,
+                                           deadline: deadline, potTask: potTask)
+            switch second {
+            case .success(let stream):
+                return stream
+            case .failure(let retryFailure):
+                let diagnostics = failure.diagnostics + " · SESSION-RETRY · " + retryFailure.diagnostics
+                Self.log.error("resolve failed \(videoId, privacy: .public) [\(diagnostics, privacy: .public)]")
+                if retryFailure.isHardUnavailable {
+                    deadUntil[videoId] = Date().addingTimeInterval(120)
+                }
+                throw ResolveFailure(underlying: retryFailure.error,
+                                     diagnostics: diagnostics)
+            }
+        }
+    }
+
+    private struct PassFailure {
+        let error: StreamError
+        let diagnostics: String
+        let answered: Int
+        let hardUnavailable: Int
+        var isHardUnavailable: Bool { answered > 0 && hardUnavailable == answered }
+    }
+
+    private enum PassResult {
+        case success(ResolvedStream)
+        case failure(PassFailure)
+    }
+
+    private func makePoTokenTask(videoId: String,
+                                 visitorData: String?) -> Task<PoTokenPair?, Never>? {
+        guard let visitorData, !visitorData.isEmpty else { return nil }
+        return Task {
+            await PoTokenMinter.shared.tokens(videoId: videoId, visitorData: visitorData)
+        }
+    }
+
+    /// The persisted last-working identity goes first; the rest keep the
+    /// catalog order. A network that answers one identity usually keeps
+    /// answering it, so repeat plays stop paying for dead identities.
+    private func orderedLadder() -> [ClientIdentity] {
+        guard let tag = UserDefaults.standard.string(forKey: Self.lastWorkingKey),
+              let index = Self.ladder.firstIndex(where: { $0.tag == tag }),
+              index > 0 else { return Self.ladder }
+        var ordered = Self.ladder
+        let winner = ordered.remove(at: index)
+        ordered.insert(winner, at: 0)
+        return ordered
+    }
+
+    private static let lastWorkingKey = "sonariq.stream.lastWorkingClientTag"
+
+    private func resolvePass(videoId: String, sts: Int?, deadline: Date,
+                             potTask: Task<PoTokenPair?, Never>?) async -> PassResult {
         var lastError: StreamError = .badResponse
         var codes: [String] = []
-        var answered = 0          // identities that returned a playability status
-        var hardUnavailable = 0   // of those, how many said the track is gone
+        var answered = 0
+        var hardUnavailable = 0
         var unavailableReason: String?
-        var refreshedVisitor = false
+        var potPair: PoTokenPair?
+        var potResolved = false
 
-        for (index, identity) in Self.ladder.enumerated() {
-            if index > 0, Date() > deadline {
+        for identity in orderedLadder() {
+            let remaining = deadline.timeIntervalSinceNow
+            guard remaining > 0.5 else {
                 codes.append("\(identity.tag):SKIP-TIME")
                 continue
             }
+
+            // Tokens mint beside the native identities; only web/TV
+            // attempts wait for the pair, and only inside the budget.
+            var attemptPot: PoTokenPair?
+            if identity.usesPoToken {
+                if !potResolved {
+                    potPair = await potTask?.value
+                    potResolved = true
+                    codes.append(potPair == nil ? "POT-FAIL" : "POT-OK")
+                }
+                attemptPot = potPair
+            }
+            guard deadline.timeIntervalSinceNow > 0.5 else {
+                codes.append("\(identity.tag):SKIP-TIME")
+                continue
+            }
+
             do {
-                let formats = try await playerFormats(videoId: videoId, sts: sts,
-                                                      identity: identity)
-                answered += 1
-                // iOS must have AAC-in-MP4: AVAudioEngine cannot read
-                // Opus/WebM, so an identity offering only those has failed
-                // this attempt, not produced a playable pick.
-                let mp4 = formats.filter { $0.mime.contains("audio/mp4") }
-                guard !mp4.isEmpty else {
-                    lastError = .unplayable("No playable audio found.")
-                    codes.append("\(identity.tag):NOAAC(\(formats.count))")
-                    Self.log.error("\(identity.tag, privacy: .public): OK but no AAC among \(formats.count) formats")
-                    continue
+                let stream = try await withClientTimeout(
+                    seconds: min(7, max(1, deadline.timeIntervalSinceNow))
+                ) {
+                    try await self.attemptIdentity(identity, videoId: videoId,
+                                                   sts: sts, potPair: attemptPot)
                 }
-                // Highest bitrate at/under the ceiling, else the lowest
-                // rung; the lowest rung is also the second chance when the
-                // best rung's URL refuses the probe.
-                let sorted = mp4.sorted { $0.bitrate < $1.bitrate }
-                let best = sorted.last(where: { $0.bitrate / 1000 <= maxKbps }) ?? sorted.first!
-                var picks = [best]
-                if let lowest = sorted.first, lowest.bitrate != best.bitrate {
-                    picks.append(lowest)
-                }
-                var attemptCode: String?
-                for pick in picks {
-                    do {
-                        let stream = try await finalize(format: pick, videoId: videoId,
-                                                        tag: identity.tag)
-                        deadUntil[videoId] = nil
-                        codes.append("\(identity.tag):OK")
-                        Self.log.info("resolved \(videoId, privacy: .public) via \(identity.tag, privacy: .public) [\(codes.joined(separator: " · "), privacy: .public)]")
-                        return stream
-                    } catch let failure as AttemptFailure {
-                        lastError = failure.error
-                        attemptCode = failure.code
-                    } catch let error as StreamError {
-                        lastError = error
-                        attemptCode = "\(identity.tag):\(Self.code(for: error))"
-                    }
-                }
-                if let attemptCode { codes.append(attemptCode) }
-            } catch let error as StreamError {
-                lastError = error
-                codes.append("\(identity.tag):\(Self.code(for: error))")
-                switch error {
-                case .loginRequired:
-                    // A burned session stays burned: mint a fresh
-                    // visitorData once, then keep walking the ladder.
-                    if !refreshedVisitor {
-                        refreshedVisitor = true
-                        _ = await InnerTube.shared.refreshVisitorData()
-                    }
-                case .unplayable(let reason):
+                deadUntil[videoId] = nil
+                UserDefaults.standard.set(identity.tag, forKey: Self.lastWorkingKey)
+                codes.append("\(identity.tag):OK")
+                Self.log.info("resolved \(videoId, privacy: .public) via \(identity.tag, privacy: .public) [\(codes.joined(separator: " · "), privacy: .public)]")
+                return .success(stream)
+            } catch let failure as AttemptFailure {
+                lastError = failure.error
+                codes.append(failure.code == "TIMEOUT" ? "\(identity.tag):TIMEOUT" : failure.code)
+                if failure.answered {
                     answered += 1
-                    if Self.isHardUnavailable(reason) {
+                    if failure.hardUnavailable {
                         hardUnavailable += 1
-                        unavailableReason = reason
+                        unavailableReason = failure.unavailableReason
                     }
-                default:
-                    break
                 }
             } catch {
                 lastError = .unreachable
@@ -343,17 +448,98 @@ actor StreamResolver {
             }
         }
 
-        let diagnostics = codes.joined(separator: " · ")
-        Self.log.error("resolve failed \(videoId, privacy: .public) [\(diagnostics, privacy: .public)]")
-        // Dead-track caching only on unanimous hard unavailability, and
-        // only briefly — availability answers drift, bot-walls must not
-        // poison a track that another network could play.
-        if answered > 0, hardUnavailable == answered, let unavailableReason {
-            deadUntil[videoId] = Date().addingTimeInterval(120)
-            throw ResolveFailure(underlying: .unplayable(unavailableReason),
-                                 diagnostics: diagnostics)
+        if !potResolved {
+            // The pass ended before any web identity ran (budget); report
+            // the token outcome if it is already known, without waiting.
+            codes.append("POT-SKIP")
         }
-        throw ResolveFailure(underlying: lastError, diagnostics: diagnostics)
+        let diagnostics = codes.joined(separator: " · ")
+        Self.log.error("resolve pass failed \(videoId, privacy: .public) [\(diagnostics, privacy: .public)]")
+        if answered > 0, hardUnavailable == answered, let unavailableReason {
+            lastError = .unplayable(unavailableReason)
+        }
+        return .failure(PassFailure(error: lastError, diagnostics: diagnostics,
+                                    answered: answered,
+                                    hardUnavailable: hardUnavailable))
+    }
+
+    private func attemptIdentity(_ identity: ClientIdentity, videoId: String,
+                                 sts: Int?, potPair: PoTokenPair?) async throws -> ResolvedStream {
+        let formats: [Format]
+        do {
+            formats = try await playerFormats(videoId: videoId, sts: sts,
+                                              identity: identity,
+                                              poToken: potPair?.playerRequestPoToken)
+        } catch let error as StreamError {
+            var failure = AttemptFailure(error: error,
+                                         code: "\(identity.tag):\(Self.code(for: error))")
+            if case .unplayable(let reason) = error {
+                failure.answered = true
+                failure.hardUnavailable = Self.isHardUnavailable(reason)
+                failure.unavailableReason = reason
+            }
+            throw failure
+        } catch let error as URLError where error.code == .timedOut {
+            throw AttemptFailure(error: .unreachable, code: "\(identity.tag):TIMEOUT")
+        } catch {
+            throw AttemptFailure(error: .unreachable, code: "\(identity.tag):NET")
+        }
+
+        // iOS must have AAC-in-MP4: AVAudioEngine cannot read Opus/WebM,
+        // so an identity offering only those has failed this attempt.
+        let mp4 = formats.filter { $0.mime.contains("audio/mp4") }
+        guard !mp4.isEmpty else {
+            Self.log.error("\(identity.tag, privacy: .public): OK but no AAC among \(formats.count) formats")
+            throw AttemptFailure(error: .unplayable("No playable audio found."),
+                                 code: formats.isEmpty ? "\(identity.tag):NOFMT" : "\(identity.tag):NOAAC(\(formats.count))",
+                                 answered: true)
+        }
+        let sorted = mp4.sorted { $0.bitrate < $1.bitrate }
+        let best = sorted.last(where: { $0.bitrate / 1000 <= maxKbps }) ?? sorted.first!
+        var picks = [best]
+        if let lowest = sorted.first, lowest.bitrate != best.bitrate {
+            picks.append(lowest)
+        }
+        var lastFailure: AttemptFailure?
+        for pick in picks {
+            do {
+                return try await finalize(format: pick, videoId: videoId,
+                                          tag: identity.tag,
+                                          streamingPoToken: potPair?.streamingDataPoToken)
+            } catch let failure as AttemptFailure {
+                var f = failure
+                f.answered = true
+                lastFailure = f
+            } catch let error as StreamError {
+                lastFailure = AttemptFailure(
+                    error: error, code: "\(identity.tag):\(Self.code(for: error))",
+                    answered: true)
+            }
+        }
+        throw lastFailure ?? AttemptFailure(error: .badResponse,
+                                            code: "\(identity.tag):NOFMT",
+                                            answered: true)
+    }
+
+    private func withClientTimeout<T>(seconds: Double,
+                                      operation: @escaping () async throws -> T) async throws -> T {
+        try await withThrowingTaskGroup(of: T.self) { group in
+            group.addTask { try await operation() }
+            group.addTask {
+                try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+                throw AttemptFailure(error: .unreachable, code: "TIMEOUT")
+            }
+            do {
+                guard let result = try await group.next() else {
+                    throw AttemptFailure(error: .unreachable, code: "TIMEOUT")
+                }
+                group.cancelAll()
+                return result
+            } catch let failure as AttemptFailure where failure.code == "TIMEOUT" {
+                group.cancelAll()
+                throw failure
+            }
+        }
     }
 
     /// Compact diagnostic code for a stream error.
@@ -374,6 +560,7 @@ actor StreamResolver {
         let r = reason.lowercased()
         return r.contains("unavailable") || r.contains("private")
             || r.contains("removed") || r.contains("not available")
+            || r.contains("copyright") || r.contains("terminated")
     }
 
     // MARK: - Player request
@@ -387,7 +574,8 @@ actor StreamResolver {
     }
 
     private func playerFormats(videoId: String, sts: Int?,
-                               identity: ClientIdentity) async throws -> [Format] {
+                               identity: ClientIdentity,
+                               poToken: String? = nil) async throws -> [Format] {
         let url = URL(string: "\(identity.host)/youtubei/v1/player?key=\(Self.apiKey)&prettyPrint=false")!
         var client = identity.context
         let visitor = await InnerTube.shared.ensureVisitorData()
@@ -406,12 +594,16 @@ actor StreamResolver {
             "contentCheckOk": true,
             "racyCheckOk": true,
         ]
+        if identity.usesPoToken, let poToken {
+            body["serviceIntegrityDimensions"] = ["poToken": poToken]
+        }
         if identity.sendsPlaybackContext {
             var playback: [String: Any] = ["html5Preference": "HTML5_PREF_WANTS"]
             if let sts { playback["signatureTimestamp"] = sts }
             body["playbackContext"] = ["contentPlaybackContext": playback]
         }
         var req = URLRequest(url: url)
+        req.timeoutInterval = 7
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue(identity.userAgent, forHTTPHeaderField: "User-Agent")
@@ -458,7 +650,8 @@ actor StreamResolver {
 
     // MARK: - Finalize: decipher, n-transform, probe
 
-    private func finalize(format: Format, videoId: String, tag: String) async throws -> ResolvedStream {
+    private func finalize(format: Format, videoId: String, tag: String,
+                          streamingPoToken: String? = nil) async throws -> ResolvedStream {
         var urlString: String
         if let u = format.url {
             urlString = u
@@ -468,6 +661,9 @@ actor StreamResolver {
             throw AttemptFailure(error: .badResponse, code: "\(tag):NOFMT")
         }
         urlString = await descrambleN(in: urlString, videoId: videoId)
+        if let streamingPoToken {
+            urlString = Self.appendingPoToken(streamingPoToken, to: urlString)
+        }
         guard let components = URLComponents(string: urlString),
               let url = components.url else {
             throw AttemptFailure(error: .badResponse, code: "\(tag):BADURL")
@@ -477,6 +673,17 @@ actor StreamResolver {
         return ResolvedStream(url: url, headers: headers, mimeType: format.mime,
                               bitrate: format.bitrate, loudnessDb: format.loudnessDb,
                               fileExtension: "m4a")
+    }
+
+    /// Attaches the streaming token as `pot=`, replacing any token the
+    /// minted URL already carries. String surgery, not URLComponents, so
+    /// the signed query parameters are never re-encoded.
+    private static func appendingPoToken(_ token: String, to urlString: String) -> String {
+        if let range = urlString.range(of: "([?&])pot=[^&]*", options: .regularExpression) {
+            let separator = String(urlString[range].prefix(1))
+            return urlString.replacingCharacters(in: range, with: "\(separator)pot=\(token)")
+        }
+        return urlString + (urlString.contains("?") ? "&" : "?") + "pot=" + token
     }
 
     // MARK: - Cipher
@@ -758,6 +965,10 @@ actor StreamResolver {
             headers["User-Agent"] = androidMusicUA
         } else if name == "ANDROID_VR" {
             headers["User-Agent"] = version == "1.43.32" ? androidVrLegacyUA : androidVrUA
+        } else if name == "TVHTML5" {
+            headers["User-Agent"] = tvUA
+            headers["Origin"] = "https://www.youtube.com"
+            headers["Referer"] = "https://www.youtube.com/"
         } else if name.hasPrefix("TVHTML5") {
             headers["User-Agent"] = tvEmbeddedUA
         } else if name.hasPrefix("ANDROID") {
