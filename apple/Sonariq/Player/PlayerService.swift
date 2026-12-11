@@ -1177,15 +1177,31 @@ final class PlayerService: ObservableObject {
             let stale = last.map { now.timeIntervalSince($0.at) > 5 } ?? true
             guard changed || stale else { return }
             lastActivityPush = (song.id, isPlaying, now)
-            Task { await activity.update(ActivityContent(state: state, staleDate: nil)) }
+            Task {
+                if #available(iOS 16.2, *) {
+                    await activity.update(ActivityContent(state: state, staleDate: nil))
+                } else {
+                    await activity.update(using: state)
+                }
+            }
         } else {
             guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
             let attributes = SonariqActivityAttributes(songId: song.id)
-            if let activity = try? Activity.request(
-                attributes: attributes,
-                content: .init(state: state, staleDate: nil),
-                pushType: nil
-            ) {
+            let started: Activity<SonariqActivityAttributes>?
+            if #available(iOS 16.2, *) {
+                started = try? Activity.request(
+                    attributes: attributes,
+                    content: .init(state: state, staleDate: nil),
+                    pushType: nil
+                )
+            } else {
+                started = try? Activity.request(
+                    attributes: attributes,
+                    contentState: state,
+                    pushType: nil
+                )
+            }
+            if let activity = started {
                 liveActivity = activity
                 lastActivityPush = (song.id, isPlaying, now)
             }
@@ -1197,7 +1213,13 @@ final class PlayerService: ObservableObject {
               let activity = liveActivity as? Activity<SonariqActivityAttributes> else { return }
         liveActivity = nil
         lastActivityPush = nil
-        Task { await activity.end(nil, dismissalPolicy: .immediate) }
+        Task {
+            if #available(iOS 16.2, *) {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            } else {
+                await activity.end(using: nil, dismissalPolicy: .immediate)
+            }
+        }
     }
 
     private func updateNowPlayingInfo() {
