@@ -93,7 +93,7 @@ struct SettingsView: View {
                             }
                         }
                         .foregroundColor(Theme.text)
-                        .onChange(of: sleepChoice) { _, value in
+                        .onChange(of: sleepChoice) { value in
                             switch value {
                             case -2: player.setSleepTimerAfterTrack()
                             case -1: player.cancelSleepTimer()

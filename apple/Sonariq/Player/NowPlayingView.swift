@@ -128,7 +128,7 @@ struct NowPlayingView: View {
             .onAppear {
                 if let song = player.currentSong { paletteModel.load(for: song) }
             }
-            .onChange(of: player.currentSong?.id) { _, _ in
+            .onChange(of: player.currentSong?.id) { _ in
                 if let song = player.currentSong { paletteModel.load(for: song) }
             }
         }

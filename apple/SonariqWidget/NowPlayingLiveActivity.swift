@@ -3,6 +3,8 @@ import WidgetKit
 import SwiftUI
 
 /// Sonariq on the lock screen and the Dynamic Island.
+/// Live Activities need iOS 16.1; the bundle omits this on 16.0.
+@available(iOS 16.1, *)
 struct NowPlayingLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: SonariqActivityAttributes.self) { context in

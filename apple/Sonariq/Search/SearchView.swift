@@ -47,7 +47,7 @@ struct SearchView: View {
                 }
             }
             .navigationTitle("Search")
-            .onChange(of: filter) { _, _ in runSearch() }
+            .onChange(of: filter) { _ in runSearch() }
         }
     }
 

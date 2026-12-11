@@ -22,7 +22,7 @@ struct EqualizerView: View {
                     }
                     .pickerStyle(.segmented)
                     .padding(.horizontal)
-                    .onChange(of: selectedPreset) { _, name in
+                    .onChange(of: selectedPreset) { name in
                         player.equalizer.applyPreset(name)
                     }
 

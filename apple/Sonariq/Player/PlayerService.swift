@@ -122,7 +122,9 @@ final class PlayerService: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
     private var lyricsTask: Task<Void, Never>?
     private var aiLyricsTask: Task<Void, Never>?
-    private var liveActivity: Activity<SonariqActivityAttributes>?
+    /// Activity<SonariqActivityAttributes> when running (iOS 16.1+);
+    /// type-erased so the stored property itself needs no availability.
+    private var liveActivity: Any?
     private var lastActivityPush: (songId: UInt64, playing: Bool, at: Date)?
     private var lastArtworkSongId: UInt64?
     private var remoteArtwork: MPMediaItemArtwork?
@@ -1153,6 +1155,7 @@ final class PlayerService: ObservableObject {
     /// Pushes the now-playing Live Activity: on track change, play/pause, and
     /// at most every 5 seconds for progress (the system throttles harder).
     private func syncLiveActivity() {
+        guard #available(iOS 16.1, *) else { return }
         guard let song = currentSong else {
             endLiveActivity()
             return
@@ -1168,7 +1171,7 @@ final class PlayerService: ObservableObject {
             duration: song.duration,
             artworkData: image?.pngData()
         )
-        if let activity = liveActivity {
+        if let activity = liveActivity as? Activity<SonariqActivityAttributes> {
             let last = lastActivityPush
             let changed = last?.songId != song.id || last?.playing != isPlaying
             let stale = last.map { now.timeIntervalSince($0.at) > 5 } ?? true
@@ -1190,7 +1193,8 @@ final class PlayerService: ObservableObject {
     }
 
     private func endLiveActivity() {
-        guard let activity = liveActivity else { return }
+        guard #available(iOS 16.1, *),
+              let activity = liveActivity as? Activity<SonariqActivityAttributes> else { return }
         liveActivity = nil
         lastActivityPush = nil
         Task { await activity.end(nil, dismissalPolicy: .immediate) }

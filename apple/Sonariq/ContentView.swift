@@ -80,10 +80,10 @@ struct ContentView: View {
         .sheet(isPresented: $showPlayer) {
             NowPlayingView()
                 .presentationDragIndicator(.visible)
-                .presentationCornerRadius(28)
+                .sheetCornerRadius(28)
         }
         .onAppear { appLock.noteLaunched() }
-        .onChange(of: scenePhase) { _, phase in
+        .onChange(of: scenePhase) { phase in
             switch phase {
             case .background, .inactive:
                 appLock.noteBackgrounded()

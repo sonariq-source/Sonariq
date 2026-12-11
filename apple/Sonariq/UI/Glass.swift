@@ -4,13 +4,24 @@ import UIKit
 /// Sonariq's glass treatment.
 ///
 /// On iOS 26+ this is the system's own Liquid Glass (`glassEffect`),
-/// which refracts what is behind it. On iOS 17–25 — the fallback most
+/// which refracts what is behind it. On iOS 16–25 — the fallback most
 /// devices actually run — it is a layered approximation built to read
 /// as the same material: an ultra-thin blur material, a diagonal
 /// refraction sheen, a specular highlight along the top edge, a fine
 /// inner stroke that fades down the sides, and a soft drop shadow so
 /// the surface floats above the blurred artwork behind it.
 extension View {
+    /// Sheet corner radius where the OS supports it (16.4+);
+    /// older systems keep the default sheet radius.
+    @ViewBuilder
+    func sheetCornerRadius(_ radius: CGFloat) -> some View {
+        if #available(iOS 16.4, *) {
+            self.presentationCornerRadius(radius)
+        } else {
+            self
+        }
+    }
+
     /// Rounded-rectangle glass surface (cards, bars, sheets).
     @ViewBuilder
     func sonariqGlass(cornerRadius: CGFloat = 16) -> some View {
@@ -130,7 +141,7 @@ struct ArtworkBackdrop: View {
         .ignoresSafeArea()
         .animation(.easeInOut(duration: 0.8), value: artworkSongId)
         .onAppear { loadArtwork(for: player.currentSong) }
-        .onChange(of: player.currentSong?.id) { _, _ in
+        .onChange(of: player.currentSong?.id) { _ in
             loadArtwork(for: player.currentSong)
         }
     }

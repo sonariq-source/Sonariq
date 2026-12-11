@@ -32,7 +32,7 @@ struct LyricsView: View {
                         }
                         .padding()
                     }
-                    .onChange(of: currentLineIndex) { _, idx in
+                    .onChange(of: currentLineIndex) { idx in
                         if let idx, player.currentLyrics.indices.contains(idx) {
                             withAnimation {
                                 proxy.scrollTo(player.currentLyrics[idx].id, anchor: .center)

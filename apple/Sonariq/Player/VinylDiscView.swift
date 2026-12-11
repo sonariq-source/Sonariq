@@ -170,13 +170,13 @@ struct VinylDiscView: View {
             lastTick = Date()
             swing = swingTarget
         }
-        .onChange(of: player.isPlaying) { _, _ in
+        .onChange(of: player.isPlaying) { _ in
             setSwing(swingTarget, duration: 0.6)
         }
-        .onChange(of: forceTonearmParked) { _, _ in
+        .onChange(of: forceTonearmParked) { _ in
             setSwing(swingTarget, duration: 0.6)
         }
-        .onChange(of: song.id) { _, _ in
+        .onChange(of: song.id) { _ in
             // Lift the arm off the old record, then drop it onto the new
             // one at whatever state playback is in.
             if reduceMotion {
